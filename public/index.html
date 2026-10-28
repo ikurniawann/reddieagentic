@@ -96,6 +96,10 @@
       <div class="sb-section">
         <div class="sb-label">Agents</div>
         <div id="sbAgents"></div>
+        <div class="nav-item" data-wa="files" onclick="openWaPage('files')">
+          <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>
+          File Agent
+        </div>
         <div class="nav-item" data-wa="office" onclick="openWaPage('office')">
           <span class="ni"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-5h6v5"/><path d="M9 11h.01M15 11h.01"/></svg></span>
           Virtual Office
@@ -199,6 +203,9 @@
       <!-- Task Focus (EPIC-010): my focus + team board, drawn by app.js -->
       <div class="wa-page wa-full hidden" id="tasksPage"></div>
       <!-- Virtual Office (EPIC-018): the agents at their desks in 3D, drawn by office.js -->
+      <!-- File Agent (EPIC-004): what each agent holds, drawn by app.js -->
+      <div class="wa-page wa-full hidden" id="filesPage"></div>
+
       <div class="wa-page vo-page hidden" id="officePage"></div>
       <!-- Schedule (EPIC-009): calendar + events, drawn by app.js -->
       <div class="wa-page wa-full hidden" id="schedulePage"></div>

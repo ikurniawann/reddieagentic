@@ -142,10 +142,13 @@ test('Reports opens #reports with a live unread badge', () => {
   assert.match(js, /\breports: \{ el: 'reportsPage', open: rpOpen, close: rpClose \}/);
   assert.match(html, /<div class="wa-page wa-full hidden" id="reportsPage">/);
   assert.match(js, /api\('GET', '\/api\/reports\/unread'\)/);
-  for (const k of ['performance', 'automation']) {
-    assert.match(html, new RegExp(`data-wa="${k}" onclick="openWaPage\\('${k}'\\)"`), k);
-    assert.match(js, new RegExp(`\\b${k}: \\{ el: '${k}Page', open: \\(\\) => soonOpen\\('${k}'\\)`), k + ' is a coming-soon page');
-  }
+  assert.match(html, /data-wa="performance" onclick="openWaPage\('performance'\)"/);
+  assert.match(js, /\bperformance: \{ el: 'performancePage', open: pfmOpen/, 'Performance is a real page (EPIC-019)');
+  assert.match(js, /api\('GET', '\/api\/performance\?weeks=' \+ pfmWeeks\)/);
+  assert.match(html, /data-wa="automation" onclick="openWaPage\('automation'\)"/);
+  assert.match(js, /\bautomation: \{ el: 'automationPage', open: amOpen/, 'Automation is a real page (EPIC-020)');
+  assert.match(js, /api\('GET', '\/api\/automations'\)/);
+  assert.doesNotMatch(js, /soonOpen|Segera hadir/, 'no coming-soon pages are left');
 });
 
 // EPIC-016: the voice button and the full-screen call view.
@@ -187,7 +190,7 @@ test('mobile: menu drawer, history panel, list/detail pages, no iOS input zoom',
 
 // EPIC-018: Virtual Office under the agents list.
 test('virtual office: menu under the agents, page slot, registry, script', () => {
-  assert.match(html, /<div id="sbAgents"><\/div>\s*<div class="nav-item" data-wa="office" onclick="openWaPage\('office'\)">/);
+  assert.match(html, /<div id="sbAgents"><\/div>[\s\S]*?<div class="nav-item" data-wa="office" onclick="openWaPage\('office'\)">/);
   assert.match(html, /<div class="wa-page vo-page hidden" id="officePage"><\/div>/);
   assert.match(html, /<script src="\/app\.js"><\/script>\s*<script src="\/office\.js"><\/script>/);
   assert.match(js, /office: \{ title: 'Virtual Office', crumb: 'Agents', hash: 'office' \}/);

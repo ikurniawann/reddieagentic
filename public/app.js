@@ -628,6 +628,8 @@ async function uploadOne(item, file) {
       headers: {
         // encoded, because a header cannot carry non-ASCII filenames
         'X-Upload-Name': encodeURIComponent(file.name),
+        // the file lands in this agent's own folder (EPIC-004)
+        'X-Upload-Agent': current.id,
         'Content-Type': file.type || 'application/octet-stream'
       },
       body: file
@@ -941,6 +943,7 @@ const WA_PAGES = {
   reports: { title: 'Laporan', crumb: 'Reports', hash: 'reports' },
   performance: { title: 'Performance', crumb: 'Tools', hash: 'performance' },
   automation: { title: 'Automation', crumb: 'Tools', hash: 'automation' },
+  files: { title: 'File Agent', crumb: 'Agents', hash: 'files' },
   office: { title: 'Virtual Office', crumb: 'Agents', hash: 'office' }
 };
 const pageHash = (key) => '#' + (WA_PAGES[key].hash || 'wa-' + key);
@@ -2330,6 +2333,16 @@ function dsComposerHtml(w) {
     </div>`;
 }
 
+// A discussion belongs to the room, not to one agent, so its attachments go
+// to the agent the room last called in — falling back to the active agent.
+function dsUploadAgent() {
+  for (let i = ds.msgs.length - 1; i >= 0; i--) {
+    const id = ds.msgs[i].agent;
+    if (id && AGENTS.some((a) => a.id === id)) return id;
+  }
+  return current.id;
+}
+
 function dsPick(w, input) {
   const files = [...input.files];
   input.value = '';
@@ -2337,7 +2350,7 @@ function dsPick(w, input) {
     const item = { id: 'ds' + (++stagedSeq), name: f.name, size: f.size, status: 'up', path: null, error: null };
     ds.staged[w].push(item);
     if (f.size > MAX_ATTACH_BYTES) { item.status = 'err'; item.error = 'Lebih dari ' + Math.round(MAX_ATTACH_BYTES / 1048576) + ' MB'; continue; }
-    fetch('/upload', { method: 'POST', headers: { 'X-Upload-Name': encodeURIComponent(f.name), 'Content-Type': f.type || 'application/octet-stream' }, body: f })
+    fetch('/upload', { method: 'POST', headers: { 'X-Upload-Name': encodeURIComponent(f.name), 'X-Upload-Agent': dsUploadAgent(), 'Content-Type': f.type || 'application/octet-stream' }, body: f })
       .then(async (res) => { const d = await res.json().catch(() => ({})); if (!res.ok || !d.path) throw new Error(d.error || 'Upload gagal'); item.status = 'ok'; item.path = d.path; item.size = d.size; })
       .catch((e) => { item.status = 'err'; item.error = e.message; })
       .finally(() => dsRenderAtt(w));
@@ -2793,7 +2806,7 @@ function pfTestBrowser() {
 /* ── Settings (EPIC-014): team accounts, API keys, system — admins ── */
 const st = { tab: 'users', users: null, status: null, fresh: null };
 const ST_TABS = [['users', '👥 Akun tim'], ['keys', '🔌 Integrasi API'], ['system', '🖥️ Sistem']];
-const fmtBytes = (n) => (n == null ? '—' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
+const fmtBytes = (n) => (n == null ? '—' : n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
 const fmtUptime = (s) => (s < 3600 ? Math.floor(s / 60) + ' menit' : s < 86400 ? Math.floor(s / 3600) + ' jam ' + Math.floor((s % 3600) / 60) + ' menit' : Math.floor(s / 86400) + ' hari ' + Math.floor((s % 86400) / 3600) + ' jam');
 
 async function stOpen() {
@@ -3035,22 +3048,213 @@ async function rpBadge() { try { rpBadgeSet((await api('GET', '/api/reports/unre
 meReady.then(rpBadge);
 setInterval(rpBadge, 5 * 60 * 1000);
 
-/* ── Coming soon: Performance, Automation ─────────────
-   Real menu items that say what is planned, instead of doing nothing. */
-const SOON = {
-  performance: { icon: '📈', title: 'Performance', text: 'Angka tim dalam satu pandangan: tugas selesai dan terlambat per orang per minggu, acara yang terlaksana, seberapa sering tiap agent dipakai, dan aktivitas diskusi.',
-    items: ['Tugas selesai & terlambat per orang', 'Acara terlaksana vs dibatalkan', 'Pemakaian agent & tingkat keberhasilan', 'Aktivitas Chat & Discussion'] },
-  automation: { icon: '⚡', title: 'Automation', text: 'Hal yang Chat Center kerjakan sendiri, dengan saklar nyala/mati dan jadwal dalam bahasa biasa — tanpa istilah teknis.',
-    items: ['Ringkasan tugas harian ke grup pukul 08.00', 'Pengingat tenggat tugas H-1', 'Laporan mingguan tim ke grup', 'Ringkasan grup WhatsApp tiap 6 jam'] }
-};
-function soonOpen(key) {
-  const c = SOON[key];
-  document.getElementById(key + 'Page').innerHTML = `<div class="wa-grid"><div class="wa-box soon">
-      <div class="rp-blank-ic">${c.icon}</div><span class="rp-kind">Segera hadir</span>
-      <h2>${escapeHtml(c.title)}</h2><p>${escapeHtml(c.text)}</p>
-      <ul>${c.items.map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul>
-      <div class="wa-sub">Menu ini sedang disiapkan. Masukan tentang apa yang paling berguna bisa disampaikan di <a href="#discuss" onclick="event.preventDefault();openWaPage('discuss')">#umum</a>.</div>
-    </div></div>`;
+/* ── Performance (EPIC-019) ─────────────
+   Read-only team numbers from GET /api/performance. Bars are plain CSS. */
+let pfmWeeks = 4;
+const pfmNum = (n) => new Intl.NumberFormat('id-ID').format(n || 0);
+const pfmRate = (r) => (r === null || r === undefined ? '—' : r + '%');
+function pfmBars(values, weeks, cls) {
+  const max = Math.max(1, ...values);
+  const day = (d) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(new Date(d + 'T00:00:00Z'));
+  return `<div class="pfm-bars">${values.map((v, i) => `<div class="pfm-bar"><span class="pfm-v">${v}</span>
+      <i class="${cls}" style="height:${Math.round((v / max) * 100)}%"></i><span class="pfm-w">${escapeHtml(day(weeks[i]))}</span></div>`).join('')}</div>`;
+}
+function pfmTile(label, value, sub, tone) {
+  return `<div class="pfm-tile${tone ? ' ' + tone : ''}"><div class="pfm-n">${value}</div><div class="pfm-l">${escapeHtml(label)}</div><div class="pfm-s">${sub ? escapeHtml(sub) : '&nbsp;'}</div></div>`;
+}
+async function pfmOpen() {
+  const el = document.getElementById('performancePage');
+  el.innerHTML = '<div class="wa-grid"><div class="wa-box"><div class="wa-sub">Memuat…</div></div></div>';
+  try {
+    const d = await api('GET', '/api/performance?weeks=' + pfmWeeks);
+    pfmRender(el, d);
+  } catch (e) {
+    el.innerHTML = `<div class="wa-grid"><div class="wa-box"><div class="wa-sub">Gagal memuat: ${escapeHtml(e.message)}</div></div></div>`;
+  }
+}
+function pfmSetWeeks(n) { pfmWeeks = n; pfmOpen(); }
+function pfmRender(el, d) {
+  const t = d.tasks, ev = d.events, ag = d.agents, ac = d.activity;
+  const agentName = (id) => (AGENTS.find((a) => a.id === id) || { name: id.charAt(0).toUpperCase() + id.slice(1) }).name;
+  const empty = (msg) => `<div class="wa-sub">${msg}</div>`;
+  const people = t.people.length ? `<div class="pfm-scroll"><table class="pfm-table"><thead><tr><th>Orang</th><th>Selesai</th><th>Terlambat</th><th>Masih berjalan</th><th>Lewat tenggat</th></tr></thead><tbody>${
+    t.people.map((p) => `<tr><td>${escapeHtml(p.name)}</td><td>${p.done}</td><td class="${p.late ? 'warn' : ''}">${p.late}</td><td>${p.open}</td><td class="${p.overdue ? 'bad' : ''}">${p.overdue}</td></tr>`).join('')
+  }</tbody></table></div>` : empty('Belum ada tugas pada periode ini.');
+  const agents = ag.rows.length ? `<div class="pfm-scroll"><table class="pfm-table"><thead><tr><th>Agent</th><th>Percakapan</th><th>Pertanyaan</th><th>Jawaban</th><th>Gagal</th><th>Berhasil</th></tr></thead><tbody>${
+    ag.rows.map((a) => `<tr><td>${escapeHtml(agentName(a.id))}</td><td>${a.conversations}</td><td>${a.questions}</td><td>${a.answers}</td><td class="${a.errors ? 'bad' : ''}">${a.errors}</td><td>${pfmRate(a.successRate)}</td></tr>`).join('')
+  }</tbody></table></div>` : empty('Belum ada percakapan dengan agent pada periode ini.');
+  const m = ev.messages;
+  el.innerHTML = `<div class="wa-grid pfm">
+    <div class="pfm-top"><div><h2>Performance tim</h2><div class="wa-sub">${pfmWeeks} minggu terakhir, Senin–Minggu (WIB). Hanya angka — isi pesan tidak dibaca, dan chat dengan agent dihitung per agent, bukan per orang.</div></div>
+      <div class="tf-tabs">${[4, 8, 12].map((n) => `<button type="button" class="${n === pfmWeeks ? 'on' : ''}" onclick="pfmSetWeeks(${n})">${n} minggu</button>`).join('')}</div></div>
+    <div class="pfm-tiles">
+      ${pfmTile('Tugas selesai', pfmNum(t.done), t.done ? `${pfmRate(t.onTimeRate)} tepat waktu` : '')}
+      ${pfmTile('Lewat tenggat', pfmNum(t.overdue), `${pfmNum(t.open)} masih berjalan`, t.overdue ? 'bad' : '')}
+      ${pfmTile('Acara terlaksana', pfmNum(ev.held), `${pfmNum(ev.cancelled)} dibatalkan · ${pfmNum(ev.upcoming)} mendatang`)}
+      ${pfmTile('Pertanyaan ke agent', pfmNum(ag.questions), ag.questions ? `${pfmNum(ag.errors)} gagal` : '')}
+      ${pfmTile('Pesan Discussion', pfmNum(ac.discussWeekly.reduce((a, b) => a + b, 0)), `${pfmNum(ac.mentions)} mention`)}
+    </div>
+    <div class="wa-box"><h3>Tugas selesai per minggu</h3>${pfmBars(t.doneWeekly, d.weeks, 'gold')}<div class="wa-sub">${pfmNum(t.created)} tugas baru dibuat pada periode ini.</div></div>
+    <div class="wa-box"><h3>Tugas per orang</h3>${people}</div>
+    <div class="wa-box"><h3>Acara</h3>
+      <div class="wa-sub">${pfmNum(ev.total)} acara pada periode ini. Pesan ke grup: ${pfmNum(m.sent)} terkirim${m.error ? `, <b class="bad">${pfmNum(m.error)} gagal</b>` : ''}${m.skipped ? `, ${pfmNum(m.skipped)} dilewati` : ''}${m.pending ? `, ${pfmNum(m.pending)} menunggu` : ''}${ev.deliveryRate !== null ? ` — keberhasilan kirim ${pfmRate(ev.deliveryRate)}` : ''}.</div></div>
+    <div class="wa-box"><h3>Pemakaian agent</h3>${agents}</div>
+    <div class="wa-box"><h3>Pertanyaan ke agent per minggu</h3>${pfmBars(ac.chatWeekly, d.weeks, 'ink')}</div>
+    <div class="wa-box"><h3>Pesan Discussion per minggu</h3>${pfmBars(ac.discussWeekly, d.weeks, 'ink')}
+      <div class="wa-sub">${pfmNum(ac.agentPosts)} di antaranya ditulis agent. Pesan langsung (DM) tidak dihitung.</div></div>
+    <div class="wa-box"><h3>Ringkasan grup WhatsApp</h3><div class="wa-sub">${pfmNum(d.whatsapp.summariesDone)} selesai${d.whatsapp.summariesError ? `, <b class="bad">${pfmNum(d.whatsapp.summariesError)} gagal</b>` : ''} pada periode ini.</div></div>
+  </div>`;
+}
+
+/* ── Automation (EPIC-020) ─────────────
+   Scheduled WhatsApp messages. Everyone can look; only admins change a
+   switch. Every switch starts off. */
+let amList = [], amGroups = [], amOpenText = {};
+/* ── File Agent (EPIC-004) ───────
+   One folder per agent: files attached in chats with it, and files it wrote.
+   The listing is the folder on disk, so anything an agent drops there shows
+   up here without a separate import step. */
+let afAgent = null;
+
+async function afOpen() {
+  if (!afAgent || !AGENTS.some((a) => a.id === afAgent)) afAgent = current.id;
+  afRender({ loading: true });
+  await afLoad();
+}
+
+async function afSelect(id) {
+  if (!AGENTS.some((a) => a.id === id)) return;
+  afAgent = id;
+  afRender({ loading: true });
+  await afLoad();
+}
+
+async function afLoad() {
+  const want = afAgent;
+  try {
+    const data = await api('GET', '/api/agents/' + encodeURIComponent(want) + '/files');
+    if (waPage !== 'files' || afAgent !== want) return;
+    afRender({ files: data.files });
+  } catch (e) {
+    if (waPage !== 'files' || afAgent !== want) return;
+    afRender({ error: e.message });
+  }
+}
+
+function afWhen(ms) {
+  return new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ms).replace('.', ':');
+}
+
+function afRender({ files, loading, error } = {}) {
+  const el = document.getElementById('filesPage');
+  if (!el) return;
+  const agent = AGENTS.find((a) => a.id === afAgent) || current;
+  const tabs = AGENTS.map((a) => `<button class="af-tab${a.id === afAgent ? ' on' : ''}" onclick="afSelect('${a.id}')">
+      ${a.img ? `<img class="af-tab-avi" src="${a.img}" alt="">` : ''}${escapeHtml(a.name)}
+    </button>`).join('');
+
+  let body;
+  if (loading) body = '<div class="wa-sub">Memuat…</div>';
+  else if (error) body = `<div class="wa-sub">Gagal memuat: ${escapeHtml(error)}</div>`;
+  else if (!files.length) body = `<div class="af-empty">Belum ada file di folder ${escapeHtml(agent.name)}.<br>File yang dilampirkan di chat dengan ${escapeHtml(agent.name)} akan muncul di sini.</div>`;
+  else body = `<table class="af-table"><thead><tr><th>Nama file</th><th>Ukuran</th><th>Terakhir diubah</th><th></th></tr></thead><tbody>
+      ${files.map((f) => {
+        const url = '/api/agents/' + encodeURIComponent(afAgent) + '/files/' + encodeURIComponent(f.name);
+        return `<tr>
+          <td class="af-name">${FILE_ICON} <a href="${url}" target="_blank" rel="noopener">${escapeHtml(f.originalName)}</a></td>
+          <td>${fmtBytes(f.size)}</td>
+          <td>${afWhen(f.modified)} WIB</td>
+          <td><a class="af-dl" href="${url}?download=1">Unduh</a></td>
+        </tr>`;
+      }).join('')}
+    </tbody></table>`;
+
+  el.innerHTML = `<div class="af-wrap">
+    <div class="af-tabs">${tabs}</div>
+    <div class="af-head">
+      <div><div class="af-title">Folder ${escapeHtml(agent.name)}</div>
+      <div class="af-sub">${escapeHtml(agent.role || 'Agent')} · ${files ? files.length + ' file' : '—'}</div></div>
+      <button class="af-refresh" onclick="afLoad()">Muat ulang</button>
+    </div>
+    ${body}
+  </div>`;
+}
+
+async function amOpen() {
+  const el = document.getElementById('automationPage');
+  el.innerHTML = '<div class="wa-grid"><div class="wa-box"><div class="wa-sub">Memuat…</div></div></div>';
+  try {
+    await meReady;
+    const [a, g] = await Promise.all([api('GET', '/api/automations'), api('GET', '/api/wa/groups').catch(() => ({ groups: [] }))]);
+    amList = a.automations; amGroups = g.groups || [];
+    amRender();
+  } catch (e) {
+    el.innerHTML = `<div class="wa-grid"><div class="wa-box"><div class="wa-sub">Gagal memuat: ${escapeHtml(e.message)}</div></div></div>`;
+  }
+}
+function amWhen(ms) {
+  return new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ms).replace('.', ':');
+}
+function amLast(l) {
+  if (!l) return 'Belum pernah berjalan.';
+  if (l.status === 'sent') return `Terakhir terkirim ${amWhen(l.at)} WIB.`;
+  if (l.status === 'skipped') return l.error ? `Dilewati ${amWhen(l.at)} WIB — ${l.error}.` : `${amWhen(l.at)} WIB: tidak ada tugas yang perlu disebut, jadi tidak ada pesan.`;
+  return `Gagal ${amWhen(l.at)} WIB: ${l.error}`;
+}
+function amRender() {
+  const admin = ME && ME.role === 'admin';
+  const cards = amList.map((a) => {
+    const groupOpts = ['<option value="">— pilih grup —</option>'].concat(amGroups.map((g) => `<option value="${escapeHtml(g.id)}"${a.group && a.group.id === g.id ? ' selected' : ''}>${escapeHtml(g.name || g.id.replace(/@.*/, ''))}</option>`));
+    if (a.group && !amGroups.some((g) => g.id === a.group.id)) groupOpts.push(`<option value="${escapeHtml(a.group.id)}" selected>${escapeHtml(a.group.name || a.group.id.replace(/@.*/, ''))}</option>`);
+    return `<div class="wa-box am-card" data-key="${a.key}">
+      <div class="am-head"><div><h3>${escapeHtml(a.title)}</h3><div class="wa-sub">${escapeHtml(a.description)}</div></div>
+        <button type="button" class="am-sw${a.enabled ? ' on' : ''}" role="switch" aria-checked="${a.enabled}" aria-label="Nyalakan ${escapeHtml(a.title)}" ${admin ? '' : 'disabled'} onclick="amSwitch('${a.key}')"><i></i></button></div>
+      <div class="am-row"><label>Grup tujuan<select class="tf-who" ${admin ? '' : 'disabled'} onchange="amSave('${a.key}', { chatId: this.value })">${groupOpts.join('')}</select></label>
+        <label>Jam (WIB)<input class="tf-who" type="time" value="${a.time}" ${admin ? '' : 'disabled'} onchange="amSave('${a.key}', { time: this.value })"></label></div>
+      <div class="wa-sub am-last">${a.enabled ? '<b>Nyala.</b> ' : '<b>Mati.</b> '}${escapeHtml(amLast(a.last))}</div>
+      <div class="am-actions"><button type="button" class="wa-btn ghost" onclick="amPreview('${a.key}')">Pratinjau</button>
+        ${admin ? `<button type="button" class="wa-btn ghost" onclick="amTest('${a.key}', this)">Kirim contoh ke saya</button>` : ''}</div>
+      <pre class="am-pre hidden" id="amPre-${a.key}"></pre>
+    </div>`;
+  }).join('');
+  document.getElementById('automationPage').innerHTML = `<div class="wa-grid">
+    <div class="pfm-top"><div><h2>Automation</h2><div class="wa-sub">Pesan yang dikirim Chat Center sendiri ke grup WhatsApp. Semua saklar mulai dalam keadaan mati${admin ? '' : '; hanya admin yang bisa mengubahnya'}. Pesan tidak dikirim kalau tidak ada yang perlu disebut, dan satu otomasi paling banyak sekali sehari.</div></div></div>
+    ${cards}
+    <div class="wa-box"><h3>Sudah berjalan otomatis</h3>
+      <ul class="am-sys"><li><b>Laporan mingguan tim</b> — dibuat Aurix tiap Senin 07.00 WIB, ada di menu Reports.</li>
+        <li><b>Pengingat dan agenda acara</b> — dikirim ke grup sesuai pengaturan tiap acara di Schedule.</li>
+        <li><b>Notifikasi WhatsApp pribadi</b> — sebutan, pesan langsung, dan jawaban agent yang belum dibaca (atur di Profil).</li>
+        <li><b>Cadangan database</b> — tiap hari sekitar 03.15 WIB.</li></ul></div>
+  </div>`;
+}
+async function amSave(key, patch) {
+  try {
+    const r = await api('PATCH', '/api/automations/' + key, patch);
+    amList = amList.map((a) => (a.key === key ? r.automation : a));
+  } catch (e) { showToast('⚠️ ' + e.message); }
+  amRender();
+}
+function amSwitch(key) {
+  const a = amList.find((x) => x.key === key);
+  const sel = document.querySelector(`.am-card[data-key="${key}"] select`);
+  const chatId = sel && sel.value ? sel.value : (a.group && a.group.id) || '';
+  if (!a.enabled && !chatId) { showToast('Pilih grup tujuan dulu'); return; }
+  amSave(key, { enabled: !a.enabled, chatId });
+}
+async function amPreview(key) {
+  const pre = document.getElementById('amPre-' + key);
+  if (!pre.classList.toggle('hidden')) {
+    try {
+      const r = await api('GET', `/api/automations/${key}/preview`);
+      pre.textContent = r.text || 'Saat ini tidak ada tugas yang cocok, jadi tidak ada pesan yang akan dikirim.';
+    } catch (e) { pre.textContent = 'Gagal memuat: ' + e.message; }
+  }
+}
+async function amTest(key, btn) {
+  btn.disabled = true;
+  try { await api('POST', `/api/automations/${key}/test`); showToast('Contoh dikirim ke WhatsApp Anda'); }
+  catch (e) { showToast('⚠️ ' + e.message); }
+  btn.disabled = false;
 }
 
 /* ── Voice mode (EPIC-016) ─────────────
@@ -3211,8 +3415,9 @@ const WA_IMPL = {
   profile: { el: 'profilePage', open: pfOpen, close: pfClose },
   settings: { el: 'settingsPage', open: stOpen, close: stClose },
   reports: { el: 'reportsPage', open: rpOpen, close: rpClose },
-  performance: { el: 'performancePage', open: () => soonOpen('performance'), close: () => {} },
-  automation: { el: 'automationPage', open: () => soonOpen('automation'), close: () => {} },
+  performance: { el: 'performancePage', open: pfmOpen, close: () => {} },
+  automation: { el: 'automationPage', open: amOpen, close: () => {} },
+  files: { el: 'filesPage', open: afOpen, close: () => {} },
   // office.js loads after this file, hence the arrows.
   office: { el: 'officePage', open: () => voOpen(), close: () => voClose() }
 };

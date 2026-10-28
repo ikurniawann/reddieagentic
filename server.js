@@ -27,7 +27,10 @@ const { createNotifier } = require('./lib/notify');
 const { createIntegrations } = require('./lib/integrations');
 const { createSettings } = require('./lib/settings');
 const { createReports } = require('./lib/reports');
+const { createPerformance } = require('./lib/performance');
+const { createAutomation } = require('./lib/automation');
 const { createVoice } = require('./lib/voice');
+const media = require('./lib/media');
 
 // Fail fast on bad config. Production (systemd) must provide the Hermes
 // API key; CHAT_DEV=1 is the explicit opt-out for local UI work. See .env.example.
@@ -156,6 +159,13 @@ reports.start();
 // Voice mode (EPIC-016): LiveKit tokens + transcripts; the engine is deploy/voice.
 const voice = createVoice({ db, agents: AGENTS });
 
+// Automation (EPIC-020): scheduled WhatsApp messages; every switch starts off.
+const automation = createAutomation({
+  db,
+  onEvent: (event, username, detail) => audit.record(db, { event, username, ip: 'web', detail })
+});
+automation.start();
+
 const api = createApi({
   db,
   gateway,
@@ -172,6 +182,9 @@ const api = createApi({
   integrations,
   settings,
   reports,
+  // Performance (EPIC-019): read-only team numbers.
+  performance: createPerformance({ db }),
+  automation,
   voice
 });
 
@@ -205,19 +218,26 @@ function handleUpload(req, res) {
     req.resume();
     return sendJson(res, 415, { error: 'Tipe file' + (ext ? ' .' + ext : '') + ' tidak diizinkan' });
   }
+  // Each agent keeps its attachments in its own folder (EPIC-004).
+  const agentId = String(req.headers['x-upload-agent'] || '').trim();
+  if (!AGENTS.includes(agentId)) {
+    req.resume();
+    return sendJson(res, 400, { error: 'Agent tujuan lampiran tidak dikenal' });
+  }
+  const targetDir = media.agentDir(MEDIA_DIR, agentId);
   const declared = Number(req.headers['content-length'] || 0);
   if (declared > MAX_UPLOAD_BYTES) {
     req.resume();
     return sendJson(res, 413, { error: 'File melebihi batas ' + Math.round(MAX_UPLOAD_BYTES / 1048576) + ' MB' });
   }
 
-  fs.mkdir(MEDIA_DIR, { recursive: true }, (mkErr) => {
+  fs.mkdir(targetDir, { recursive: true }, (mkErr) => {
     if (mkErr) {
       req.resume();
       return sendJson(res, 500, { error: 'Gagal menyiapkan folder lampiran' });
     }
     const fileName = stem + '---' + crypto.randomUUID() + '.' + ext;
-    const dest = path.join(MEDIA_DIR, fileName);
+    const dest = path.join(targetDir, fileName);
     const out = fs.createWriteStream(dest, { mode: 0o640, flags: 'wx' });
     let written = 0;
     let failed = null;
