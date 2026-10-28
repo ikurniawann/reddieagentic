@@ -31,6 +31,7 @@ const { createPerformance } = require('./lib/performance');
 const { createAutomation } = require('./lib/automation');
 const { createVoice } = require('./lib/voice');
 const media = require('./lib/media');
+const { createAgentFiles } = require('./lib/agent-files');
 
 // Fail fast on bad config. Production (systemd) must provide the Hermes
 // API key; CHAT_DEV=1 is the explicit opt-out for local UI work. See .env.example.
@@ -102,11 +103,7 @@ const MIME = {
 const MEDIA_DIR = process.env.CHAT_MEDIA_DIR ||
   path.join(os.homedir(), '.openclaw', 'media', 'inbound');
 const MAX_UPLOAD_BYTES = intEnv('CHAT_MAX_UPLOAD_BYTES', 10 * 1024 * 1024, 1, 1024 * 1024 * 1024);
-const ALLOWED_EXT = new Set([
-  'txt','md','csv','tsv','json','yaml','yml','xml','log','ini','conf',
-  'pdf','doc','docx','xls','xlsx','ppt','pptx','rtf','odt','ods',
-  'png','jpg','jpeg','gif','webp','bmp','heic'
-]);
+const ALLOWED_EXT = media.ALLOWED_EXT;
 
 // WhatsApp pairing for the "Koneksikan WA" page. It only pairs into a staging
 // session; installing it (and restarting Hermes) is scripts/wa-apply.sh, run
@@ -166,11 +163,16 @@ const automation = createAutomation({
 });
 automation.start();
 
+// Files page (EPIC-021): owners and privacy of the files in the agent folders,
+// and what an agent makes during a chat turn.
+const agentFiles = createAgentFiles({ db, mediaDir: MEDIA_DIR, agents: AGENTS, hermesHome: process.env.CHAT_HERMES_HOME || path.join(os.homedir(), '.hermes') });
+
 const api = createApi({
   db,
   gateway,
   agents: AGENTS,
   mediaDir: MEDIA_DIR,
+  agentFiles,
   whatsapp,
   // Group reading + summaries from Hermes' WhatsApp group archive (read only).
   waArchive,
@@ -212,19 +214,20 @@ function sendJson(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
-function handleUpload(req, res) {
+function handleUpload(req, res, user) {
   const { stem, ext } = sanitizeUploadName(req.headers['x-upload-name']);
   if (!ext || !ALLOWED_EXT.has(ext)) {
     req.resume();
     return sendJson(res, 415, { error: 'Tipe file' + (ext ? ' .' + ext : '') + ' tidak diizinkan' });
   }
-  // Each agent keeps its attachments in its own folder (EPIC-004).
+  // Each agent keeps its files in its own folder (EPIC-004), one folder per
+  // person inside it (EPIC-021).
   const agentId = String(req.headers['x-upload-agent'] || '').trim();
   if (!AGENTS.includes(agentId)) {
     req.resume();
     return sendJson(res, 400, { error: 'Agent tujuan lampiran tidak dikenal' });
   }
-  const targetDir = media.agentDir(MEDIA_DIR, agentId);
+  const targetDir = media.userDir(MEDIA_DIR, agentId, user);
   const declared = Number(req.headers['content-length'] || 0);
   if (declared > MAX_UPLOAD_BYTES) {
     req.resume();
@@ -262,6 +265,7 @@ function handleUpload(req, res) {
     out.on('error', (err) => fail(500, 'Gagal menyimpan file: ' + err.message));
     out.on('close', () => {
       if (failed) return;
+      try { agentFiles.record(fileName, { agentId, userId: user.id, source: 'upload' }); } catch (e) { console.error('agent files:', e.message); }
       sendJson(res, 200, { name: fileName, path: dest, size: written });
     });
     req.pipe(out);
@@ -468,7 +472,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (urlNoQuery === '/upload' && req.method === 'POST') {
-    handleUpload(req, res);
+    handleUpload(req, res, user);
     return;
   }
 

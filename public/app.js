@@ -369,7 +369,7 @@ function addErrorMsg(agent, detail, opts) {
 function drawStored(m, agent, isLast) {
   const time = fmtTime(m.createdAt);
   if (m.role === 'user') addMsg('u', m.content, { agent, att: m.attachments, time });
-  else if (m.role === 'assistant') addMsg('a', m.content, { agent, time });
+  else if (m.role === 'assistant') addMsg('a', m.content, { agent, time, att: m.attachments });
   else addErrorMsg(agent, m.content, { retry: isLast, time });
 }
 
@@ -715,7 +715,9 @@ async function fvShow() {
   const el = fv.list[fv.i];
   const a = { path: el.dataset.file, name: el.dataset.name, size: Number(el.dataset.size) };
   const ext = fileExt(a.path);
-  const url = fileUrl(a);
+  // The Files page hands its own addresses (an agent's folder, not a chat).
+  const url = el.dataset.url || fileUrl(a);
+  const dlUrl = el.dataset.url ? el.dataset.url + '?download=1' : fileUrl(a, true);
   const box = document.getElementById('fileViewer');
   const nav = fv.list.length > 1
     ? `<button type="button" class="fv-nav prev" onclick="fvStep(-1)" aria-label="Sebelumnya"${fv.i ? '' : ' disabled'}>‹</button><button type="button" class="fv-nav next" onclick="fvStep(1)" aria-label="Berikutnya"${fv.i < fv.list.length - 1 ? '' : ' disabled'}>›</button>` : '';
@@ -725,10 +727,10 @@ async function fvShow() {
   else if (FV_TEXT.includes(ext)) body = '<div class="fv-doc"><div class="wa-msg"><span class="wa-spin"></span>Membuka file…</div></div>';
   else body = `<div class="fv-none"><div class="fv-none-ic">${escapeHtml((FV_LABEL[ext] || ext || 'File').toUpperCase())}</div>
       <b>${escapeHtml(a.name)}</b><p>Pratinjau belum tersedia untuk file ${escapeHtml(FV_LABEL[ext] || '.' + ext)}. Unduh untuk membukanya di aplikasi Anda.</p>
-      <a class="wa-btn primary" href="${fileUrl(a, true)}">Unduh file</a></div>`;
+      <a class="wa-btn primary" href="${dlUrl}">Unduh file</a></div>`;
   box.innerHTML = `<div class="fv-bar">
       <div class="fv-title"><b>${escapeHtml(a.name)}</b><span>${escapeHtml([fmtSize(a.size), (FV_LABEL[ext] || ext).toUpperCase(), fv.list.length > 1 ? (fv.i + 1) + ' dari ' + fv.list.length : ''].filter(Boolean).join(' · '))}</span></div>
-      <a class="fv-btn" href="${fileUrl(a, true)}" title="Unduh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Unduh</a>
+      <a class="fv-btn" href="${dlUrl}" title="Unduh"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Unduh</a>
       <button type="button" class="fv-btn" onclick="closeFile()" title="Tutup (Esc)" aria-label="Tutup">✕</button>
     </div>
     <div class="fv-body" onclick="if(event.target===this)closeFile()">${body}${nav}</div>`;
@@ -843,7 +845,7 @@ async function runTurn(agent, convId, request) {
     if (onScreen(agent, convId)) {
       removeTyping();
       const r = data.reply;
-      if (r.role === 'assistant') addMsg('a', r.content, { agent, time: fmtTime(r.createdAt) });
+      if (r.role === 'assistant') addMsg('a', r.content, { agent, att: r.attachments, time: fmtTime(r.createdAt) });
       else addErrorMsg(agent, r.content, { retry: true, time: fmtTime(r.createdAt) });
     } else if (data.reply.role === 'assistant') {
       showToast('💬 ' + agent.name + ' sudah membalas');
@@ -3110,74 +3112,344 @@ function pfmRender(el, d) {
    Scheduled WhatsApp messages. Everyone can look; only admins change a
    switch. Every switch starts off. */
 let amList = [], amGroups = [], amOpenText = {};
-/* ── File Agent (EPIC-004) ───────
-   One folder per agent: files attached in chats with it, and files it wrote.
-   The listing is the folder on disk, so anything an agent drops there shows
-   up here without a separate import step. */
-let afAgent = null;
+/* ── Files (EPIC-004, EPIC-021) ───────
+   A team drive like Google Drive: one folder per agent, one folder per person
+   inside it. In each: what they attached in chats with that agent, what they
+   uploaded here, and what the agent made for them. Everyone sees the team's
+   files; a private one only its owner. Delete: the owner or an admin. */
+const af = { view: 'agent', agent: null, folder: null, q: '', kind: '', source: '', sort: 'modified', dir: -1, data: {}, me: '', loading: false, error: '' };
+try { af.layout = localStorage.getItem('af.layout') === 'list' ? 'list' : 'grid'; } catch (e) { af.layout = 'grid'; }
+
+const AF_KINDS = {
+  doc: { label: 'Dokumen', color: '#4285F4', ext: ['doc', 'docx', 'odt', 'rtf', 'txt', 'md'] },
+  sheet: { label: 'Spreadsheet', color: '#0F9D58', ext: ['xls', 'xlsx', 'ods', 'csv', 'tsv'] },
+  slide: { label: 'Presentasi', color: '#F4B400', ext: ['ppt', 'pptx', 'odp'] },
+  pdf: { label: 'PDF', color: '#EA4335', ext: ['pdf'] },
+  image: { label: 'Gambar', color: '#D93025', ext: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'heic', 'svg'] },
+  code: { label: 'Data & kode', color: '#5F6368', ext: ['json', 'yaml', 'yml', 'xml', 'log', 'ini', 'conf', 'html', 'htm'] },
+  zip: { label: 'Arsip', color: '#5F6368', ext: ['zip'] },
+};
+function afKind(name) {
+  const e = fileExt(name);
+  return Object.keys(AF_KINDS).find((k) => AF_KINDS[k].ext.includes(e)) || 'other';
+}
+// Drive-style type icon: a coloured tile with a white glyph.
+function afIcon(kind, size = 20) {
+  const c = (AF_KINDS[kind] || { color: '#80868B' }).color;
+  const g = {
+    doc: '<path d="M7 8h10M7 12h10M7 16h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
+    sheet: '<path d="M6 7h12v10H6zM6 12h12M11 7v10" stroke="#fff" stroke-width="1.8" fill="none"/>',
+    slide: '<rect x="6" y="8" width="12" height="8" rx="1" stroke="#fff" stroke-width="1.8" fill="none"/>',
+    pdf: '<text x="12" y="15.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="#fff" font-family="Arial">PDF</text>',
+    image: '<path d="M6 16l4-5 3 3.5 2-2.5 3 4z" fill="#fff"/><circle cx="15.5" cy="8.5" r="1.5" fill="#fff"/>',
+    code: '<path d="M10 8l-4 4 4 4M14 8l4 4-4 4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+    zip: '<path d="M12 5v2M12 9v2M12 13v2" stroke="#fff" stroke-width="2"/><rect x="10" y="15" width="4" height="4" rx="1" fill="#fff"/>',
+  }[kind] || '<path d="M8 6h6l3 3v9H8z" stroke="#fff" stroke-width="1.8" fill="none" stroke-linejoin="round"/>';
+  return `<svg class="dr-ic" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="4" fill="${c}"/>${g}</svg>`;
+}
+const AF_FOLDER = (c = '#5F6368', s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6l2 2h8.4A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z" fill="${c}"/></svg>`;
+const AF_SVG = {
+  search: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  grid: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>',
+  list: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+  more: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
+  plus: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  clock: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  user: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  lock: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  spark: '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.3L20 10l-5.8 1.7L12 18l-2.2-6.3L4 10l5.8-1.7z"/></svg>',
+  refresh: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>',
+  upload: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>',
+  chev: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg>',
+};
 
 async function afOpen() {
-  if (!afAgent || !AGENTS.some((a) => a.id === afAgent)) afAgent = current.id;
-  afRender({ loading: true });
+  if (!af.agent || !AGENTS.some((a) => a.id === af.agent)) af.agent = current.id;
   await afLoad();
 }
 
-async function afSelect(id) {
-  if (!AGENTS.some((a) => a.id === id)) return;
-  afAgent = id;
-  afRender({ loading: true });
-  await afLoad();
-}
-
+// Every agent's folder at once: the sidebar counts and "Terbaru"/"File saya" need them all.
 async function afLoad() {
-  const want = afAgent;
+  af.loading = !Object.keys(af.data).length; af.error = '';
+  afRender();
   try {
-    const data = await api('GET', '/api/agents/' + encodeURIComponent(want) + '/files');
-    if (waPage !== 'files' || afAgent !== want) return;
-    afRender({ files: data.files });
+    const all = await Promise.all(AGENTS.map((a) => api('GET', '/api/agents/' + encodeURIComponent(a.id) + '/files')));
+    if (waPage !== 'files') return;
+    af.data = {};
+    all.forEach((r) => { af.data[r.agentId] = r.files.map((f) => ({ ...f, agentId: r.agentId })); af.me = r.me; });
   } catch (e) {
-    if (waPage !== 'files' || afAgent !== want) return;
-    afRender({ error: e.message });
+    af.error = e.message;
   }
+  af.loading = false;
+  if (waPage === 'files') afRender();
+}
+
+function afGo(view, agent, folder) {
+  af.view = view; af.agent = agent || af.agent; af.folder = folder || null; af.q = '';
+  afMenuClose(); afRender();
+  const m = document.querySelector('.dr-main'); if (m) m.scrollTop = 0;
+}
+function afSet(k, v) { af[k] = v; if (k === 'layout') { try { localStorage.setItem('af.layout', v); } catch (e) { /* private mode */ } } afRender(); }
+function afSortBy(k) { if (af.sort === k) af.dir = -af.dir; else { af.sort = k; af.dir = k === 'name' ? 1 : -1; } afRender(); }
+function afSearch(v) { af.q = v; afRender(true); }
+
+const afAgentOf = (id) => AGENTS.find((a) => a.id === id) || { id, name: id, img: '' };
+const afUrl = (f) => '/api/agents/' + encodeURIComponent(f.agentId) + '/files/' + encodeURIComponent(f.name);
+const afFolderName = (f) => (f.owner ? (f.mine ? 'Folder saya' : f.owner.displayName) : 'Tanpa folder');
+
+// The files in view: scope (agent/folder, recent, mine), search, filters, sort.
+function afFiles() {
+  let list = af.view === 'agent' ? (af.data[af.agent] || []) : Object.values(af.data).flat();
+  if (af.view === 'mine') list = list.filter((f) => f.mine);
+  if (af.view === 'agent' && af.folder !== null && !af.q) list = list.filter((f) => f.folder === af.folder);
+  if (af.q) { const q = af.q.toLowerCase(); list = list.filter((f) => f.originalName.toLowerCase().includes(q) || (f.owner && f.owner.displayName.toLowerCase().includes(q))); }
+  if (af.kind) list = list.filter((f) => afKind(f.originalName) === af.kind);
+  if (af.source) list = list.filter((f) => (f.source || 'upload') === af.source);
+  const key = { name: (f) => f.originalName.toLowerCase(), size: (f) => f.size, modified: (f) => f.modified, owner: (f) => (f.owner ? f.owner.displayName : '') }[af.sort];
+  list = list.slice().sort((a, b) => (key(a) > key(b) ? 1 : key(a) < key(b) ? -1 : 0) * af.dir);
+  return af.view === 'recent' && !af.q ? list.slice(0, 60) : list;
+}
+
+// Person folders of the open agent (mine first), with their counts.
+function afFolders() {
+  const map = new Map();
+  for (const f of af.data[af.agent] || []) {
+    if (!f.folder) continue;
+    const e = map.get(f.folder) || { seg: f.folder, name: afFolderName(f), mine: f.mine, n: 0, size: 0, last: 0 };
+    e.n++; e.size += f.size; e.last = Math.max(e.last, f.modified);
+    map.set(f.folder, e);
+  }
+  if (af.me && !map.has(af.me)) map.set(af.me, { seg: af.me, name: 'Folder saya', mine: true, n: 0, size: 0, last: 0 });
+  return [...map.values()].sort((a, b) => (b.mine - a.mine) || a.name.localeCompare(b.name));
 }
 
 function afWhen(ms) {
-  return new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ms).replace('.', ':');
+  if (!ms) return '—';
+  const d = new Date(ms), today = new Date();
+  const same = d.toDateString() === today.toDateString();
+  return new Intl.DateTimeFormat('id-ID', same ? { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' } : { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' }).format(d).replace('.', ':');
 }
 
-function afRender({ files, loading, error } = {}) {
+function afBadges(f) {
+  return (f.source === 'agent' ? `<span class="dr-badge ai" title="Dibuat ${escapeAttr(afAgentOf(f.agentId).name)}">${AF_SVG.spark}AI</span>` : '')
+    + (f.private ? `<span class="dr-badge lock" title="Privat — hanya Anda yang melihat">${AF_SVG.lock}</span>` : '');
+}
+const afData = (f) => `data-file="${escapeAttr(f.name)}" data-name="${escapeAttr(f.originalName)}" data-size="${f.size}" data-url="${escapeAttr(afUrl(f))}" data-agent="${escapeAttr(f.agentId)}"`;
+
+function afCard(f) {
+  const kind = afKind(f.originalName);
+  const thumb = kind === 'image' && fileExt(f.originalName) !== 'heic' && fileExt(f.originalName) !== 'svg'
+    ? `<img src="${afUrl(f)}" alt="" loading="lazy">`
+    : `<span class="dr-big" style="--kc:${(AF_KINDS[kind] || { color: '#80868B' }).color}">${afIcon(kind, 46)}</span>`;
+  return `<div class="dr-card" role="button" tabindex="0" ${afData(f)} onclick="afOpenFile(this)" onkeydown="if(event.key==='Enter')afOpenFile(this)" oncontextmenu="afMenu(event,this)">
+    <div class="dr-card-h">${afIcon(kind, 18)}<span class="dr-fname" title="${escapeAttr(f.originalName)}">${escapeHtml(f.originalName)}</span>
+      <button type="button" class="dr-more" aria-label="Menu file" onclick="event.stopPropagation();afMenu(event,this.closest('.dr-card'))">${AF_SVG.more}</button></div>
+    <div class="dr-thumb">${thumb}</div>
+    <div class="dr-card-f">${f.owner ? `<span class="dr-ava" style="--h:${afHue(f.owner.username)}">${escapeHtml(f.owner.displayName.slice(0, 1).toUpperCase())}</span>` : ''}
+      <span>${escapeHtml(af.view === 'agent' ? (f.mine ? 'Saya' : f.owner ? f.owner.displayName : 'Lama') : afAgentOf(f.agentId).name)} · ${afWhen(f.modified)}</span>${afBadges(f)}</div>
+  </div>`;
+}
+function afHue(s) { let h = 0; for (const ch of String(s || '')) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; }
+
+function afRow(f) {
+  const kind = afKind(f.originalName);
+  const where = af.view === 'agent' ? '' : `<span class="dr-where"><img src="${afAgentOf(f.agentId).img}" alt="">${escapeHtml(afAgentOf(f.agentId).name)}${f.owner ? ' › ' + escapeHtml(afFolderName(f)) : ''}</span>`;
+  return `<div class="dr-row" role="button" tabindex="0" ${afData(f)} onclick="afOpenFile(this)" onkeydown="if(event.key==='Enter')afOpenFile(this)" oncontextmenu="afMenu(event,this)">
+    <div class="dr-c-name">${afIcon(kind, 20)}<span class="dr-fname">${escapeHtml(f.originalName)}</span>${afBadges(f)}${where}</div>
+    <div class="dr-c-owner">${f.owner ? `<span class="dr-ava" style="--h:${afHue(f.owner.username)}">${escapeHtml(f.owner.displayName.slice(0, 1).toUpperCase())}</span>${escapeHtml(f.mine ? 'saya' : f.owner.displayName)}` : '<span class="dr-dim">—</span>'}</div>
+    <div class="dr-c-date">${afWhen(f.modified)}</div>
+    <div class="dr-c-size">${fmtSize(f.size)}</div>
+    <div class="dr-c-act"><button type="button" class="dr-more" aria-label="Menu file" onclick="event.stopPropagation();afMenu(event,this.closest('.dr-row'))">${AF_SVG.more}</button></div>
+    <div class="dr-c-sub">${escapeHtml(f.owner ? (f.mine ? 'saya' : f.owner.displayName) : '—')} · ${afWhen(f.modified)} · ${fmtSize(f.size)}</div>
+  </div>`;
+}
+
+function afRender(keepFocus) {
   const el = document.getElementById('filesPage');
   if (!el) return;
-  const agent = AGENTS.find((a) => a.id === afAgent) || current;
-  const tabs = AGENTS.map((a) => `<button class="af-tab${a.id === afAgent ? ' on' : ''}" onclick="afSelect('${a.id}')">
-      ${a.img ? `<img class="af-tab-avi" src="${a.img}" alt="">` : ''}${escapeHtml(a.name)}
-    </button>`).join('');
+  const agent = afAgentOf(af.agent);
+  const counts = {}; for (const a of AGENTS) counts[a.id] = (af.data[a.id] || []).length;
+  const all = Object.values(af.data).flat();
+  const used = all.reduce((s, f) => s + f.size, 0);
+  const canUpload = af.view === 'agent';
 
-  let body;
-  if (loading) body = '<div class="wa-sub">Memuat…</div>';
-  else if (error) body = `<div class="wa-sub">Gagal memuat: ${escapeHtml(error)}</div>`;
-  else if (!files.length) body = `<div class="af-empty">Belum ada file di folder ${escapeHtml(agent.name)}.<br>File yang dilampirkan di chat dengan ${escapeHtml(agent.name)} akan muncul di sini.</div>`;
-  else body = `<table class="af-table"><thead><tr><th>Nama file</th><th>Ukuran</th><th>Terakhir diubah</th><th></th></tr></thead><tbody>
-      ${files.map((f) => {
-        const url = '/api/agents/' + encodeURIComponent(afAgent) + '/files/' + encodeURIComponent(f.name);
-        return `<tr>
-          <td class="af-name">${FILE_ICON} <a href="${url}" target="_blank" rel="noopener">${escapeHtml(f.originalName)}</a></td>
-          <td>${fmtBytes(f.size)}</td>
-          <td>${afWhen(f.modified)} WIB</td>
-          <td><a class="af-dl" href="${url}?download=1">Unduh</a></td>
-        </tr>`;
-      }).join('')}
-    </tbody></table>`;
+  const nav = `
+    <button type="button" class="dr-nav${af.view === 'recent' ? ' on' : ''}" onclick="afGo('recent')">${AF_SVG.clock}<span>Terbaru</span></button>
+    <button type="button" class="dr-nav${af.view === 'mine' ? ' on' : ''}" onclick="afGo('mine')">${AF_SVG.user}<span>File saya</span><em>${all.filter((f) => f.mine).length || ''}</em></button>
+    <div class="dr-nav-h">Folder agent</div>
+    ${AGENTS.map((a) => `<button type="button" class="dr-nav${af.view === 'agent' && af.agent === a.id ? ' on' : ''}" onclick="afGo('agent','${a.id}')"><img src="${a.img}" alt=""><span>${escapeHtml(a.name)}</span><em>${counts[a.id] || ''}</em></button>`).join('')}`;
+  const chips = `<div class="dr-chips">
+      <button type="button" class="dr-chip${af.view === 'recent' ? ' on' : ''}" onclick="afGo('recent')">Terbaru</button>
+      <button type="button" class="dr-chip${af.view === 'mine' ? ' on' : ''}" onclick="afGo('mine')">File saya</button>
+      ${AGENTS.map((a) => `<button type="button" class="dr-chip${af.view === 'agent' && af.agent === a.id ? ' on' : ''}" onclick="afGo('agent','${a.id}')"><img src="${a.img}" alt="">${escapeHtml(a.name)}</button>`).join('')}</div>`;
 
-  el.innerHTML = `<div class="af-wrap">
-    <div class="af-tabs">${tabs}</div>
-    <div class="af-head">
-      <div><div class="af-title">Folder ${escapeHtml(agent.name)}</div>
-      <div class="af-sub">${escapeHtml(agent.role || 'Agent')} · ${files ? files.length + ' file' : '—'}</div></div>
-      <button class="af-refresh" onclick="afLoad()">Muat ulang</button>
-    </div>
-    ${body}
+  const scope = af.view === 'recent' ? 'Terbaru' : af.view === 'mine' ? 'File saya' : agent.name;
+  const crumbs = af.view === 'agent'
+    ? `<button type="button" class="dr-crumb" onclick="afGo('agent','${agent.id}')">Folder ${escapeHtml(agent.name)}</button>${af.folder !== null ? `${AF_SVG.chev}<span class="dr-crumb cur">${escapeHtml(afFolders().find((x) => x.seg === af.folder)?.name || af.folder || 'Tanpa folder')}</span>` : ''}`
+    : `<span class="dr-crumb cur">${scope}</span>`;
+  const sel = (k, opts) => `<select class="dr-filter${af[k] && k !== 'sort' ? ' on' : ''}" onchange="afSet('${k}', this.value)">${opts.map(([v, t]) => `<option value="${v}"${af[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+  const filters = `<div class="dr-filters">
+      ${sel('kind', [['', 'Jenis'], ...Object.entries(AF_KINDS).map(([k, v]) => [k, v.label])])}
+      ${sel('source', [['', 'Sumber'], ['agent', 'Dibuat agent'], ['upload', 'Diunggah']])}
+      ${af.kind || af.source ? '<button type="button" class="dr-clear" onclick="af.kind=\'\';af.source=\'\';afRender()">Hapus filter</button>' : ''}
+      <span class="dr-grow"></span>
+      ${af.layout === 'grid' ? sel('sort', [['modified', 'Terakhir diubah'], ['name', 'Nama'], ['size', 'Ukuran']]) : ''}
+    </div>`;
+
+  let body = '';
+  if (af.loading) body = '<div class="dr-empty"><span class="wa-spin"></span><p>Memuat file…</p></div>';
+  else if (af.error) body = `<div class="dr-empty"><p>Gagal memuat: ${escapeHtml(af.error)}</p><button type="button" class="wa-btn ghost" onclick="afLoad()">Coba lagi</button></div>`;
+  else {
+    const files = afFiles();
+    const showFolders = af.view === 'agent' && af.folder === null && !af.q && !af.kind && !af.source;
+    const folders = showFolders ? afFolders() : [];
+    // inside the agent: loose (older) files only in "Tanpa folder"
+    const shown = showFolders ? files.filter((f) => !f.folder) : files;
+    if (folders.length) {
+      body += `<div class="dr-sec">Folder</div><div class="dr-folders">${folders.map((d) => `<button type="button" class="dr-folder" onclick="afGo('agent','${agent.id}','${d.seg}')">
+          ${AF_FOLDER(d.mine ? '#C9A84C' : '#5F6368')}<span class="dr-folder-t"><b>${escapeHtml(d.name)}</b><small>${d.n ? `${d.n} file · ${fmtSize(d.size)}` : 'Kosong'}</small></span></button>`).join('')}</div>`;
+    }
+    if (shown.length) {
+      body += `<div class="dr-sec">${showFolders ? 'File tanpa folder' : af.q ? `Hasil untuk “${escapeHtml(af.q)}”` : 'File'}</div>`;
+      if (af.layout === 'grid') body += `<div class="dr-grid">${shown.map(afCard).join('')}</div>`;
+      else {
+        const th = (k, t) => `<button type="button" class="dr-th${af.sort === k ? ' on' : ''}" onclick="afSortBy('${k}')">${t}${af.sort === k ? (af.dir > 0 ? ' ↑' : ' ↓') : ''}</button>`;
+        body += `<div class="dr-list"><div class="dr-head"><div class="dr-c-name">${th('name', 'Nama')}</div><div class="dr-c-owner">${th('owner', 'Pemilik')}</div><div class="dr-c-date">${th('modified', 'Terakhir diubah')}</div><div class="dr-c-size">${th('size', 'Ukuran')}</div><div class="dr-c-act"></div></div>${shown.map(afRow).join('')}</div>`;
+      }
+    } else if (!folders.length || folders.every((d) => !d.n)) {
+      const msg = af.q || af.kind || af.source ? 'Tidak ada file yang cocok.'
+        : af.view === 'mine' ? 'Belum ada file milik Anda. File yang Anda lampirkan atau yang dibuat agent untuk Anda akan muncul di sini.'
+        : af.view === 'recent' ? 'Belum ada file.'
+        : af.folder !== null ? 'Folder ini masih kosong.' : `Belum ada file di folder ${escapeHtml(agent.name)}.`;
+      body += `<div class="dr-empty">${AF_FOLDER('#DADCE0', 64)}<p>${msg}</p>${canUpload && !af.q ? `<p class="dr-dim">Seret file ke sini atau tekan <b>Baru</b> untuk mengunggah. File yang dibuat ${escapeHtml(agent.name)} saat chat juga tersimpan di sini.</p>` : ''}</div>`;
+    }
+  }
+
+  const q = keepFocus && document.getElementById('drQ');
+  const caret = q ? q.selectionStart : null;
+  el.innerHTML = `<div class="dr" ondragover="afDrag(event,true)" ondragleave="afDrag(event,false)" ondrop="afDrop(event)">
+    <aside class="dr-side">
+      <button type="button" class="dr-new" onclick="afNew(event)"${canUpload ? '' : ' title="Pilih folder agent dulu"'}>${AF_SVG.plus}<span>Baru</span></button>
+      <nav class="dr-navs">${nav}</nav>
+      <div class="dr-quota"><div class="dr-quota-bar"><i style="width:${Math.min(100, Math.max(2, used / (1024 * 1024 * 1024) * 100))}%"></i></div>${all.length} file · ${fmtSize(used) || '0 B'} dipakai</div>
+    </aside>
+    <section class="dr-main">
+      <div class="dr-top">
+        <label class="dr-search">${AF_SVG.search}<input id="drQ" type="search" placeholder="Telusuri di ${escapeAttr(scope)}" value="${escapeAttr(af.q)}" oninput="afSearch(this.value)"></label>
+        <div class="dr-tools">
+          <div class="dr-seg" role="group" aria-label="Tampilan"><button type="button" class="${af.layout === 'list' ? 'on' : ''}" onclick="afSet('layout','list')" aria-label="Daftar" title="Tampilan daftar">${AF_SVG.list}</button><button type="button" class="${af.layout === 'grid' ? 'on' : ''}" onclick="afSet('layout','grid')" aria-label="Petak" title="Tampilan petak">${AF_SVG.grid}</button></div>
+          <button type="button" class="dr-icon-btn" onclick="afLoad()" aria-label="Muat ulang" title="Muat ulang">${AF_SVG.refresh}</button>
+        </div>
+        ${chips}
+      </div>
+      <div class="dr-crumbs">${crumbs}</div>
+      ${filters}
+      <div class="dr-body">${body}</div>
+      ${canUpload ? `<button type="button" class="dr-fab" onclick="afPick()" aria-label="Unggah file">${AF_SVG.plus}</button>` : ''}
+      <div class="dr-drop">${AF_SVG.upload}<b>Lepaskan untuk mengunggah ke ${escapeHtml(agent.name)}</b><span>File masuk ke folder Anda di ${escapeHtml(agent.name)}</span></div>
+    </section>
+    <input type="file" id="drUp" multiple hidden onchange="afUpload(this.files);this.value=''">
+    <div class="dr-menu hidden" id="drMenu" role="menu"></div>
   </div>`;
+  if (q) { const n = document.getElementById('drQ'); n.focus(); try { n.setSelectionRange(caret, caret); } catch (e) { /* type=search */ } }
+}
+
+function afOpenFile(el) { afMenuClose(); fv.list = [el]; fv.i = 0; fvShow(); }
+function afPreview(agentId, name) {
+  const f = (af.data[agentId] || []).find((x) => x.name === name);
+  if (!f) return;
+  const el = document.createElement('div');
+  Object.assign(el.dataset, { file: f.name, name: f.originalName, size: f.size, url: afUrl(f) });
+  afOpenFile(el);
+}
+
+// "Baru": upload into the open agent; elsewhere, pick the agent first.
+function afNew(ev) {
+  if (af.view === 'agent') return afPick();
+  const m = document.getElementById('drMenu');
+  m.innerHTML = '<div class="dr-menu-h">Unggah ke folder…</div>' + AGENTS.map((a) => `<button type="button" role="menuitem" onclick="afGo('agent','${a.id}');afPick()"><img src="${a.img}" alt="">${escapeHtml(a.name)}</button>`).join('');
+  afMenuAt(m, ev.currentTarget);
+}
+function afPick() { const i = document.getElementById('drUp'); if (i) i.click(); }
+
+async function afUpload(files) {
+  files = [...(files || [])];
+  if (!files.length || af.view !== 'agent') return;
+  const agentId = af.agent;
+  let ok = 0;
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    showToast(`⬆️ Mengunggah ${files.length > 1 ? `${i + 1}/${files.length}: ` : ''}${f.name}`);
+    try {
+      const r = await fetch('/upload', { method: 'POST', headers: { 'X-Upload-Name': encodeURIComponent(f.name), 'X-Upload-Agent': agentId, 'Content-Type': f.type || 'application/octet-stream' }, body: f });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+      ok++;
+    } catch (e) { showToast(`⚠️ ${f.name}: ${e.message}`); }
+  }
+  if (ok) { showToast(`✅ ${ok} file diunggah ke folder Anda di ${afAgentOf(agentId).name}`); af.folder = af.me; }
+  await afLoad();
+}
+function afDrag(ev, on) {
+  if (af.view !== 'agent' || !ev.dataTransfer || ![...ev.dataTransfer.types].includes('Files')) return;
+  ev.preventDefault();
+  const d = document.querySelector('.dr');
+  if (on) d.classList.add('dragging'); else if (!ev.relatedTarget || !d.contains(ev.relatedTarget)) d.classList.remove('dragging');
+}
+function afDrop(ev) {
+  if (af.view !== 'agent') return;
+  ev.preventDefault();
+  document.querySelector('.dr').classList.remove('dragging');
+  afUpload(ev.dataTransfer.files);
+}
+
+// The ⋮ menu (also right-click): open, download, private/shared, delete.
+function afMenu(ev, card) {
+  ev.preventDefault();
+  const f = (af.data[card.dataset.agent] || []).find((x) => x.name === card.dataset.file);
+  if (!f) return;
+  const m = document.getElementById('drMenu');
+  const i = (path, t) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>${t}`;
+  m.innerHTML = `<div class="dr-menu-h">${escapeHtml(f.originalName)}<small>${escapeHtml(afAgentOf(f.agentId).name)} › ${escapeHtml(afFolderName(f))} · ${fmtSize(f.size)}${f.source === 'agent' ? ' · dibuat agent' : ''}</small></div>
+    <button type="button" role="menuitem" onclick="afPreview('${f.agentId}','${f.name}')">${i('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 'Pratinjau')}</button>
+    <a role="menuitem" href="${afUrl(f)}?download=1" onclick="afMenuClose()">${i('<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>', 'Unduh')}</a>
+    ${f.mine ? `<button type="button" role="menuitem" onclick="afPrivate('${f.agentId}','${f.name}',${!f.private})">${f.private ? i('<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15 20a5 5 0 0 1 7-4.5"/>', 'Bagikan ke tim') : i('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', 'Jadikan privat')}</button>` : ''}
+    ${f.canDelete ? `<div class="dr-menu-sep"></div><button type="button" role="menuitem" class="danger" onclick="afDelete('${f.agentId}','${f.name}')">${i('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', 'Hapus')}</button>` : ''}`;
+  if (ev.type === 'contextmenu') afMenuAt(m, null, ev.clientX, ev.clientY); else afMenuAt(m, ev.target.closest('.dr-more') || card);
+}
+function afMenuAt(m, anchor, x, y) {
+  m.classList.remove('hidden');
+  const r = anchor ? anchor.getBoundingClientRect() : { left: x, right: x, bottom: y, top: y };
+  const w = m.offsetWidth, h = m.offsetHeight;
+  let left = anchor ? r.right - w : x, top = r.bottom + 4;
+  left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+  if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 4);
+  m.style.left = left + 'px'; m.style.top = top + 'px';
+  setTimeout(() => document.addEventListener('pointerdown', afMenuAway, { once: true }), 0);
+}
+function afMenuAway(e) { const m = document.getElementById('drMenu'); if (m && !m.contains(e.target)) afMenuClose(); else if (m && !m.classList.contains('hidden')) document.addEventListener('pointerdown', afMenuAway, { once: true }); }
+function afMenuClose() { const m = document.getElementById('drMenu'); if (m) m.classList.add('hidden'); }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') afMenuClose(); });
+
+async function afPrivate(agentId, name, on) {
+  afMenuClose();
+  try {
+    await api('PATCH', '/api/agents/' + encodeURIComponent(agentId) + '/files/' + encodeURIComponent(name), { private: on });
+    showToast(on ? '🔒 File dijadikan privat — hanya Anda yang melihat' : '👥 File dibagikan ke tim');
+  } catch (e) { showToast('⚠️ ' + e.message); }
+  await afLoad();
+}
+async function afDelete(agentId, name) {
+  afMenuClose();
+  const f = (af.data[agentId] || []).find((x) => x.name === name);
+  if (!f) return;
+  const ok = await confirmDialog('Hapus file?', `“${f.originalName}” akan dihapus permanen dari folder ${afAgentOf(agentId).name}. Lampiran yang sama di chat tidak bisa dibuka lagi.`, 'Hapus');
+  if (!ok) return;
+  try {
+    await api('DELETE', '/api/agents/' + encodeURIComponent(agentId) + '/files/' + encodeURIComponent(name));
+    showToast('🗑️ File dihapus');
+  } catch (e) { showToast('⚠️ ' + e.message); }
+  await afLoad();
 }
 
 async function amOpen() {

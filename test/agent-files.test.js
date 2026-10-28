@@ -38,11 +38,11 @@ const place = (dir, name, content) => {
   return file;
 };
 
-test('an upload lands in the folder of the agent it was sent to', async () => {
+test('an upload lands in the uploader\'s folder of the agent it was sent to', async () => {
   const res = await upload('dylan', 'laporan.txt', 'isi laporan');
   assert.strictEqual(res.status, 200);
   const { path: stored } = await res.json();
-  assert.strictEqual(path.dirname(stored), path.join(media, 'dylan'), 'stored under the agent folder');
+  assert.strictEqual(path.dirname(stored), path.join(media, 'dylan', 'ilham'), "stored in the uploader's folder of the agent");
   assert.ok(fs.existsSync(stored));
 });
 

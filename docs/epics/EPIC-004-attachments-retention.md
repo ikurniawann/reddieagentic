@@ -83,6 +83,7 @@ UI, dan tidak pernah dibersihkan.
   - Catatan: folder `dave/ jaden/ joel/ dylan/ nana/` sudah dibuat di
     `~/.openclaw/media/inbound/`. File lama di root (media Telegram, berformat
     `uuid.jpg`) tidak ikut terdaftar karena tidak cocok pola nama upload.
+- 2026-10-29 Diteruskan oleh EPIC-021: di dalam folder agent kini ada subfolder per orang, file buatan agent ikut tersimpan di sana, dan halamannya menjadi Drive.
 
 ## Dependencies
 

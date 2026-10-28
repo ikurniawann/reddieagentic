@@ -34,6 +34,7 @@ riwayat tersimpan di server, dan agent yang benar-benar membantu kerja tim.
 | [EPIC-018](EPIC-018-virtual-office.md)                 | Phase 3 | Virtual Office 3D: klik agent untuk chat | P2       | ready-for-qa |
 | [EPIC-019](EPIC-019-performance.md)                    | Phase 3 | Performance: angka tim satu pandangan    | P2       | ready-for-qa |
 | [EPIC-020](EPIC-020-automation.md)                     | Phase 3 | Automation: pesan terjadwal ke grup WA   | P2       | ready-for-qa |
+| [EPIC-021](EPIC-021-files-drive.md)                    | Phase 3 | File Agent ala Google Drive, file agent per orang | P1 | ready-for-qa |
 
 **Definition of MVP:** selesainya EPIC-000 → EPIC-002.
 

@@ -475,7 +475,7 @@ function voMsgHtml(m) {
   const a = voAgent(VO.chat.agentId);
   const time = m.createdAt ? fmtTime(m.createdAt) : now();
   if (m.role === 'user') return `<div class="vo-m me"><div class="vo-mb">${escapeHtml(m.content || '').replace(/\n/g, '<br>')}${renderMsgAtt(m.attachments)}</div><time>${time}</time></div>`;
-  if (m.role === 'assistant') return `<div class="vo-m"><img src="${a.img}" alt=""><div><div class="vo-mb">${formatMsg(m.content || '')}</div><time>${time}</time></div></div>`;
+  if (m.role === 'assistant') return `<div class="vo-m"><img src="${a.img}" alt=""><div><div class="vo-mb">${formatMsg(m.content || '')}${renderMsgAtt(m.attachments)}</div><time>${time}</time></div></div>`;
   return `<div class="vo-m"><img src="${a.img}" alt=""><div><div class="vo-mb err">⚠️ ${escapeHtml(m.content || 'Gagal')}</div><time>${time}</time></div></div>`;
 }
 

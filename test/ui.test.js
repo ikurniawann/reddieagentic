@@ -217,3 +217,19 @@ test('WhatsApp groups: admins can take a group off the list (Pilih Group and Aur
   const office = fs.readFileSync(path.join(__dirname, '..', 'public', 'office.js'), 'utf8');
   assert.match(office, /id="voWaHideBtn" onclick="voWaHide\(\)"/);
 });
+
+test('File Agent is a drive: folders per agent and person, search, grid/list, menu, upload, mobile', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'public', 'style.css'), 'utf8');
+  for (const fn of ['function afOpen(', 'function afGo(', 'function afFolders(', 'function afUpload(', 'function afMenu(', 'function afPrivate(', 'function afDelete(', 'function afDrop(']) assert.ok(app.includes(fn), fn);
+  assert.match(app, /api\('DELETE', '\/api\/agents\/'/, 'delete goes through the API');
+  assert.match(app, /confirmDialog\('Hapus file\?'/, 'delete asks first');
+  assert.match(app, /f\.canDelete \? /, 'Hapus only when allowed');
+  assert.match(app, /localStorage\.setItem\('af\.layout'/, 'grid/list is remembered');
+  assert.match(app, /const url = el\.dataset\.url \|\| fileUrl\(a\);/, 'the viewer opens drive files by their own address');
+  assert.match(app, /addMsg\('a', m\.content, \{ agent, time, att: m\.attachments \}\)/, 'agent replies show their files');
+  const office = fs.readFileSync(path.join(__dirname, '..', 'public', 'office.js'), 'utf8');
+  assert.match(office, /formatMsg\(m\.content \|\| ''\)\}\$\{renderMsgAtt\(m\.attachments\)\}/, '...also in the Virtual Office chat');
+  assert.match(css, /\.dr-fab\{display:flex;/, 'a floating upload button on a phone');
+  assert.match(css, /\.dr-grid\{grid-template-columns:1fr 1fr;/, 'two columns on a phone');
+});
