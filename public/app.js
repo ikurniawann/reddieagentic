@@ -3681,12 +3681,14 @@ function acGoogleCard(admin) {
         <li>Create credentials → <b>OAuth client ID</b> → <i>Web application</i>, isi Authorized redirect URI dengan alamat di bawah, lalu <b>Download JSON</b>.</li>
       </ol>
       <div class="ac-uri"><code>${escapeHtml(g.redirectUri)}</code><button type="button" class="wa-btn ghost" onclick="acCopyUri()">Salin</button></div>
-      <label class="wa-btn primary ac-file">Unggah file JSON client<input type="file" accept=".json,application/json" onchange="acGoogleClient(this)"></label>`
+      <label class="wa-btn primary ac-file">Unggah file JSON client<input type="file" accept=".json,application/json" onchange="acGoogleClient(this)"></label>
+      ${acGooglePaste()}`
       : '<div class="wa-sub">Belum disiapkan. Admin menghubungkan akun Google kantor di sini.</div>';
   } else if (!a) {
     main = `<div class="wa-sub">OAuth client sudah diunggah (${escapeHtml(g.clientId || '')}). Tinggal masuk dengan akun Google kantor dan setujui aksesnya.</div>
       ${admin ? `<div class="am-actions"><button type="button" class="wa-btn primary" onclick="acGoogleGo()">Hubungkan akun Google</button>
-        <label class="wa-btn ghost ac-file">Ganti file JSON<input type="file" accept=".json,application/json" onchange="acGoogleClient(this)"></label></div>` : ''}`;
+        <label class="wa-btn ghost ac-file">Ganti file JSON<input type="file" accept=".json,application/json" onchange="acGoogleClient(this)"></label></div>
+      ${acGooglePaste()}` : ''}`;
   } else {
     const expired = a.status === 'expired';
     main = `<div class="ac-gacc${expired ? ' bad' : ''}"><span class="ac-gdot"></span><div><b>${escapeHtml(a.email || 'Akun Google')}</b>${a.name ? ` · ${escapeHtml(a.name)}` : ''}
@@ -3708,6 +3710,25 @@ function acGoogleCard(admin) {
 }
 // A full-page trip to Google's sign-in and back (/api/google/connect redirects there).
 function acGoogleGo() { location.href = '/api/google/connect'; }
+// No JSON download offered: the admin types the ID and secret here (never in a chat).
+function acGooglePaste() {
+  return `<details class="ac-gpaste"><summary>Tidak ada file JSON? Isi Client ID &amp; secret di sini</summary>
+    <form onsubmit="acGoogleKeys(event)" autocomplete="off">
+      <label>Client ID<input class="tf-who" name="clientId" required placeholder="….apps.googleusercontent.com" spellcheck="false"></label>
+      <label>Client secret<input class="tf-who" name="clientSecret" type="password" required placeholder="GOCSPX-…" autocomplete="new-password" spellcheck="false"></label>
+      <div class="wa-sub">Pastikan redirect URI di atas sudah ditambahkan pada client ini di Google Cloud Console.</div>
+      <button type="submit" class="wa-btn primary">Simpan</button>
+    </form></details>`;
+}
+async function acGoogleKeys(ev) {
+  ev.preventDefault();
+  const f = ev.target;
+  try {
+    ac.google = await api('PUT', '/api/google/client', { clientId: f.elements.clientId.value, clientSecret: f.elements.clientSecret.value });
+    showToast('Client tersimpan — sekarang klik "Hubungkan akun Google"');
+    acRender();
+  } catch (e) { showToast('⚠️ ' + e.message); }
+}
 function acCopyUri() { navigator.clipboard.writeText(ac.google.redirectUri).then(() => showToast('Alamat disalin'), () => showToast('Salin manual alamatnya')); }
 async function acGoogleClient(input) {
   const f = input.files && input.files[0];

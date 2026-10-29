@@ -252,5 +252,6 @@ test('Konfigurasi Agent: Google account card, sign-in by navigation, back-from-G
   assert.match(js, /function acGoogleGo\(\) \{ location\.href = '\/api\/google\/connect'; \}/);
   assert.match(js, /api\('PUT', '\/api\/google\/client', \{ json: await f\.text\(\) \}\)/);
   assert.match(js, /new URLSearchParams\(location\.search\)\.get\('google'\)/);
+  assert.match(js, /name="clientSecret" type="password"/, 'the secret is typed into a password field');
   assert.match(js, /history\.replaceState\(null, '', location\.pathname \+ location\.hash\)/, 'the result leaves the address bar');
 });

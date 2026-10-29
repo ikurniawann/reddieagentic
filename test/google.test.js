@@ -94,6 +94,11 @@ test('setup: only a Web-application client with our redirect URI; secrets are se
     bad('bukan json', /JSON/);
     bad(JSON.stringify({ installed: CLIENT.web }), /Web application/);
     bad(JSON.stringify({ web: { ...CLIENT.web, redirect_uris: ['https://lain.test/cb'] } }), /api\/google\/callback/);
+    assert.throws(() => s.google.setClient(s.admin, { clientId: CLIENT.web.client_id, clientSecret: '' }), (e) => e.status === 400 && /Client ID dan Client secret/.test(e.message));
+    assert.throws(() => s.google.setClient(s.admin, { clientId: 'bukan-id', clientSecret: 'GOCSPX-abcdefghij' }), (e) => e.status === 400 && /Client ID tidak dikenali/.test(e.message));
+    assert.throws(() => s.google.setClient(s.admin, { clientId: CLIENT.web.client_id, clientSecret: 'ada spasi di sini' }), (e) => e.status === 400 && /secret tidak dikenali/.test(e.message));
+    const typed = s.google.setClient(s.admin, { clientId: ' ' + CLIENT.web.client_id + ' ', clientSecret: CLIENT.web.client_secret });
+    assert.strictEqual(typed.configured, true, 'typed in by the admin, without a JSON file');
     const st = s.google.setClient(s.admin, { json: JSON.stringify(CLIENT) });
     assert.deepStrictEqual([st.configured, st.redirectUri, st.account], [true, REDIRECT, null]);
     const row = s.db.prepare('SELECT client_secret FROM google_account').get();
