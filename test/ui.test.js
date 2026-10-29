@@ -246,3 +246,11 @@ test('Konfigurasi Agent: menu under the agents, page slot, registry, routine for
   assert.match(js, /routine: '🔁'/);
   assert.match(css, /\.ac-day input:checked \+ span/);
 });
+
+test('Konfigurasi Agent: Google account card, sign-in by navigation, back-from-Google toast', () => {
+  assert.match(js, /\$\{acGoogleCard\(admin\)\}/);
+  assert.match(js, /function acGoogleGo\(\) \{ location\.href = '\/api\/google\/connect'; \}/);
+  assert.match(js, /api\('PUT', '\/api\/google\/client', \{ json: await f\.text\(\) \}\)/);
+  assert.match(js, /new URLSearchParams\(location\.search\)\.get\('google'\)/);
+  assert.match(js, /history\.replaceState\(null, '', location\.pathname \+ location\.hash\)/, 'the result leaves the address bar');
+});

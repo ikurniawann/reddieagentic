@@ -1797,3 +1797,21 @@ button.dr-crumb:hover{background:#F1F1F5;}
 .ac-ctx + .am-actions{align-items:center;}
 .wa-box .am-head .wa-btn{white-space:nowrap;}
 .wa-box .am-head .wa-btn{flex:none;}
+/* Akun Google kantor (EPIC-022) */
+.ac-steps{margin:4px 0 12px;padding-left:20px;font-size:12.5px;line-height:1.7;color:#3A3A52;}
+.ac-steps a{color:#8A6D1F;font-weight:600;}
+.ac-uri{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;}
+.ac-uri code{flex:1 1 260px;min-width:0;overflow-wrap:anywhere;padding:8px 10px;background:#F6F6F9;border:1px solid #E4E4EE;border-radius:8px;font:12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:#111118;}
+.ac-file{display:inline-flex;align-items:center;position:relative;}
+.ac-file input{position:absolute;inset:0;opacity:0;cursor:pointer;}
+a.wa-btn{text-decoration:none;display:inline-flex;align-items:center;}
+.ac-gacc{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#111118;margin-top:4px;}
+.ac-gdot{width:10px;height:10px;border-radius:50%;background:#16A34A;margin-top:5px;flex:none;}
+.ac-gacc.bad .ac-gdot{background:#DC2626;}
+.ac-warn{color:#B45309;margin-top:8px;}
+.ac-gact{margin-top:14px;font-size:12.5px;}
+.ac-gact summary{cursor:pointer;font-weight:600;color:#3A3A52;}
+.ac-gact ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;}
+.ac-gact li{line-height:1.5;color:#3A3A52;}
+.ac-gact li .wa-sub{display:block;}
+.ac-google .am-head{margin-bottom:10px;}

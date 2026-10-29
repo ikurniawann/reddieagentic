@@ -155,3 +155,20 @@ test('set-role makes someone admin at once, and is audited', async () => {
     await srv.stop();
   }
 });
+
+// A path starting with "//" is protocol-relative to new URL(); "//?a" threw
+// inside the request handler and stopped the whole server (found 2026-10-29).
+test('odd paths ("//?x", "//host/api/…") never take the server down', async () => {
+  const srv = await startServer([{ username: 'bos', password: 'bos-password-123', role: 'admin' }]);
+  try {
+    const cookie = (await srv.login('bos', 'bos-password-123')).cookie;
+    for (const p of ['//?google=x', '//evil.test/api/me', '///api/me']) {
+      const r = await new Promise((resolve, reject) => {
+        const req = require('node:http').request(srv.base + '/', { path: p, headers: { cookie } }, (res) => { res.resume(); resolve(res.statusCode); });
+        req.on('error', reject); req.end();
+      });
+      assert.ok([302, 400, 403, 404].includes(r), `${p} -> ${r}`);
+    }
+    assert.strictEqual((await srv.json(cookie, 'GET', '/api/me')).status, 200, 'still serving');
+  } finally { await srv.stop(); }
+});

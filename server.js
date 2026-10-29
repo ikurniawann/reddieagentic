@@ -25,6 +25,7 @@ const { createTasks } = require('./lib/tasks');
 const { createHub } = require('./lib/hub');
 const { createNotifier } = require('./lib/notify');
 const { createIntegrations } = require('./lib/integrations');
+const { createGoogle } = require('./lib/google');
 const { createSettings } = require('./lib/settings');
 const { createReports } = require('./lib/reports');
 const { createPerformance } = require('./lib/performance');
@@ -141,6 +142,13 @@ const integrations = createIntegrations({
   onEvent: (event, username, detail) => audit.record(db, { event, username, ip: 'api', detail })
 });
 
+// The office Google account agents use (EPIC-022); its sealing key sits beside the database.
+const google = createGoogle({
+  db, integrations,
+  keyFile: path.join(path.dirname(process.env.CHAT_DB_PATH || path.join(__dirname, 'data', 'chat-center.db')), 'google.key'),
+  onEvent: (event, username, detail) => audit.record(db, { event, username, ip: 'api', detail })
+});
+
 // Settings (EPIC-014): team accounts, system status, own password.
 const settings = createSettings({
   db, whatsapp, gatewayUrl: GATEWAY,
@@ -201,6 +209,7 @@ const api = createApi({
   performance: createPerformance({ db }),
   automation,
   routines,
+  google,
   voice
 });
 
@@ -426,6 +435,10 @@ const server = http.createServer((req, res) => {
   }
 
   const urlNoQuery = req.url.split('?')[0];
+  // Prefixed, not resolved against a base: "//x" must stay a path. As a
+  // relative URL it is protocol-relative ("//?a" threw and took the server down).
+  let reqUrl;
+  try { reqUrl = new URL('http://local' + req.url); } catch (e) { req.resume(); res.writeHead(400); res.end(); return; }
   if (urlNoQuery === '/healthz' && req.method === 'GET') { handleHealth(req, res); return; }
   const user = auth.getSessionUser(db, getCookie(req, COOKIE_NAME));
   if (user) req.hgUser = user.username;
@@ -444,7 +457,7 @@ const server = http.createServer((req, res) => {
   if (urlNoQuery === '/logout' && req.method === 'POST') { handleLogout(req, res, user); return; }
 
   // Integrations (EPIC-013): /api/v1/ uses an API key, not a login session.
-  if (urlNoQuery.startsWith('/api/v1/')) { api.handleV1(req, res, new URL(req.url, 'http://local')); return; }
+  if (urlNoQuery.startsWith('/api/v1/')) { api.handleV1(req, res, reqUrl); return; }
 
   if (!user && !PUBLIC_PATHS.has(urlNoQuery)) {
     // API-ish routes get a JSON 401 so fetch() can report it; page loads get
@@ -492,7 +505,7 @@ const server = http.createServer((req, res) => {
 
   // There is no gateway proxy: the browser only reaches the routes in
   // lib/api.js, and only lib/gateway.js talks to Hermes.
-  if (api.handle(req, res, user, new URL(req.url, 'http://local'))) return;
+  if (api.handle(req, res, user, reqUrl)) return;
 
   // '/hg-chat-ai-agent.html' is the pre-split page name; keep old links working.
   let urlPath = urlNoQuery === '/' || urlNoQuery === '/hg-chat-ai-agent.html' ? '/index.html' : urlNoQuery;

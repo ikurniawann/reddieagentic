@@ -3538,7 +3538,7 @@ async function amTest(key, btn) {
    routines — the agent reads given websites / searches the web on a schedule
    and writes a report (Reports, kind "Tugas rutin agent"), optionally also
    sent to a WhatsApp group. Everyone may look; only admins change or run. */
-const ac = { agents: [], groups: [], cur: null, edit: null, poll: null };
+const ac = { agents: [], groups: [], cur: null, edit: null, poll: null, google: null };
 const AC_DAYS = [['1', 'Sen'], ['2', 'Sel'], ['3', 'Rab'], ['4', 'Kam'], ['5', 'Jum'], ['6', 'Sab'], ['0', 'Min']];
 const acAdmin = () => !!(ME && ME.role === 'admin');
 
@@ -3547,8 +3547,14 @@ async function acOpen() {
   el.innerHTML = '<div class="wa-grid"><div class="wa-box"><div class="wa-sub">Memuat…</div></div></div>';
   try {
     await meReady;
-    const [c, g] = await Promise.all([api('GET', '/api/agent-config'), api('GET', '/api/wa/groups').catch(() => ({ groups: [] }))]);
-    ac.agents = c.agents; ac.groups = g.groups || [];
+    const [c, g, gg] = await Promise.all([api('GET', '/api/agent-config'), api('GET', '/api/wa/groups').catch(() => ({ groups: [] })), api('GET', '/api/google').catch(() => null)]);
+    ac.agents = c.agents; ac.groups = g.groups || []; ac.google = gg;
+    // Back from Google's sign-in page: ?google=ok or ?google=<why not>.
+    const back = new URLSearchParams(location.search).get('google');
+    if (back !== null) {
+      showToast(back === 'ok' ? '✅ Akun Google terhubung' : '⚠️ ' + back);
+      history.replaceState(null, '', location.pathname + location.hash);
+    }
     if (!ac.cur || !ac.agents.some((a) => a.id === ac.cur)) {
       let saved = null;
       try { saved = localStorage.getItem('ac.cur'); } catch (e) { /* private mode */ }
@@ -3652,11 +3658,74 @@ function acRender() {
     </div>`;
   el.innerHTML = `<div class="wa-grid">
     <div class="pfm-top"><div><h2>Konfigurasi Agent</h2><div class="wa-sub">Atur apa yang dipantau tiap agent secara rutin — website, topik, dan jadwalnya${admin ? '' : '. Hanya admin yang bisa mengubah'}.</div></div></div>
+    ${acGoogleCard(admin)}
     <div class="ac-tabs">${tabs}</div>
     ${body}
   </div>`;
   clearTimeout(ac.poll);
   if (a && a.routines.some((r) => r.running)) ac.poll = setTimeout(acReload, 5000);
+}
+
+/* The office Google account all agents use (EPIC-022). */
+const AC_G_STATUS = { pending: ['Menunggu konfirmasi', ''], running: ['Berjalan', ''], done: ['Selesai', 'ok'], error: ['Gagal', 'err'], cancelled: ['Dibatalkan', ''], expired: ['Kedaluwarsa', ''] };
+function acGoogleCard(admin) {
+  const g = ac.google;
+  if (!g) return '';
+  const a = g.account;
+  let main;
+  if (!g.configured) {
+    main = admin ? `<ol class="ac-steps">
+        <li>Buka <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer">Google Cloud Console → Credentials</a> dengan akun Google kantor, buat project bila belum ada.</li>
+        <li>Aktifkan <b>Gmail API</b>, <b>Google Calendar API</b>, dan <b>Google Drive API</b> (APIs &amp; Services → Library).</li>
+        <li>Isi <b>OAuth consent screen</b>: Workspace → <i>Internal</i>; Gmail biasa → <i>External</i> lalu tambahkan akun kantor sebagai <i>Test user</i>.</li>
+        <li>Create credentials → <b>OAuth client ID</b> → <i>Web application</i>, isi Authorized redirect URI dengan alamat di bawah, lalu <b>Download JSON</b>.</li>
+      </ol>
+      <div class="ac-uri"><code>${escapeHtml(g.redirectUri)}</code><button type="button" class="wa-btn ghost" onclick="acCopyUri()">Salin</button></div>
+      <label class="wa-btn primary ac-file">Unggah file JSON client<input type="file" accept=".json,application/json" onchange="acGoogleClient(this)"></label>`
+      : '<div class="wa-sub">Belum disiapkan. Admin menghubungkan akun Google kantor di sini.</div>';
+  } else if (!a) {
+    main = `<div class="wa-sub">OAuth client sudah diunggah (${escapeHtml(g.clientId || '')}). Tinggal masuk dengan akun Google kantor dan setujui aksesnya.</div>
+      ${admin ? `<div class="am-actions"><button type="button" class="wa-btn primary" onclick="acGoogleGo()">Hubungkan akun Google</button>
+        <label class="wa-btn ghost ac-file">Ganti file JSON<input type="file" accept=".json,application/json" onchange="acGoogleClient(this)"></label></div>` : ''}`;
+  } else {
+    const expired = a.status === 'expired';
+    main = `<div class="ac-gacc${expired ? ' bad' : ''}"><span class="ac-gdot"></span><div><b>${escapeHtml(a.email || 'Akun Google')}</b>${a.name ? ` · ${escapeHtml(a.name)}` : ''}
+        <div class="wa-sub">${expired ? 'Akses kedaluwarsa — agent tidak bisa memakai akun ini sampai dihubungkan ulang.' : `Terhubung oleh ${escapeHtml(a.connectedBy || '-')} · ${amWhen(a.connectedAt)} WIB`}</div></div></div>
+      ${a.missingScopes.length ? '<div class="wa-sub ac-warn">Sebagian izin tidak disetujui saat masuk (Gmail, Calendar, atau Drive). Hubungkan ulang dan centang semua izin.</div>' : ''}
+      ${admin ? `<div class="am-actions"><button type="button" class="wa-btn ${expired ? 'primary' : 'ghost'}" onclick="acGoogleGo()">Hubungkan ulang</button>
+        <button type="button" class="wa-btn ghost danger-text" onclick="acGoogleOff()">Putuskan</button></div>` : ''}`;
+  }
+  const acts = (g.actions || []).slice(0, 8).map((x) => {
+    const [label, cls] = AC_G_STATUS[x.status] || [x.status, ''];
+    return `<li><span class="ac-st ${cls}">${escapeHtml(label)}</span> <b>${escapeHtml(x.label)}</b> — ${escapeHtml(x.summary.split('\n').slice(1, 3).join(' · ') || x.summary.split('\n')[0])}
+      <span class="wa-sub">${escapeHtml(x.by || '-')} via ${escapeHtml(x.via)} · ${amWhen(x.createdAt)}${x.error ? ' · ' + escapeHtml(x.error) : ''}</span></li>`;
+  }).join('');
+  return `<div class="wa-box ac-google"><div class="am-head"><div><h3>Akun Google kantor</h3>
+      <div class="wa-sub">Dipakai semua agent (termasuk Aurix di WhatsApp) untuk Gmail, Calendar, dan Drive. Membaca langsung; mengirim, mengubah, atau menghapus selalu minta konfirmasi peminta dulu.</div></div></div>
+    ${main}
+    ${acts ? `<details class="ac-gact"><summary>Aktivitas tulis terakhir</summary><ul>${acts}</ul></details>` : ''}
+  </div>`;
+}
+// A full-page trip to Google's sign-in and back (/api/google/connect redirects there).
+function acGoogleGo() { location.href = '/api/google/connect'; }
+function acCopyUri() { navigator.clipboard.writeText(ac.google.redirectUri).then(() => showToast('Alamat disalin'), () => showToast('Salin manual alamatnya')); }
+async function acGoogleClient(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  try {
+    if (f.size > 60000) throw new Error('file terlalu besar untuk file JSON client');
+    ac.google = await api('PUT', '/api/google/client', { json: await f.text() });
+    showToast('File client tersimpan — sekarang klik "Hubungkan akun Google"');
+    acRender();
+  } catch (e) { showToast('⚠️ ' + e.message); }
+  input.value = '';
+}
+async function acGoogleOff() {
+  const ok = await confirmDialog('Putuskan akun Google?', 'Semua agent tidak bisa lagi membaca atau mengirim lewat akun Google kantor, dan aksi yang menunggu konfirmasi dibatalkan. Bisa dihubungkan lagi kapan saja.', 'Putuskan');
+  if (!ok) return;
+  try { ac.google = await api('POST', '/api/google/disconnect'); showToast('Akun Google diputus'); }
+  catch (e) { showToast('⚠️ ' + e.message); }
+  acRender();
 }
 
 function acNew() { ac.edit = { id: null }; acRender(); }
