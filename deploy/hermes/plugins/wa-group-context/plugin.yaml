@@ -1,0 +1,6 @@
+name: wa-group-context
+version: 1.0.0
+description: "Gives the agent the member list (names) of the WhatsApp group a message comes from, so it can say who is in the group and resolve @mentions. HG Chat Center (EPIC-008)."
+author: "HG Chat Center"
+provides_hooks:
+  - pre_llm_call

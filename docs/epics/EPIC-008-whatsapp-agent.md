@@ -77,6 +77,25 @@ Konteks teknis untuk nanti: Hermes sudah menjalankan WhatsApp bridge
   Chat Center saja; file arsip Hermes tidak diubah. Tes: hide/unhide/purge + rotasi, API
   403 untuk member. Tes 154/154, gates PASS.
 
+- 2026-10-29 T-122 — permintaan user: Aurix di grup WA tidak bisa menjawab "di sini ada siapa
+  aja?". Akar masalah: gateway Hermes hanya meneruskan JID grup ke agent (chatName berisi angka
+  ID grup, bukan nama), tanpa daftar anggota, dan mention sampai sebagai LID mentah
+  (`@88411935400179`). Solusi tanpa mengubah kode Hermes: plugin Hermes
+  `deploy/hermes/plugins/wa-group-context` (hook `pre_llm_call`, hanya-baca). Pada giliran grup
+  WhatsApp, plugin menambahkan nama grup dan anggotanya ke pesan user: ID anggota dari bridge
+  `GET /chat/<jid>` (cache 5 menit, list lama dipakai bila bridge gagal, fallback = yang pernah
+  bicara di arsip), LID → nomor dari `lid-mapping-*_reverse.json`, nama dari senderName terbaru
+  di arsip grup, bot dari `creds.json` ("ini kamu"). Nomor penuh tidak pernah ditampilkan
+  (anggota tanpa nama: "nomor berakhiran XXXX"); nama dibersihkan dan ditandai sebagai label,
+  bukan instruksi. Dikirim sekali per sesi, lagi bila daftar berubah, dan tiap 15 giliran.
+  Pemasangan oleh pemilik: `bash scripts/install-wa-group-context.sh` (salin plugin, pratinjau
+  per grup, `hermes plugins enable`, konfirmasi restart hermes-gateway). Tes: 7 unittest Python
+  (dijalankan juga lewat `test/wa-group-context.test.js`), uji loader plugin Hermes asli di
+  HERMES_HOME uji terhadap bridge live (grup "Management HG": Cahyo Febrianto, Ilham Kurniawan,
+  Irfan Arsandi, Yanata Chandra, AURIX), `hermes plugins doctor` OK. Gates 193/193. Belum aktif
+  sampai pemilik menjalankan skrip pasang. Keterbatasan: anggota yang belum pernah kirim pesan
+  sejak arsip aktif tanpa nama; info admin tidak tersedia — implemented
+
 ## Dependencies
 
 - Tidak ada untuk kerangka menu. Fitur nanti kemungkinan bergantung pada WhatsApp bridge di Hermes.
