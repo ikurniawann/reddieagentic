@@ -62,3 +62,4 @@ Keputusan pemilik (2026-10-29):
 ## Dependencies
 
 - EPIC-004 (folder per agent), EPIC-011 (pratinjau file), EPIC-018 (panel chat Virtual Office).
+- 2026-10-29 Laporan pemilik: minta Jaden membuat PDF infografik, "setelah 4 menit disconnected". Penyebab: batas tunggu giliran chat 4 menit (`lib/gateway.js`), sedangkan PDF jadi setelah ±6 menit (Hermes tetap bekerja; file tertangkap ke folder jaden/herry lewat "Coba lagi"). Batas dinaikkan ke 15 menit (sama dengan tugas rutin); pesan timeout kini menyarankan Coba lagi karena agent mungkin masih menyelesaikan. Browser tidak terpengaruh (sudah polling, Cloudflare memotong di ±100 dtk).
