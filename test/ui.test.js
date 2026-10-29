@@ -233,3 +233,16 @@ test('File Agent is a drive: folders per agent and person, search, grid/list, me
   assert.match(css, /\.dr-fab\{display:flex;/, 'a floating upload button on a phone');
   assert.match(css, /\.dr-grid\{grid-template-columns:1fr 1fr;/, 'two columns on a phone');
 });
+
+test('Konfigurasi Agent: menu under the agents, page slot, registry, routine form', () => {
+  const agents = html.slice(html.indexOf('<div class="sb-label">Agents</div>'));
+  assert.match(agents, /data-wa="agentcfg" onclick="openWaPage\('agentcfg'\)"[\s\S]*?Konfigurasi Agent/);
+  assert.match(html, /<div class="wa-page hidden" id="agentCfgPage"><\/div>/);
+  assert.match(js, /agentcfg: \{ title: 'Konfigurasi Agent', crumb: 'Agents', hash: 'agent-config' \}/);
+  assert.match(js, /agentcfg: \{ el: 'agentCfgPage', open: acOpen, close: acClose \}/);
+  assert.match(js, /f\.elements\.title\.value/, 'a form field named "title" is read through elements');
+  assert.match(js, /\/api\/agent-config\/\$\{encodeURIComponent\(ac\.cur\)\}\/routines/);
+  assert.match(js, /function acShowReport\(id\) \{ rp\.want = id; openWaPage\('reports'\); \}/);
+  assert.match(js, /routine: '🔁'/);
+  assert.match(css, /\.ac-day input:checked \+ span/);
+});

@@ -946,6 +946,7 @@ const WA_PAGES = {
   performance: { title: 'Performance', crumb: 'Tools', hash: 'performance' },
   automation: { title: 'Automation', crumb: 'Tools', hash: 'automation' },
   files: { title: 'File Agent', crumb: 'Agents', hash: 'files' },
+  agentcfg: { title: 'Konfigurasi Agent', crumb: 'Agents', hash: 'agent-config' },
   office: { title: 'Virtual Office', crumb: 'Agents', hash: 'office' }
 };
 const pageHash = (key) => '#' + (WA_PAGES[key].hash || 'wa-' + key);
@@ -2925,7 +2926,7 @@ function stSystemHtml() {
    right rendered from Markdown. Weekly team reports come by themselves on
    Monday morning; "Buat laporan mingguan" writes one now. */
 const rp = { kind: '', list: [], kinds: {}, cur: null, poll: null, groups: null };
-const RP_ICON = { wa_summary: '💬', wa_digest: '🤖', discussion: '🗣️', weekly: '📊' };
+const RP_ICON = { wa_summary: '💬', wa_digest: '🤖', discussion: '🗣️', weekly: '📊', routine: '🔁' };
 
 async function rpOpen() {
   await meReady;
@@ -2938,6 +2939,9 @@ async function rpOpen() {
   rpRenderRead();
   let last = null;
   try { last = Number(localStorage.getItem('rp.cur')); } catch (e) { /* private mode */ }
+  // Opened from elsewhere (Konfigurasi Agent → "Lihat laporan"): that report, also on a phone.
+  const want = rp.want; rp.want = null;
+  if (want && rp.list.some((r) => r.id === want)) { rpShow(want); return; }
   // A phone starts on the list; a wide screen reopens the last report beside it.
   if (last && rp.list.some((r) => r.id === last) && !isMobile()) rpShow(last);
 }
@@ -3529,6 +3533,192 @@ async function amTest(key, btn) {
   btn.disabled = false;
 }
 
+/* ── Konfigurasi Agent (EPIC-023) ─────────────
+   Per agent: a standing context ("who we are, what to relate things to") and
+   routines — the agent reads given websites / searches the web on a schedule
+   and writes a report (Reports, kind "Tugas rutin agent"), optionally also
+   sent to a WhatsApp group. Everyone may look; only admins change or run. */
+const ac = { agents: [], groups: [], cur: null, edit: null, poll: null };
+const AC_DAYS = [['1', 'Sen'], ['2', 'Sel'], ['3', 'Rab'], ['4', 'Kam'], ['5', 'Jum'], ['6', 'Sab'], ['0', 'Min']];
+const acAdmin = () => !!(ME && ME.role === 'admin');
+
+async function acOpen() {
+  const el = document.getElementById('agentCfgPage');
+  el.innerHTML = '<div class="wa-grid"><div class="wa-box"><div class="wa-sub">Memuat…</div></div></div>';
+  try {
+    await meReady;
+    const [c, g] = await Promise.all([api('GET', '/api/agent-config'), api('GET', '/api/wa/groups').catch(() => ({ groups: [] }))]);
+    ac.agents = c.agents; ac.groups = g.groups || [];
+    if (!ac.cur || !ac.agents.some((a) => a.id === ac.cur)) {
+      let saved = null;
+      try { saved = localStorage.getItem('ac.cur'); } catch (e) { /* private mode */ }
+      ac.cur = (ac.agents.find((a) => a.id === saved) || ac.agents[0] || {}).id;
+    }
+    acRender();
+  } catch (e) {
+    el.innerHTML = `<div class="wa-grid"><div class="wa-box"><div class="wa-sub">Gagal memuat: ${escapeHtml(e.message)}</div></div></div>`;
+  }
+}
+function acClose() { clearTimeout(ac.poll); ac.poll = null; ac.edit = null; }
+async function acReload() {
+  try { ac.agents = (await api('GET', '/api/agent-config')).agents; } catch (e) { return; }
+  if (waPage === 'agentcfg' && !ac.edit) acRender();
+}
+function acPick(id) {
+  ac.cur = id; ac.edit = null;
+  try { localStorage.setItem('ac.cur', id); } catch (e) { /* private mode */ }
+  acRender();
+}
+function acAvatar(a) {
+  const img = IMGS[a.id];
+  return img ? `<img src="${img}" alt="">` : `<span>${escapeHtml(a.name.charAt(0))}</span>`;
+}
+function acHost(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } }
+function acLast(r) {
+  if (r.running) return '<span class="ac-st run"><span class="wa-spin"></span>Sedang berjalan…</span>';
+  const l = r.last;
+  const rep = r.lastReport;
+  if (rep && (!l || rep.at > l.at) && rep.status !== 'running') {
+    return rep.status === 'done' ? `<span class="ac-st ok">✓ Laporan ${amWhen(rep.at)} WIB</span>` : `<span class="ac-st err">✕ Gagal ${amWhen(rep.at)} WIB</span>`;
+  }
+  if (!l) return '<span class="ac-st">Belum pernah berjalan</span>';
+  if (l.status === 'done') return `<span class="ac-st ok">✓ ${amWhen(l.at)} WIB</span>${l.error ? ` <span class="ac-st err">${escapeHtml(l.error)}</span>` : ''}`;
+  if (l.status === 'skipped') return `<span class="ac-st">Dilewati ${amWhen(l.at)} WIB — ${escapeHtml(l.error || '')}</span>`;
+  return `<span class="ac-st err">✕ Gagal ${amWhen(l.at)} WIB: ${escapeHtml(l.error || '')}</span>`;
+}
+
+function acRoutineCard(r, admin) {
+  if (ac.edit && ac.edit.id === r.id) return acForm(r);
+  const src = r.sources.length
+    ? r.sources.map((s) => `<a class="ac-src" href="${escapeHtml(s)}" target="_blank" rel="noopener noreferrer">${escapeHtml(acHost(s))}</a>`).join('')
+    : '<span class="ac-src none">Cari sendiri di web</span>';
+  return `<div class="ac-rt${r.enabled ? '' : ' off'}">
+    <div class="am-head"><div><h4>${escapeHtml(r.title)}</h4>
+        <div class="wa-sub">🕖 ${escapeHtml(r.schedule)} · ${r.group ? '📤 ke grup ' + escapeHtml(r.group.name || r.group.id.replace(/@.*/, '')) : '🗂️ disimpan di Reports'}</div></div>
+      <button type="button" class="am-sw${r.enabled ? ' on' : ''}" role="switch" aria-checked="${r.enabled}" aria-label="Nyalakan ${escapeHtml(r.title)}" ${admin ? '' : 'disabled'} onclick="acToggle(${r.id})"><i></i></button></div>
+    <div class="ac-ins">${escapeHtml(r.instruction)}</div>
+    <div class="ac-srcs">${src}</div>
+    <div class="ac-foot"><div class="ac-last">${acLast(r)}</div>
+      <div class="am-actions">
+        ${r.lastReport && r.lastReport.status === 'done' ? `<button type="button" class="wa-btn ghost" onclick="acShowReport(${r.lastReport.id})">Lihat laporan</button>` : ''}
+        ${admin ? `<button type="button" class="wa-btn ghost" ${r.running ? 'disabled' : ''} onclick="acRun(${r.id}, this)">▶ Jalankan sekarang</button>
+        <button type="button" class="wa-btn ghost" onclick="acEdit(${r.id})">Ubah</button>
+        <button type="button" class="wa-btn ghost danger-text" onclick="acDelete(${r.id})">Hapus</button>` : ''}
+      </div></div>
+  </div>`;
+}
+
+function acForm(r) {
+  const v = r || { title: '', instruction: '', sources: [], time: '07:00', days: '0123456', group: null, enabled: true };
+  const days = AC_DAYS.map(([d, l]) => `<label class="ac-day"><input type="checkbox" name="day" value="${d}"${v.days.includes(d) ? ' checked' : ''}><span>${l}</span></label>`).join('');
+  const groupOpts = ['<option value="">Tidak dikirim — simpan di Reports saja</option>']
+    .concat(ac.groups.map((g) => `<option value="${escapeHtml(g.id)}"${v.group && v.group.id === g.id ? ' selected' : ''}>${escapeHtml(g.name || g.id.replace(/@.*/, ''))}</option>`));
+  if (v.group && !ac.groups.some((g) => g.id === v.group.id)) groupOpts.push(`<option value="${escapeHtml(v.group.id)}" selected>${escapeHtml(v.group.name || v.group.id.replace(/@.*/, ''))}</option>`);
+  return `<form class="ac-rt ac-form" onsubmit="acSave(event, ${r ? r.id : 'null'})">
+    <h4>${r ? 'Ubah tugas rutin' : 'Tugas rutin baru'}</h4>
+    <label>Nama tugas<input class="tf-who" name="title" maxlength="100" required value="${escapeHtml(v.title)}" placeholder="mis. Pantauan regulasi ketenagakerjaan"></label>
+    <label>Instruksi untuk agent<textarea name="instruction" rows="5" maxlength="4000" required placeholder="Apa yang dicari, dikaitkan dengan apa, dan bentuk laporannya">${escapeHtml(v.instruction)}</textarea></label>
+    <label>Website yang wajib dicek <small>satu alamat per baris, maksimal 15 — kosongkan bila agent cukup mencari sendiri</small>
+      <textarea name="sources" rows="4" placeholder="https://jdih.kemnaker.go.id/">${escapeHtml(v.sources.join('\n'))}</textarea></label>
+    <div class="ac-when"><div><span class="ac-lbl">Hari</span><div class="ac-days">${days}</div></div>
+      <label>Jam (WIB)<input class="tf-who" type="time" name="time" required value="${v.time}"></label></div>
+    <label>Kirim hasilnya ke grup WhatsApp<select class="tf-who" name="chatId">${groupOpts.join('')}</select></label>
+    <label class="ac-on"><input type="checkbox" name="enabled"${v.enabled ? ' checked' : ''}> Nyalakan jadwal</label>
+    <div class="am-actions"><button type="submit" class="wa-btn primary">Simpan</button><button type="button" class="wa-btn ghost" onclick="acCancel()">Batal</button></div>
+  </form>`;
+}
+
+function acRender() {
+  const el = document.getElementById('agentCfgPage');
+  if (!el) return;
+  const admin = acAdmin();
+  const a = ac.agents.find((x) => x.id === ac.cur);
+  const tabs = ac.agents.map((x) => `<button type="button" class="ac-tab${x.id === ac.cur ? ' on' : ''}" onclick="acPick('${x.id}')">
+      <span class="ac-av">${acAvatar(x)}</span><span>${escapeHtml(x.name)}</span>${x.routines.length ? `<b>${x.routines.length}</b>` : ''}</button>`).join('');
+  const editingNew = ac.edit && ac.edit.id === null;
+  const body = !a ? '' : `
+    <div class="wa-box"><div class="am-head"><div><h3>Konteks tetap</h3>
+        <div class="wa-sub">Dibaca ${escapeHtml(a.name)} di setiap tugas rutin: siapa perusahaannya, siapa pekerjanya, apa yang selalu harus dikaitkan.</div></div></div>
+      ${admin ? `<textarea id="acCtx" class="ac-ctx" rows="5" maxlength="4000" placeholder="mis. UBS Gold — produsen dan penjual perhiasan emas di Surabaya. Pekerja: produksi, toko, kantor…">${escapeHtml(a.context)}</textarea>
+        <div class="am-actions"><button type="button" class="wa-btn primary" onclick="acSaveCtx(this)">Simpan konteks</button>
+          ${a.contextUpdatedAt ? `<span class="wa-sub">Diubah ${escapeHtml(a.contextUpdatedBy || '')} · ${amWhen(a.contextUpdatedAt)} WIB</span>` : ''}</div>`
+        : `<div class="ac-ins">${a.context ? escapeHtml(a.context) : '<i>Belum diisi.</i>'}</div>`}
+    </div>
+    <div class="wa-box"><div class="am-head"><div><h3>Tugas rutin</h3>
+        <div class="wa-sub">${escapeHtml(a.name)} membuka website atau mencari di web sesuai jadwal, lalu menulis laporan di menu Reports.</div></div>
+        ${admin && !editingNew ? '<button type="button" class="wa-btn primary" onclick="acNew()">+ Tugas baru</button>' : ''}</div>
+      ${editingNew ? acForm(null) : ''}
+      ${a.routines.length ? a.routines.map((r) => acRoutineCard(r, admin)).join('') : editingNew ? '' : '<div class="wa-sub ac-empty">Belum ada tugas rutin.</div>'}
+    </div>`;
+  el.innerHTML = `<div class="wa-grid">
+    <div class="pfm-top"><div><h2>Konfigurasi Agent</h2><div class="wa-sub">Atur apa yang dipantau tiap agent secara rutin — website, topik, dan jadwalnya${admin ? '' : '. Hanya admin yang bisa mengubah'}.</div></div></div>
+    <div class="ac-tabs">${tabs}</div>
+    ${body}
+  </div>`;
+  clearTimeout(ac.poll);
+  if (a && a.routines.some((r) => r.running)) ac.poll = setTimeout(acReload, 5000);
+}
+
+function acNew() { ac.edit = { id: null }; acRender(); }
+function acEdit(id) { ac.edit = { id }; acRender(); }
+function acCancel() { ac.edit = null; acRender(); }
+const acRoutine = (id) => ac.agents.flatMap((a) => a.routines).find((r) => r.id === id);
+function acPut(r) {
+  ac.agents = ac.agents.map((a) => (a.id !== r.agentId ? a : { ...a, routines: a.routines.some((x) => x.id === r.id) ? a.routines.map((x) => (x.id === r.id ? r : x)) : [...a.routines, r] }));
+}
+
+async function acSave(ev, id) {
+  ev.preventDefault();
+  const f = ev.target;
+  const days = [...f.querySelectorAll('input[name=day]:checked')].map((i) => i.value).join('');
+  if (!days) { showToast('Pilih minimal satu hari'); return; }
+  const body = {
+    // f.elements: a form's own .title would shadow the field named "title".
+    title: f.elements.title.value, instruction: f.elements.instruction.value,
+    sources: f.elements.sources.value.split(/\s+/).filter(Boolean),
+    time: f.elements.time.value, days, chatId: f.elements.chatId.value, enabled: f.elements.enabled.checked
+  };
+  const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+  try {
+    const r = id ? await api('PATCH', '/api/routines/' + id, body) : await api('POST', `/api/agent-config/${encodeURIComponent(ac.cur)}/routines`, body);
+    acPut(r.routine);
+    ac.edit = null;
+    showToast(id ? 'Tugas rutin disimpan' : 'Tugas rutin dibuat');
+    acRender();
+  } catch (e) { showToast('⚠️ ' + e.message); btn.disabled = false; }
+}
+async function acSaveCtx(btn) {
+  btn.disabled = true;
+  try {
+    await api('PUT', `/api/agent-config/${encodeURIComponent(ac.cur)}/context`, { context: document.getElementById('acCtx').value });
+    showToast('Konteks disimpan');
+    await acReload();
+  } catch (e) { showToast('⚠️ ' + e.message); btn.disabled = false; }
+}
+async function acToggle(id) {
+  const r = acRoutine(id);
+  try { acPut((await api('PATCH', '/api/routines/' + id, { enabled: !r.enabled })).routine); }
+  catch (e) { showToast('⚠️ ' + e.message); }
+  acRender();
+}
+async function acRun(id, btn) {
+  btn.disabled = true;
+  try {
+    acPut((await api('POST', `/api/routines/${id}/run`)).routine);
+    showToast('Dijalankan — laporan muncul di Reports dalam beberapa menit');
+    await acReload();
+  } catch (e) { showToast('⚠️ ' + e.message); btn.disabled = false; }
+}
+async function acDelete(id) {
+  const r = acRoutine(id);
+  const ok = await confirmDialog('Hapus tugas rutin?', `“${r.title}” tidak akan berjalan lagi. Laporan yang sudah dibuat tetap ada di Reports.`, 'Hapus');
+  if (!ok) return;
+  try { await api('DELETE', '/api/routines/' + id); showToast('Tugas rutin dihapus'); }
+  catch (e) { showToast('⚠️ ' + e.message); }
+  await acReload();
+}
+function acShowReport(id) { rp.want = id; openWaPage('reports'); }
+
 /* ── Voice mode (EPIC-016) ─────────────
    🎙️ in the chat header opens a full-screen call with the current agent.
    Chat Center starts a new conversation and mints a LiveKit token; the
@@ -3690,6 +3880,7 @@ const WA_IMPL = {
   performance: { el: 'performancePage', open: pfmOpen, close: () => {} },
   automation: { el: 'automationPage', open: amOpen, close: () => {} },
   files: { el: 'filesPage', open: afOpen, close: () => {} },
+  agentcfg: { el: 'agentCfgPage', open: acOpen, close: acClose },
   // office.js loads after this file, hence the arrows.
   office: { el: 'officePage', open: () => voOpen(), close: () => voClose() }
 };

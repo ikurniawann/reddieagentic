@@ -29,6 +29,7 @@ const { createSettings } = require('./lib/settings');
 const { createReports } = require('./lib/reports');
 const { createPerformance } = require('./lib/performance');
 const { createAutomation } = require('./lib/automation');
+const { createRoutines } = require('./lib/routines');
 const { createVoice } = require('./lib/voice');
 const media = require('./lib/media');
 const { createAgentFiles } = require('./lib/agent-files');
@@ -163,6 +164,18 @@ const automation = createAutomation({
 });
 automation.start();
 
+// Agent configuration (EPIC-023): standing context per agent + routines (scheduled
+// agent runs that read the web); each run is a report in Reports. Aurix is
+// configurable too, though it is not a chat agent here.
+const CONFIG_AGENTS = [...new Set([...AGENTS, process.env.CHAT_WA_SUMMARY_AGENT || 'aurix'])]
+  .map((id) => ({ id, name: id.charAt(0).toUpperCase() + id.slice(1) }));
+const routines = createRoutines({
+  // Reading several websites takes longer than a chat turn.
+  db, gateway: createGateway({ url: GATEWAY, key: HERMES_API_KEY, timeoutMs: 15 * 60000 }), agents: CONFIG_AGENTS,
+  onEvent: (event, username, detail) => audit.record(db, { event, username, ip: 'web', detail })
+});
+routines.start();
+
 // Files page (EPIC-021): owners and privacy of the files in the agent folders,
 // and what an agent makes during a chat turn.
 const agentFiles = createAgentFiles({ db, mediaDir: MEDIA_DIR, agents: AGENTS, hermesHome: process.env.CHAT_HERMES_HOME || path.join(os.homedir(), '.hermes') });
@@ -187,6 +200,7 @@ const api = createApi({
   // Performance (EPIC-019): read-only team numbers.
   performance: createPerformance({ db }),
   automation,
+  routines,
   voice
 });
 
