@@ -14,6 +14,16 @@ else
   echo "  (no tests yet — EPIC-000 adds the first ones)"
 fi
 
+echo "==> Sidecar masking (EPIC-024)"
+# Lewati kalau venv sidecar belum dipasang, supaya gate tetap jalan di mesin
+# yang belum menjalankan scripts/install-masking.sh.
+if [ -x deploy/masking/.venv/bin/python ]; then
+  ( cd deploy/masking && ./.venv/bin/python -m unittest discover -p 'test_*.py' -q )
+  echo "  ok  test sidecar masking"
+else
+  echo "  (sidecar belum dipasang — bash scripts/install-masking.sh)"
+fi
+
 echo "==> Boot smoke"
 port=$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')
 media="$(mktemp -d)"; log="$(mktemp)"; jar="$media/cookies"

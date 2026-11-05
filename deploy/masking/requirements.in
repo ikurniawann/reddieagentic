@@ -1,0 +1,12 @@
+# Sidecar masking (EPIC-024 T-134) — dikunci ke requirements.lock oleh
+# scripts/install-masking.sh. Repo ini nol dependency npm; semua ini hidup di
+# venv deploy/masking/.venv saja dan tidak pernah disentuh server.js langsung.
+#
+# Floor version, bukan pin tangan: pin yang sebenarnya ditulis ke
+# requirements.lock saat install, supaya tidak ada versi yang saya karang.
+PyMuPDF>=1.24          # redaction PDF yang benar-benar menghapus glyph
+pytesseract>=0.3.10    # wrapper tesseract (binernya sudah terpasang di sistem)
+opencv-python-headless>=4.9   # deteksi wajah haarcascade, tanpa GUI, tanpa torch
+Pillow>=10.0           # manipulasi gambar halaman hasil OCR
+lxml>=5.0              # bedah OOXML/ODF (docx, xlsx, odt, ods)
+numpy>=1.26

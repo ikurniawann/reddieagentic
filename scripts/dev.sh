@@ -34,5 +34,5 @@ if [ "${1:-}" = "--gateway" ]; then
   export HERMES_API_KEY
 fi
 
-echo "Dev: http://127.0.0.1:$CHAT_PORT  (data: data/dev/)"
+echo "Dev: http://${CHAT_HOST:-127.0.0.1}:$CHAT_PORT  (data: $(dirname "$CHAT_DB_PATH")/)"
 exec node --watch server.js

@@ -1,0 +1,12 @@
+# Model NER lokal (EPIC-024 T-137) — dipasang terpisah karena membawa torch
+# (±2 GB). Keduanya dipasang untuk DIBANDINGKAN; yang kalah dihapus dari
+# requirements.lock setelah benchmark dilaporkan.
+#
+#   gliner    — zero-shot multilingual, label bisa dikarang (mis. "nama orang")
+#   transformers — untuk cahya/bert-base-indonesian-NER, khusus Indonesia
+#
+# torch CPU-only: index resmi CPU dipakai oleh install-masking.sh supaya tidak
+# mengunduh wheel CUDA (±3 GB lebih besar, tidak ada GPU di mesin ini).
+torch>=2.2
+transformers>=4.40
+gliner>=0.2

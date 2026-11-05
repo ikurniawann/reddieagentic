@@ -33,11 +33,19 @@ const { createAutomation } = require('./lib/automation');
 const { createRoutines } = require('./lib/routines');
 const { createVoice } = require('./lib/voice');
 const media = require('./lib/media');
+const { createMasking } = require('./lib/masking');
 const { createAgentFiles } = require('./lib/agent-files');
 
 // Fail fast on bad config. Production (systemd) must provide the Hermes
 // API key; CHAT_DEV=1 is the explicit opt-out for local UI work. See .env.example.
 const DEV = process.env.CHAT_DEV === '1';
+// Loopback only, which is what production wants: cloudflared reaches it over
+// 127.0.0.1 and nothing else should. A dev instance can bind elsewhere -- e.g.
+// CHAT_HOST=100.70.249.65 to reach it from another device over Tailscale.
+// Prefer naming one interface over 0.0.0.0, which would also expose it to the
+// local network. Note that a non-loopback visitor gets no 'Secure' cookie and
+// no https redirect (see visitorScheme), so plain http works there.
+const HOST = process.env.CHAT_HOST || '127.0.0.1';
 const REQUIRED_ENV = ['HERMES_API_KEY'];
 
 function configError(msg) {
@@ -188,6 +196,24 @@ routines.start();
 // and what an agent makes during a chat turn.
 const agentFiles = createAgentFiles({ db, mediaDir: MEDIA_DIR, agents: AGENTS, hermesHome: process.env.CHAT_HERMES_HOME || path.join(os.homedir(), '.hermes') });
 
+// Document masking (EPIC-024): raw uploads of maskable document types are
+// written to a staging folder OUTSIDE the media dir and outside ~/.hermes, so
+// an agent can never read the unmasked original off disk. Only the masked file
+// is moved into the media dir.
+//
+// DEFAULT OFF, on purpose. This folder IS the live service, so a restart would
+// otherwise switch masking on for the whole team before anyone had tried it --
+// and a masking failure REFUSES the upload (fail closed), which would look like
+// a broken attachment button. Turn it on deliberately with CHAT_MASKING=on in
+// ~/.config/chat-center.env once it has been tested on a separate port.
+const MASKING_ON = (process.env.CHAT_MASKING || 'off').toLowerCase() === 'on';
+const masking = createMasking({
+  stagingDir: path.join(path.dirname(process.env.CHAT_DB_PATH || path.join(__dirname, 'data', 'chat-center.db')), 'masking-staging'),
+  onEvent: (event, username, detail) => audit.record(db, { event, username, ip: 'web', detail })
+});
+// Nothing raw may linger: staged originals older than an hour are swept.
+setInterval(() => { try { masking.sweep(); } catch (e) { console.error('masking sweep:', e.message); } }, 15 * 60 * 1000).unref();
+
 const api = createApi({
   db,
   gateway,
@@ -264,7 +290,19 @@ function handleUpload(req, res, user) {
     }
     const fileName = stem + '---' + crypto.randomUUID() + '.' + ext;
     const dest = path.join(targetDir, fileName);
-    const out = fs.createWriteStream(dest, { mode: 0o640, flags: 'wx' });
+    // A maskable document is streamed to staging first and only reaches the
+    // media dir once masking and its verification gate have both passed.
+    const toMask = MASKING_ON && masking.handles(ext);
+    let writePath = dest;
+    if (toMask) {
+      try { writePath = masking.stagePath(ext); } catch (err) {
+        req.resume();
+        return sendJson(res, 500, { error: 'Gagal menyiapkan folder masking' });
+      }
+    }
+    // 0600 for a staged raw document (nothing but this process may read it);
+    // 0640 for anything that lands in the media dir, as before.
+    const out = fs.createWriteStream(writePath, { mode: toMask ? 0o600 : 0o640, flags: 'wx' });
     let written = 0;
     let failed = null;
 
@@ -272,7 +310,8 @@ function handleUpload(req, res, user) {
       if (failed) return;
       failed = true;
       out.destroy();
-      fs.unlink(dest, () => {});
+      fs.unlink(writePath, () => {});
+      if (writePath !== dest) fs.unlink(dest, () => {});
       if (!res.headersSent) sendJson(res, code, { error: msg });
     };
 
@@ -286,10 +325,43 @@ function handleUpload(req, res, user) {
     });
     req.on('error', () => fail(400, 'Upload terputus'));
     out.on('error', (err) => fail(500, 'Gagal menyimpan file: ' + err.message));
+    const finish = (size) => {
+      try { agentFiles.record(fileName, { agentId, userId: user.id, source: 'upload' }); } catch (e) { console.error('agent files:', e.message); }
+      sendJson(res, 200, { name: fileName, path: dest, size });
+    };
+
     out.on('close', () => {
       if (failed) return;
-      try { agentFiles.record(fileName, { agentId, userId: user.id, source: 'upload' }); } catch (e) { console.error('agent files:', e.message); }
-      sendJson(res, 200, { name: fileName, path: dest, size: written });
+      if (!toMask) return finish(written);
+      // Masking runs before the file exists anywhere an agent can read it.
+      masking.maskFile(writePath, dest, ext).then((rep) => {
+        fs.unlink(writePath, () => {});                 // the raw original never persists
+        try { fs.chmodSync(dest, 0o640); } catch (e) { /* the sidecar wrote it with Python's umask */ }
+        try {
+          db.prepare(`INSERT INTO doc_masking (name, agent_id, user_id, status, kinds_json, created_at)
+                      VALUES (?, ?, ?, 'masked', ?, ?)`)
+            .run(fileName, agentId, user.id, JSON.stringify(rep.log || {}), Date.now());
+          audit.record(db, { event: 'doc_masked', username: user.username, ip: 'web',
+            detail: ext + ' ' + JSON.stringify(rep.log || {}).slice(0, 150) });
+        } catch (e) { console.error('masking log:', e.message); }
+        let size = written;
+        try { size = fs.statSync(dest).size; } catch (e) { /* keep the uploaded size */ }
+        finish(size);
+      }).catch((err) => {
+        // Fail closed: no masked output, no raw file, no attachment.
+        fs.unlink(writePath, () => {});
+        fs.unlink(dest, () => {});
+        try {
+          db.prepare(`INSERT INTO doc_masking (name, agent_id, user_id, status, kinds_json, note, created_at)
+                      VALUES (?, ?, ?, 'rejected', '{}', ?, ?)`)
+            .run(fileName, agentId, user.id, String(err.message).slice(0, 200), Date.now());
+          audit.record(db, { event: 'doc_mask_failed', username: user.username, ip: 'web', detail: String(err.message).slice(0, 200) });
+        } catch (e) { console.error('masking log:', e.message); }
+        console.error('masking gagal:', err.message);
+        if (!res.headersSent) {
+          sendJson(res, 422, { error: 'Dokumen ditolak — ' + err.message + '. File tidak disimpan.' });
+        }
+      });
     });
     req.pipe(out);
   });
@@ -524,8 +596,8 @@ const server = http.createServer((req, res) => {
     });
     res.end(data);
   });
-}).listen(PORT, '127.0.0.1', () => {
-  console.log(`Chat Center server running at http://127.0.0.1:${PORT} (Hermes ${GATEWAY}, agents ${AGENTS.join(', ')}, voice ${voice.enabled ? 'on' : 'off'})`);
+}).listen(PORT, HOST, () => {
+  console.log(`Chat Center server running at http://${HOST}:${PORT} (Hermes ${GATEWAY}, agents ${AGENTS.join(', ')}, voice ${voice.enabled ? 'on' : 'off'})`);
   if (DEV) console.log('CHAT_DEV=1: development mode' + (HERMES_API_KEY ? '' : ' (no Hermes key)'));
 });
 

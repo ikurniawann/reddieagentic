@@ -33,3 +33,7 @@ __pycache__/
 .claude-flow/
 .claude/proven-config.json
 .claude/.proven-config-version
+
+.venv/
+*.lock.tmp
+__pycache__/

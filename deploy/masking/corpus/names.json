@@ -1,0 +1,78 @@
+{
+  "note": "Korpus berlabel untuk benchmark NER (EPIC-024 T-137). 'persons' wajib hilang dari hasil masking; 'keep' wajib utuh. Buatan sendiri, jadi lebih mudah dari CV asli — angka di sini batas ATAS, bukan perkiraan lapangan.",
+  "cases": [
+    {
+      "id": "header-lengkap",
+      "text": "CURRICULUM VITAE\n\nNama: Budi Santoso\nTempat/Tgl Lahir: Bandung, 15 Desember 1990\nNIK: 3204151512900002\nAlamat: Jl. Merdeka No. 10, RT 003/RW 004, Kec. Coblong, Bandung 40132\nNo HP: 0812-3456-7890\nEmail: budi.santoso@gmail.com\nLinkedIn: linkedin.com/in/budisantoso\n\nPENGALAMAN KERJA\nPT Maju Jaya Sentosa (2015-2020) - Staff Akunting\n",
+      "persons": [{ "name": "Budi Santoso", "role": "NAMA_KANDIDAT" }],
+      "keep": ["PT Maju Jaya Sentosa", "Staff Akunting", "Bandung"]
+    },
+    {
+      "id": "nama-satu-kata",
+      "text": "Nama: Sukarno\nUsia: 28 tahun\nPendidikan: S1 Teknik Sipil, Institut Teknologi Bandung\n",
+      "persons": [{ "name": "Sukarno", "role": "NAMA_KANDIDAT" }],
+      "keep": ["Institut Teknologi Bandung", "Teknik Sipil"]
+    },
+    {
+      "id": "gelar-dan-jabatan",
+      "text": "REFERENSI\n1. Dr. Budi Hartono, S.T., M.M., HR Manager PT Astra Honda Motor, 0811-2233-4455\n2. Ir. Siti Aminah, M.T., Kepala Divisi Produksi, siti.aminah@ahm.co.id\n",
+      "persons": [
+        { "name": "Budi Hartono", "role": "NAMA_REFERENSI" },
+        { "name": "Siti Aminah", "role": "NAMA_REFERENSI" }
+      ],
+      "keep": ["HR Manager", "PT Astra Honda Motor", "Kepala Divisi Produksi"]
+    },
+    {
+      "id": "atasan-di-pengalaman-kerja",
+      "text": "PENGALAMAN KERJA\nPT Sinar Terang (2018-2022) - Supervisor Gudang\nAtasan langsung: Rudi Hartanto (Manager Operasional)\nBersama dengan rekan tim Andi Pratama, menurunkan biaya logistik 12%.\n",
+      "persons": [
+        { "name": "Rudi Hartanto", "role": "NAMA_ATASAN" },
+        { "name": "Andi Pratama", "role": "NAMA_REKAN" }
+      ],
+      "keep": ["PT Sinar Terang", "Supervisor Gudang", "Manager Operasional"]
+    },
+    {
+      "id": "dosen-pembimbing",
+      "text": "PENDIDIKAN\nS1 Ilmu Komputer, Universitas Gadjah Mada, 2012-2016\nSkripsi: Sistem Antrian Berbasis Web\nDosen pembimbing: Prof. Dr. Ahmad Yani, Ph.D.\n",
+      "persons": [{ "name": "Ahmad Yani", "role": "NAMA_PEMBIMBING" }],
+      "keep": ["Universitas Gadjah Mada", "Ilmu Komputer", "Sistem Antrian Berbasis Web"]
+    },
+    {
+      "id": "keluarga-dan-darurat",
+      "text": "DATA KELUARGA\nNama ayah: Sutrisno Wijaya\nNama ibu: Kartini Dewi\nKontak darurat: Rina Wijaya (kakak) - 0821-9999-8888\n",
+      "persons": [
+        { "name": "Sutrisno Wijaya", "role": "NAMA_KELUARGA" },
+        { "name": "Kartini Dewi", "role": "NAMA_KELUARGA" },
+        { "name": "Rina Wijaya", "role": "NAMA_KELUARGA" }
+      ],
+      "keep": []
+    },
+    {
+      "id": "varian-penulisan-nama",
+      "text": "Nama: Budi Santoso\n\nPENGALAMAN\nSelama di PT Maju Jaya, Pak Budi memimpin tim berisi 8 orang.\nBudi Santoso juga menjadi penanggung jawab audit internal.\n",
+      "persons": [{ "name": "Budi Santoso", "role": "NAMA_KANDIDAT" }],
+      "keep": ["PT Maju Jaya", "audit internal"]
+    },
+    {
+      "id": "jebakan-lembaga-bernama-orang",
+      "text": "PENDIDIKAN\nS1 Sistem Informasi, Universitas Budi Luhur, Jakarta, 2014-2018\nSertifikasi: Google Cloud Certified\nMagang: Bank Mandiri, Divisi IT\nProyek: Aplikasi Kasir Toko Sari Rasa\n",
+      "persons": [],
+      "keep": ["Universitas Budi Luhur", "Bank Mandiri", "Google Cloud Certified", "Toko Sari Rasa", "Sistem Informasi"]
+    },
+    {
+      "id": "jebakan-jalan-bernama-orang",
+      "text": "Nama: Dewi Lestari\nAlamat: Jalan Ahmad Yani No. 45, Surabaya\nKantor sebelumnya: PT Jaya Abadi, Jalan Diponegoro 12\n",
+      "persons": [{ "name": "Dewi Lestari", "role": "NAMA_KANDIDAT" }],
+      "keep": ["PT Jaya Abadi", "Surabaya"]
+    },
+    {
+      "id": "peran-tidak-jelas",
+      "text": "CATATAN TAMBAHAN\nProyek renovasi gudang dikerjakan bersama Hendra Gunawan pada 2021.\nSertifikat K3 dikeluarkan atas rekomendasi Joko Susilo.\n",
+      "persons": [
+        { "name": "Hendra Gunawan", "role": "NAMA_LAIN" },
+        { "name": "Joko Susilo", "role": "NAMA_LAIN" }
+      ],
+      "keep": ["Sertifikat K3", "renovasi gudang"]
+    }
+  ]
+}
