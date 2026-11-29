@@ -35,7 +35,7 @@ test.before(async () => {
     CHAT_HERMES_URL: team.url, CHAT_AGENTS: 'reddie', CHAT_MEDIA_DIR: path.join(media, 'media'),
     CHAT_TRIAL_SIGNUP: 'on', CHAT_TRIAL_HERMES_URL: trialGw.url, CHAT_TRIAL_HERMES_DATA: hermes.dir,
     CHAT_TRIAL_MEDIA_DIR: path.join(media, 'media-trial'), CHAT_HERMES_DATA: hermes.dir,
-    CHAT_TEAM_EMAIL_DOMAIN: 'reddie.id'
+    CHAT_TEAM_EMAIL_DOMAIN: 'reddie.id', CHAT_LOCAL: 'on'
   });
   admin = (await srv.login('ilham', ADMIN.password)).cookie;
 });
@@ -112,7 +112,7 @@ test('a trial account reaches only the console and its own API', async () => {
   const home = await srv.request('/', { headers: { cookie } });
   assert.strictEqual(home.status, 303);
   assert.strictEqual(home.headers.get('location'), '/console');
-  for (const p of ['/api/agents', '/api/rooms', '/api/tasks', '/api/settings/users', '/api/agent-config', '/api/stream', '/api/reports', '/api/wa/groups']) {
+  for (const p of ['/api/agents', '/api/rooms', '/api/tasks', '/api/settings/users', '/api/agent-config', '/api/stream', '/api/reports', '/api/wa/groups', '/api/local']) {
     assert.strictEqual((await srv.request(p, { headers: { cookie } })).status, 404, p);
   }
   assert.strictEqual((await srv.json(cookie, 'GET', '/api/me')).body.role, 'trial');

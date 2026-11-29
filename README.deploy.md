@@ -133,3 +133,22 @@ Setelah aktif: formulir reddie.id → email "Verifikasi email" → halaman
 - Tautan berlaku 24 jam dan sekali pakai. Daftar ulang dengan email yang sama
   mengirim tautan baru (paling cepat satu menit sekali).
 - Email gagal terkirim tercatat di audit (`trial_verify_mail_failed`) dan log app.
+
+## Local Connection (EPIC-036)
+
+Agent membaca file di PC pengguna yang sedang chat lewat Reddie Bridge. Fitur ini hanya
+untuk akun tim dan hanya membaca.
+
+- Nyala dengan `CHAT_LOCAL=on` (sudah di `docker-compose.yml`).
+- Saat start, aplikasi membuat `data/local-mcp.key` dan menambahkan blok
+  `reddie_local` (di antara penanda `# >>> reddie-local`) ke
+  `data/hermes/profiles/*/config.yaml`. Hermes baru memuatnya setelah restart:
+  `docker compose restart hermes`. Restart ini memutus chat yang sedang berjalan,
+  jadi lakukan saat sepi.
+- Pengguna memasang bridge dari halaman Local Connection di console. Perintahnya
+  `curl -fsSL https://agenticreddie.reddie.id/local/install.sh | sh -s RD-…`
+  (macOS/Linux) atau `$env:REDDIE_CODE='RD-…'; irm …/local/install.ps1 | iex`
+  (Windows). Untuk menghapus: `~/.reddie/uninstall.sh` atau
+  `%LOCALAPPDATA%\Reddie\uninstall.ps1`.
+- `/mcp/local` menolak request lewat tunnel Cloudflare dan request tanpa header
+  rahasia. Jangan buka port 4010 ke luar.

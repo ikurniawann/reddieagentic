@@ -1157,6 +1157,123 @@ async function lwzAutoOpen(){
   if(!(TRIAL.trial&&TRIAL.trial.passwordSet)||!LMA.agents.length)liveWizard();
 }
 
+/* ================= LIVE LOCAL CONNECTION (EPIC-036) =================
+   Only on /console, team accounts: pair a PC with Reddie Bridge, choose the
+   folders the agent may read, and see what the agent did there. Uses liveApi
+   from live-chat.js. Inlined into trial/console.html by
+   scripts/build-trial-page.js. */
+const LLC={data:null,loaded:false,code:null,codeExp:0,os:null,adding:false,timer:null,known:0};
+const LLC_OS={
+  mac:{n:'macOS',sh:'Terminal',cmd:(s,c)=>`curl -fsSL ${s}/local/install.sh | sh -s ${c}`},
+  win:{n:'Windows',sh:'PowerShell',cmd:(s,c)=>`$env:REDDIE_CODE='${c}'; irm ${s}/local/install.ps1 | iex`},
+  linux:{n:'Linux',sh:'Terminal',cmd:(s,c)=>`curl -fsSL ${s}/local/install.sh | sh -s ${c}`}
+};
+const llcGuessOs=()=>{const u=navigator.userAgent;return /Windows/i.test(u)?'win':/Mac|iPhone|iPad/i.test(u)?'mac':'linux'};
+const llcAgo=ms=>{if(!ms)return '—';const s=Math.round((Date.now()-ms)/1000);return s<60?'baru saja':s<3600?Math.round(s/60)+' menit lalu':s<86400?Math.round(s/3600)+' jam lalu':Math.round(s/86400)+' hari lalu'};
+const llcTime=ms=>new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(ms);
+const LLC_TOOL={local_status:'Cek status',local_list:'Lihat folder',local_search:'Cari file',local_read:'Baca file',local_copy_to_dataroom:'Salin ke Data Room',pair:'PC dipasangkan',unpair:'PC diputuskan',folders:'Folder diubah'};
+
+function llcSync(){
+  const on=LLC.data&&LLC.data.devices?LLC.data.devices.find(d=>d.online):null;
+  S.local.connected=!!on;S.local.host=on?on.name:'';
+}
+async function llcLoad(){
+  try{LLC.data=await liveApi('GET','/api/local')}catch(e){LLC.data={available:false,error:e.message}}
+  LLC.loaded=true;llcSync();
+}
+function llcInstall(){
+  const srv=(LLC.data&&LLC.data.server)||location.origin;
+  const os=LLC.os||(LLC.os=llcGuessOs());
+  const left=Math.max(0,Math.round((LLC.codeExp-Date.now())/60000));
+  const cmd=LLC.code?LLC_OS[os].cmd(srv,LLC.code):'';
+  return `<div class="tabs" style="margin-bottom:16px">${Object.entries(LLC_OS).map(([k,o])=>`<button class="${os===k?'on':''}" data-llc-os="${k}">${o.n}</button>`).join('')}</div>
+  <div class="row" style="gap:14px;align-items:flex-start;margin-bottom:14px"><div class="ico-box red">${ic('key')}</div><div style="flex:1"><b>1. Buat kode pairing</b><div class="hint">Kode berlaku 10 menit dan hanya bisa dipakai sekali.</div></div>${LLC.code?`<b class="mono" style="font-size:20px;letter-spacing:2px">${esc(LLC.code)}</b>`:`<button class="btn btn-red btn-sm" id="llcCode">${ic('key',14)}Buat kode</button>`}</div>
+  <div class="row" style="gap:14px;align-items:flex-start;margin-bottom:10px"><div class="ico-box red">${ic('term')}</div><div><b>2. Buka ${LLC_OS[os].sh} di PC itu, tempel perintah ini, tekan Enter</b><div class="hint">Installer memasang Reddie Bridge di folder pengguna (tanpa admin/sudo), lalu menyala otomatis setiap PC hidup.</div></div></div>
+  ${LLC.code?`<div class="cmd"><span class="p">${os==='win'?'PS&gt;':'$'}</span><code id="llcCmd" style="white-space:normal;word-break:break-all">${esc(cmd)}</code><button id="llcCp" title="Salin">${ic('copy',16)}</button></div><div class="hint" style="margin-top:6px">Kode kedaluwarsa dalam ${left} menit.</div>`:`<div class="hint" style="padding:12px;border:1px dashed var(--line);border-radius:12px">Perintah muncul di sini setelah kode dibuat.</div>`}
+  <div class="row" style="gap:14px;align-items:flex-start;margin:18px 0 0"><div class="ico-box red">${ic('wifi')}</div><div><b>3. Tunggu PC tampil online</b><div class="hint">${LLC.code?'Menunggu PC terhubung… halaman ini memeriksa otomatis.':'Status berubah sendiri setelah installer selesai.'}</div></div></div>`;
+}
+function llcDevice(d){
+  const i=d.info||{};
+  const meter=(l,v,c,txt)=>`<div><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="hint">${l}</span><b>${txt}</b></div><div class="meter ${c}"><i style="width:${Math.max(0,Math.min(100,v||0))}%"></i></div></div>`;
+  return `<div class="card" style="margin-bottom:16px">
+    <div class="row" style="gap:16px;flex-wrap:wrap"><div class="ico-box dark" style="width:56px;height:56px;border-radius:18px">${ic('monitor',26)}</div>
+      <div style="flex:1;min-width:180px"><b style="font-size:18px">${esc(d.name)}</b><div class="hint">${esc((LLC_OS[d.os]||{n:d.os}).n)}${i.version?' · Reddie Bridge '+esc(i.version):''} · ${d.online?'online':'terakhir terlihat '+llcAgo(d.lastSeen)}</div></div>
+      <span class="chip ${d.online?'green':''}"><i class="dot ${d.online?'':'off'}"></i>${d.online?'Online':'Offline'}</span>
+      <button class="btn btn-line btn-sm" data-llc-off="${d.id}" style="color:var(--red)">${ic('power',14)}Putuskan</button></div>
+    ${d.online&&i.ram!=null?`<div class="grid g3" style="margin-top:18px;gap:14px">${meter('CPU',i.cpu,'',i.cpu==null?'—':Math.round(i.cpu)+'%')}${meter('RAM',i.ram,'green',Math.round(i.ram)+'%')}<div><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="hint">Disk kosong</span><b>${i.diskFreeGb==null?'—':Math.round(i.diskFreeGb)+' GB'}</b></div></div></div>`:''}
+    <div class="field" style="margin-top:18px"><label>Folder yang boleh dibaca agent</label>
+      ${(d.folders.length?d.folders:[]).map((f,k)=>`<div class="cmd" style="margin-bottom:6px;background:var(--surface-2);color:var(--text)"><code style="white-space:normal;word-break:break-all">${esc(f)}</code><button data-llc-rmf="${d.id}:${k}" title="Hapus folder">${ic('trash',15)}</button></div>`).join('')||'<div class="hint" style="margin-bottom:8px">Belum ada folder. Agent tidak bisa membaca apa pun di PC ini.</div>'}
+      <div class="row" style="gap:8px;margin-top:8px"><input class="inp mono" id="llcNew${d.id}" placeholder="${d.os==='win'?'C:\\Users\\nama\\Documents\\Kantor':'/Users/nama/Documents/Kantor'}" style="flex:1"><button class="btn btn-line btn-sm" data-llc-addf="${d.id}">${ic('plus',14)}Tambah</button></div>
+      <div class="hint" style="margin-top:6px">Tulis path lengkap seperti di PC itu. Seluruh disk atau folder home tidak bisa diizinkan; file tersembunyi, .env, dan kunci (.pem, .key, id_rsa) selalu ditolak.</div></div>
+  </div>`;
+}
+function liveLocalPage(){
+  if(TRIAL.role==='trial')return livePlaceholder('local');
+  const D=LLC.data;
+  const head=on=>`<div class="page-h"><div><h2>Local Connection</h2><p>Hubungkan PC kamu supaya agent bisa mencari dan membaca file kerja di folder yang kamu izinkan, saat kamu sendiri yang chat.</p></div><div class="r">${on===undefined?'':`<span class="chip ${on?'green':''}"><i class="dot ${on?'':'off'}"></i>${on?'PC online':'Belum ada PC online'}</span>`}</div></div>`;
+  if(!LLC.loaded)return head()+'<div class="card"><div class="empty">Memuat…</div></div>';
+  if(!D.available)return head()+`<div class="card"><div class="empty">${esc(D.error||'Local Connection belum diaktifkan di server ini.')}</div></div>`;
+  const devs=D.devices||[];
+  const on=devs.some(d=>d.online);
+  const showInstall=!devs.length||LLC.adding;
+  const perms=[['File system','Cari, lihat, dan baca file di folder yang diizinkan',true,'folder'],['Salin ke Data Room','Agent menyalin file yang kamu minta ke Data Room',true,'upload'],['Terminal','Menjalankan perintah di PC',false,'term'],['Kontrol browser','Membuka & mengisi halaman web',false,'globe'],['Screen capture & clipboard','Melihat layar atau clipboard',false,'eye']];
+  const acts=D.actions||[];
+  return head(on)+`
+  ${showInstall?`<div class="card" style="margin-bottom:16px;max-width:880px"><div class="card-h"><div><h3>${devs.length?'Tambah PC lain':'Pasang Reddie Bridge di PC kamu'}</h3><p>Satu kali saja. Setelah itu PC terhubung otomatis setiap menyala.</p></div>${devs.length?`<div class="r"><button class="btn btn-line btn-sm" id="llcCancel">Tutup</button></div>`:''}</div>${llcInstall()}</div>`:''}
+  ${devs.map(llcDevice).join('')}
+  ${devs.length&&!LLC.adding?`<button class="btn btn-line" id="llcAdd" style="margin-bottom:16px">${ic('plus')}Tambah PC lain</button>`:''}
+  <div class="grid g2">
+    <div class="card"><div class="card-h"><div><h3>Izin akses agent</h3><p>Versi ini hanya membaca. Agent tidak bisa menulis, menghapus, atau menjalankan apa pun di PC.</p></div></div>
+      ${perms.map(([t,s,o,i])=>`<div class="list-row"><div class="ico-box">${ic(i,18)}</div><div class="t"><b>${t}</b><small>${s}</small></div>${o?`<span class="chip green">${ic('check',12)}Aktif</span>`:'<span class="chip">Segera</span>'}</div>`).join('')}
+      <div class="hint" style="margin-top:12px">Coba di Chat: "Cari file proposal di laptopku", "Ringkas laporan.md di folder Kantor", "Salin invoice terbaru ke Data Room".</div>
+    </div>
+    <div class="card"><div class="card-h"><div><h3>Aktivitas agent di PC</h3><p>30 terakhir, termasuk yang ditolak</p></div></div>
+      ${acts.length?`<div class="tbl-wrap"><table><thead><tr><th>Waktu</th><th>Aksi</th><th>Target</th><th></th></tr></thead><tbody>${acts.map(a=>`<tr><td class="hint" style="white-space:nowrap">${llcTime(a.at)}</td><td>${esc(LLC_TOOL[a.tool]||a.tool)}</td><td class="mono" style="font-size:12px;word-break:break-all">${esc(a.target||'')}</td><td>${a.ok?`<span class="chip green">OK</span>`:`<span class="chip amber" title="${esc(a.detail||'')}">Ditolak</span>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Belum ada aktivitas.</div>'}
+    </div>
+  </div>`;
+}
+function llcPaint(){if(page==='local'){$('#content').innerHTML=liveLocalPage();llcBind()}}
+async function llcReload(){await llcLoad();llcPaint();renderNav()}
+async function llcSaveFolders(id,folders){
+  try{await liveApi('PUT','/api/local/devices/'+id+'/folders',{folders});toast('Folder disimpan');await llcReload()}catch(e){toast(e.message)}
+}
+function llcBind(){
+  document.querySelectorAll('[data-llc-os]').forEach(b=>b.onclick=()=>{LLC.os=b.dataset.llcOs;llcPaint()});
+  const c=$('#llcCode');if(c)c.onclick=async()=>{c.disabled=true;try{const r=await liveApi('POST','/api/local/pair',{});LLC.code=r.code;LLC.codeExp=r.expiresAt;LLC.known=(LLC.data.devices||[]).length;llcPaint()}catch(e){toast(e.message);c.disabled=false}};
+  const cp=$('#llcCp');if(cp)cp.onclick=()=>copyText($('#llcCmd').innerText);
+  const add=$('#llcAdd');if(add)add.onclick=()=>{LLC.adding=true;LLC.code=null;llcPaint()};
+  const cancel=$('#llcCancel');if(cancel)cancel.onclick=()=>{LLC.adding=false;LLC.code=null;llcPaint()};
+  document.querySelectorAll('[data-llc-off]').forEach(b=>b.onclick=async()=>{
+    const d=LLC.data.devices.find(x=>x.id===Number(b.dataset.llcOff));
+    if(!d||!confirm('Putuskan '+d.name+'? Agent tidak bisa lagi membaca file di PC ini, dan Reddie Bridge di PC itu berhenti.'))return;
+    try{await liveApi('DELETE','/api/local/devices/'+d.id,{});toast(d.name+' diputuskan');await llcReload()}catch(e){toast(e.message)}
+  });
+  document.querySelectorAll('[data-llc-rmf]').forEach(b=>b.onclick=()=>{
+    const [id,k]=b.dataset.llcRmf.split(':').map(Number);const d=LLC.data.devices.find(x=>x.id===id);if(!d)return;
+    llcSaveFolders(id,d.folders.filter((_,j)=>j!==k));
+  });
+  document.querySelectorAll('[data-llc-addf]').forEach(b=>b.onclick=()=>{
+    const id=Number(b.dataset.llcAddf);const d=LLC.data.devices.find(x=>x.id===id);const inp=$('#llcNew'+id);
+    const v=inp&&inp.value.trim();if(!d||!v)return;
+    llcSaveFolders(id,[...d.folders,v]);
+  });
+}
+function liveLocalAfter(){
+  if(TRIAL.role==='trial')return;
+  llcBind();
+  if(!LLC.loaded)llcReload();
+  clearInterval(LLC.timer);
+  LLC.timer=setInterval(async()=>{
+    if(page!=='local'){clearInterval(LLC.timer);return}
+    if(document.activeElement&&document.activeElement.tagName==='INPUT')return;   // do not wipe a path being typed
+    await llcLoad();
+    const n=(LLC.data.devices||[]).length;
+    if(LLC.code&&n>LLC.known){LLC.code=null;LLC.adding=false;toast('PC terhubung')}
+    llcPaint();renderNav();
+  },LLC.code?3000:6000);
+}
+if(TRIAL.live&&TRIAL.role!=='trial')setTimeout(()=>{llcLoad().then(()=>{try{renderNav()}catch(e){}})},600);
+
 /* ================= ICONS ================= */
 const P={
 home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -2015,7 +2132,7 @@ AFTER.tg=()=>{if(TRIAL.live)return;
 };
 
 /* ---------- LOCAL CONNECTION ---------- */
-PAGES.local=()=>{if(TRIAL.live)return livePlaceholder('local');const L=S.local;
+PAGES.local=()=>{if(TRIAL.live)return liveLocalPage();const L=S.local;
   const svc=[['Reddie Bridge','Penghubung PC ↔ dashboard, WA & Telegram','v1.4.2','7420'],['Hermes Agent Runtime','Eksekusi agent, memory & tool calling','v0.9.1','7421'],['OpenClaw Gateway','Akses file, terminal, browser & aplikasi','v2026.11','18789'],['Ollama (opsional)','Model AI lokal','v0.12','11434']];
   if(!L.connected) return `<div class="page-h"><div><h2>Local Connection</h2><p>Install runtime agent di PC supaya ${esc(S.agent.name)} bisa bekerja dengan file & aplikasi kamu.</p></div><div class="r">${connChip(false)}</div></div>
     <div class="card" style="max-width:820px">${installHtml()}</div>`;
@@ -2067,7 +2184,7 @@ function bindInstall(onDone){
     let i=0;const tick=()=>{if(i>=lines.length){S.local.connected=true;S.local.host=host;save();$('#instMsg').innerHTML='<span style="color:var(--green);font-weight:700">PC terhubung!</span>';setTimeout(()=>onDone('done'),700);return}
       const [c,t]=lines[i++];log.innerHTML+=`<div class="${c}">${esc(t)}</div>`;log.scrollTop=log.scrollHeight;$('#instBar').style.width=(i/lines.length*100)+'%';setTimeout(tick,c==='ok'?220:480)};tick()};
 }
-AFTER.local=()=>{if(TRIAL.live)return;
+AFTER.local=()=>{if(TRIAL.live){liveLocalAfter();return}
   if(!S.local.connected){bindInstall(r=>{go('local');if(r==='done'){toast('PC lokal terhubung');renderNav()}});return}
   const upd=()=>{const v={cpu:rnd(12,48),ram:rnd(52,72),disk:58};Object.entries(v).forEach(([k,x])=>{const m=$('#m_'+k),b=$('#b_'+k);if(m){m.textContent=x+'%';b.style.width=x+'%'}})};upd();timers.push(setInterval(upd,2000));
   const term=$('#logTerm');const L=['[bridge] ws heartbeat ok','[hermes] task.started  "balas chat WA"','[openclaw] fs.read ~/Documents/WIT/SOP.pdf','[hermes] tool_call whatsapp.send → 200','[bridge] telegram poll: 0 updates','[hermes] memory.write  1 item','[openclaw] terminal: ls ~/Downloads (approved)','[scheduler] next: "Ringkasan chat WA harian" 21:00','[hermes] task.done  1.8s'];

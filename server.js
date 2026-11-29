@@ -41,6 +41,7 @@ const { createDataroomFolders } = require('./lib/dataroom-folders');
 const { createTrialAccounts, MAX_AGENTS: TRIAL_MAX_AGENTS } = require('./lib/trial-accounts');
 const { createGoogleSso } = require('./lib/google-sso');
 const { createMailer, verificationEmail } = require('./lib/mailer');
+const { createLocalBridge, ensureHermesMcp } = require('./lib/local-bridge');
 const trialLib = require('./lib/trial');
 
 // Fail fast on bad config. Production (systemd) must provide the Hermes
@@ -232,9 +233,31 @@ const folders = createDataroomFolders({
   onEvent: (event, username, detail) => audit.record(db, { event, username, ip: 'web', detail })
 });
 
+// Local Connection (EPIC-036): agents read files on the chatting user's own PC
+// through Reddie Bridge. Team accounts only; off unless CHAT_LOCAL=on.
+const LOCAL_ON = (process.env.CHAT_LOCAL || 'off').toLowerCase() === 'on';
+const localBridge = LOCAL_ON ? createLocalBridge({ db, allowUser: (u) => !trialAccounts.isTrial(u) }) : null;
+let LOCAL_MCP_SECRET = '';
+if (LOCAL_ON) {
+  const keyFile = path.join(path.dirname(process.env.CHAT_DB_PATH || path.join(__dirname, 'data', 'chat-center.db')), 'local-mcp.key');
+  try { LOCAL_MCP_SECRET = fs.readFileSync(keyFile, 'utf8').trim(); } catch (e) { /* made below */ }
+  if (!/^[A-Za-z0-9_-]{40,}$/.test(LOCAL_MCP_SECRET)) {
+    LOCAL_MCP_SECRET = require('crypto').randomBytes(32).toString('base64url');
+    fs.writeFileSync(keyFile, LOCAL_MCP_SECRET + '\n', { mode: 0o600 });
+  }
+  if (process.env.CHAT_HERMES_DATA) {
+    try {
+      const r = ensureHermesMcp({ dataDir: process.env.CHAT_HERMES_DATA, url: process.env.CHAT_LOCAL_MCP_URL || 'http://app:4010/mcp/local', secret: LOCAL_MCP_SECRET });
+      if (r.updated.length) console.log('local bridge: MCP ditambahkan ke profil Hermes ' + r.updated.join(', ') + ' (berlaku setelah Hermes restart)');
+      if (r.skipped.length) console.warn('local bridge: profil punya mcp_servers sendiri, dilewati: ' + r.skipped.join(', '));
+    } catch (e) { console.error('local bridge: gagal menulis config Hermes:', e.message); }
+  }
+}
+
 const api = createApi({
   db,
   gateway,
+  localBridge,
   agents: AGENTS,
   mediaDir: MEDIA_DIR,
   agentFiles,
@@ -548,6 +571,93 @@ function sendJson(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
+/* ── Local Connection (EPIC-036) ── */
+
+const BRIDGE_DIR = path.join(__dirname, 'bridge');
+const BRIDGE_FILES = { '/local/bridge.js': 'reddie-bridge.js', '/local/install.sh': 'install.sh', '/local/install.ps1': 'install.ps1' };
+const pairLimiter = auth.createRateLimiter({ max: 20, windowMs: 15 * 60 * 1000 });
+const bearer = (req) => { const m = /^Bearer (\S+)$/.exec(req.headers.authorization || ''); return m ? m[1] : ''; };
+
+// Hermes, with the shared secret, and never through the Cloudflare tunnel
+// (every request that came through it carries CF-Connecting-IP).
+function handleLocalMcp(req, res) {
+  const given = String(req.headers['x-reddie-mcp'] || '');
+  const digest = (v) => require('crypto').createHash('sha256').update(String(v), 'utf8').digest();
+  const ok = !req.headers['cf-connecting-ip'] && !!LOCAL_MCP_SECRET &&
+    require('crypto').timingSafeEqual(digest(given), digest(LOCAL_MCP_SECRET));
+  if (!ok) { req.resume(); return sendJson(res, 403, { error: 'forbidden' }); }
+  if (req.method === 'GET') { req.resume(); res.writeHead(405, { Allow: 'POST' }); return res.end(); }
+  if (req.method === 'DELETE') { req.resume(); res.writeHead(200); return res.end(); }
+  if (req.method !== 'POST') { req.resume(); res.writeHead(405); return res.end(); }
+  readBody(req, 256 * 1024, async (raw) => {
+    let msg;
+    try { msg = JSON.parse(raw); } catch (e) { return sendJson(res, 400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }); }
+    const batch = Array.isArray(msg);
+    const out = (await Promise.all((batch ? msg : [msg]).map((m) => localBridge.handleMcp(m)))).filter(Boolean);
+    if (!out.length) { res.writeHead(202); return res.end(); }
+    sendJson(res, 200, batch ? out : out[0]);
+  });
+}
+
+// Reddie Bridge on a PC: installers and script, pairing, long-poll, results.
+function handleLocalBridge(req, res, urlNoQuery) {
+  if (req.method === 'GET' && BRIDGE_FILES[urlNoQuery]) {
+    req.resume();
+    return fs.readFile(path.join(BRIDGE_DIR, BRIDGE_FILES[urlNoQuery]), 'utf8', (err, text) => {
+      if (err) { res.writeHead(404); return res.end('Not found'); }
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      res.end(text.split('__REDDIE_SERVER__').join(PUBLIC_URL));
+    });
+  }
+  if (req.method !== 'POST') { req.resume(); return sendJson(res, 404, { error: 'not found' }); }
+  if (!/^application\/json\b/.test(req.headers['content-type'] || '')) { req.resume(); return sendJson(res, 415, { error: 'JSON only' }); }
+  // A big body is only read for a PC that is paired: check the token first.
+  if (urlNoQuery !== '/local/pair' && !localBridge.knownToken(bearer(req))) { req.resume(); return sendJson(res, 401, { error: 'PC ini tidak terdaftar lagi. Pair ulang dari console.' }); }
+  const limit = urlNoQuery === '/local/result' ? 30 * 1024 * 1024 : 64 * 1024;
+  readBody(req, limit, async (raw) => {
+    let body = {};
+    try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+    try {
+      if (urlNoQuery === '/local/pair') {
+        const key = 'ip:' + clientIp(req);
+        const wait = pairLimiter.retryAfter(key);
+        if (wait) { res.setHeader('Retry-After', String(wait)); return sendJson(res, 429, { error: 'Terlalu banyak percobaan pairing. Coba lagi nanti.' }); }
+        try { return sendJson(res, 200, localBridge.pair(body)); } catch (e) { pairLimiter.fail(key); throw e; }
+      }
+      const token = bearer(req);
+      if (urlNoQuery === '/local/poll') {
+        let closed = false;
+        res.on('close', () => { if (!res.writableEnded) { closed = true; localBridge.cancel(token); } });
+        const r = await localBridge.poll(token, body.info);
+        if (closed || res.destroyed) { localBridge.cancel(token, r.jobs); return; }
+        return sendJson(res, 200, r);
+      }
+      if (urlNoQuery === '/local/result') return sendJson(res, 200, localBridge.result(token, body));
+      sendJson(res, 404, { error: 'not found' });
+    } catch (e) { sendJson(res, e.status || 500, { error: e.status ? e.message : 'internal error' }); }
+  });
+}
+
+// The console's Local Connection page.
+function handleLocalApi(req, res, user, urlNoQuery) {
+  if (!localBridge) { req.resume(); return sendJson(res, 200, { available: false }); }
+  const done = (fn) => { try { sendJson(res, 200, fn()); } catch (e) { sendJson(res, e.status || 500, { error: e.status ? e.message : 'internal error' }); } };
+  if (urlNoQuery === '/api/local' && req.method === 'GET') { req.resume(); return done(() => ({ available: true, server: PUBLIC_URL, ...localBridge.overview(user) })); }
+  if (req.method !== 'GET' && !/^application\/json\b/.test(req.headers['content-type'] || '')) { req.resume(); return sendJson(res, 415, { error: 'JSON only' }); }
+  if (urlNoQuery === '/api/local/pair' && req.method === 'POST') { req.resume(); return done(() => localBridge.newPairCode(user)); }
+  const m = /^\/api\/local\/devices\/(\d+)(\/folders)?$/.exec(urlNoQuery);
+  if (m && m[2] && req.method === 'PUT') {
+    return readBody(req, 16 * 1024, (raw) => {
+      let body = {};
+      try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+      done(() => ({ device: localBridge.setFolders(user, m[1], body.folders) }));
+    });
+  }
+  if (m && !m[2] && req.method === 'DELETE') { req.resume(); return done(() => localBridge.revoke(user, m[1])); }
+  req.resume();
+  sendJson(res, 404, { error: 'not found' });
+}
+
 function handleUpload(req, res, user, ctx = teamCtx) {
   const { stem, ext } = sanitizeUploadName(req.headers['x-upload-name']);
   if (!ext || !ALLOWED_EXT.has(ext)) {
@@ -834,6 +944,10 @@ const server = http.createServer((req, res) => {
   if (TRIAL_SIGNUP && urlNoQuery === '/auth/google/start' && req.method === 'GET') { handleGoogleStart(req, res); return; }
   if (TRIAL_SIGNUP && urlNoQuery === '/auth/google/callback' && req.method === 'GET') { handleGoogleCallback(req, res, reqUrl); return; }
 
+  // Public, token-checked: Reddie Bridge on a PC, and Hermes' MCP calls (EPIC-036).
+  if (localBridge && urlNoQuery === '/mcp/local') { handleLocalMcp(req, res); return; }
+  if (localBridge && urlNoQuery.startsWith('/local/')) { handleLocalBridge(req, res, urlNoQuery); return; }
+
   // Integrations (EPIC-013): /api/v1/ uses an API key, not a login session.
   if (urlNoQuery.startsWith('/api/v1/')) { api.handleV1(req, res, reqUrl); return; }
 
@@ -909,6 +1023,10 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+
+  // Local Connection page of the console (EPIC-036). Team accounts only:
+  // trial accounts never get past the trial block above.
+  if (urlNoQuery === '/api/local' || urlNoQuery.startsWith('/api/local/')) { handleLocalApi(req, res, user, urlNoQuery); return; }
 
   // Console (EPIC-027). Below the login gate: `user` is set here.
   if (CONSOLE_ON && urlNoQuery === '/console' && req.method === 'GET') { handleConsolePage(req, res, user); return; }

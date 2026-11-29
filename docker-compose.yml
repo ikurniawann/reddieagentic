@@ -35,6 +35,10 @@ services:
       CHAT_PUBLIC_URL: https://agenticreddie.reddie.id
       # Akun tim bisa masuk sebagai <username>@reddie.id (mis. admin@reddie.id).
       CHAT_TEAM_EMAIL_DOMAIN: reddie.id
+      # Local Connection (EPIC-036): agent membaca file di PC pengguna lewat
+      # Reddie Bridge. Hermes memanggil http://app:4010/mcp/local; blok MCP
+      # ditulis aplikasi ke config profil Hermes, berlaku setelah Hermes restart.
+      CHAT_LOCAL: "on"
     ports:
       - "127.0.0.1:4010:4010"
     volumes:
