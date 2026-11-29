@@ -1,0 +1,41 @@
+name: agenticreddie
+# ATURAN (lihat /mnt/hdd1/project/AGENTS.md):
+#  - nama project = slug
+#  - port publik via 127.0.0.1:<port> saja (domain lewat cloudflared)
+#  - data aplikasi di ./data (bind), tidak ada anonymous volume
+#  - image pakai tag eksplisit, bukan :latest
+services:
+  app:
+    build: .
+    image: agenticreddie:20261129
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: Asia/Jakarta
+      # Di dalam container server harus bind ke semua interface; yang membatasi
+      # akses adalah publish port ke 127.0.0.1 di bawah.
+      CHAT_HOST: 0.0.0.0
+      CHAT_PORT: "4010"
+      CHAT_DB_PATH: /app/data/chat-center.db
+      CHAT_MEDIA_DIR: /app/data/media
+      CHAT_BACKUP_DIR: /app/data/backups
+    ports:
+      - "127.0.0.1:4010:4010"
+    extra_hosts:
+      # Hermes API server berjalan di host, bukan di container.
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data:/app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      # /healthz ikut memeriksa Hermes (503 kalau Hermes mati), jadi yang dicek
+      # di sini halaman login: itu yang menandakan server ini sendiri hidup.
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4010/login"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
