@@ -10,6 +10,8 @@ services:
     image: agenticreddie:20261129
     restart: unless-stopped
     env_file: .env
+    depends_on:
+      - hermes
     environment:
       TZ: Asia/Jakarta
       # Di dalam container server harus bind ke semua interface; yang membatasi
@@ -21,9 +23,6 @@ services:
       CHAT_BACKUP_DIR: /app/data/backups
     ports:
       - "127.0.0.1:4010:4010"
-    extra_hosts:
-      # Hermes API server berjalan di host, bukan di container.
-      - "host.docker.internal:host-gateway"
     volumes:
       - ./data:/app/data
     logging:
@@ -39,3 +38,44 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+
+  # Hermes Agent khusus project ini. SENGAJA terpisah dari Hermes di host
+  # (~/.hermes, WhatsApp/Telegram pemilik server): container ini tidak melihat
+  # file host, token Gmail, atau MCP milik host.
+  #  - Tidak ada port ke host: hanya service `app` yang menjangkaunya lewat
+  #    jaringan project (http://hermes:8642).
+  #  - Kunci model dan API_SERVER_KEY ada di ./data/hermes/.env, ditulis oleh
+  #    /mnt/hdd2/deploy/apps/agenticreddie/hermes-setup.sh. Bukan di file ini.
+  #  - Tool terminal, file, browser, web, dan eksekusi kode dimatikan per profil
+  #    oleh skrip yang sama. Bawaan Hermes untuk API server adalah SEMUA tool.
+  hermes:
+    image: nousresearch/hermes-agent:v0.23.5
+    restart: unless-stopped
+    command: gateway run
+    environment:
+      TZ: Asia/Jakarta
+      HERMES_UID: "1000"
+      HERMES_GID: "1000"
+    volumes:
+      - ./data/hermes:/opt/data
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: "2.0"
+          pids: 512
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      # Sebelum hermes-setup.sh dijalankan API server belum menyala, jadi yang
+      # dicek adalah proses gateway. Sesudahnya /health ikut dicek.
+      test: ["CMD-SHELL", "pgrep -f 'gateway run' >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
