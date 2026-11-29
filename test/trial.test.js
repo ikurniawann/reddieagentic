@@ -187,6 +187,13 @@ test('the built page keeps the simulation unless the server says live', () => {
   assert.ok(html.includes('if(!S.setupDone&&!TRIAL.live)setTimeout(openWizard,350);'));
 });
 
+test('the built page swaps the sample schedule for the live one only in live mode', () => {
+  const html = fs.readFileSync(PAGE, 'utf8');
+  assert.ok(html.includes('PAGES.schedule=()=>TRIAL.live?liveSchedulePage():`'));
+  assert.ok(html.includes('AFTER.schedule=()=>{if(TRIAL.live){liveScheduleAfter();return}'));
+  assert.ok(html.includes("liveApi('GET','/api/agent-config')"));
+});
+
 test('/console is off while its agent is not in CHAT_AGENTS', async () => {
   const { cookie } = await srv.login('ilham', ADMIN.password);
   assert.strictEqual((await srv.request('/console', { headers: { cookie } })).status, 404);

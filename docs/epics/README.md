@@ -41,6 +41,7 @@ riwayat tersimpan di server, dan agent yang benar-benar membantu kerja tim.
 | [EPIC-025](EPIC-025-trial-console.md)                  | Phase 4 | Trial console dari landing page reddie.id | P1 | ready-for-qa |
 | [EPIC-026](EPIC-026-hermes-container.md)               | Phase 4 | Hermes Agent di container khusus project | P0 | ready-for-qa |
 | [EPIC-027](EPIC-027-console-live-chat.md)              | Phase 4 | Console desain baru dengan Chat Agent sungguhan | P1 | ready-for-qa |
+| [EPIC-028](EPIC-028-console-schedule.md)               | Phase 4 | Schedule di console memakai tugas rutin sungguhan | P1 | ready-for-qa |
 
 **Definition of MVP:** selesainya EPIC-000 → EPIC-002.
 

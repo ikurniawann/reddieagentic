@@ -19,7 +19,8 @@ if (!src) {
 const out = path.join(__dirname, '..', 'trial', 'console.html');
 let html = fs.readFileSync(src, 'utf8');
 // Code for the logged-in /console page; inert on /trial (TRIAL.live is false).
-const LIVE_CHAT = fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-chat.js'), 'utf8');
+const LIVE_CHAT = fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-chat.js'), 'utf8') + '\n' +
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-schedule.js'), 'utf8');
 
 const REGISTER_URL = 'https://rederp.reddie.id/register?utm_source=agenticreddie.reddie.id&utm_medium=trial-console&utm_campaign=free-trial';
 
@@ -33,6 +34,9 @@ const swaps = [
     "TRIAL.live=TRIAL.live===true&&typeof TRIAL.agentId==='string';\n\n" +
     LIVE_CHAT + '\n' +
     '/* ================= ICONS ================= */'],
+  // The mock-up has no icon, so every page load asked for /favicon.ico and got a 404.
+  ['<title>Reddie — AI Agent Console</title>',
+    '<title>Reddie — AI Agent Console</title>\n<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23c62d22%27/%3E%3Ctext x=%2716%27 y=%2722%27 font-family=%27Arial,sans-serif%27 font-size=%2718%27 font-weight=%27700%27 fill=%27%23fff%27 text-anchor=%27middle%27%3ER%3C/text%3E%3C/svg%3E">'],
   // --- Live chat (EPIC-027): on /console the Console conversation is real. ---
   ['function sendChat(q){', "function sendChat(q){if(TRIAL.live&&curConv==='console'){liveSend(q);return}"],
   ['function renderMsgs(){', "function renderMsgs(){if(TRIAL.live&&curConv==='console'){liveRender();return}"],
@@ -45,6 +49,9 @@ const swaps = [
   ['<div class="quick">${[\'Cek status PC aku\',', '<div class="quick">${(TRIAL.live?LIVE_QUICK:[\'Cek status PC aku\','],
   ["'Buat jadwal briefing tiap pagi'].map(q=>", "'Buat jadwal briefing tiap pagi']).map(q=>"],
   ["${c.ch==='web'?'Console · '+esc(S.brain.model):", "${c.ch==='web'?(TRIAL.live?'Console · agent aktif':'Console · '+esc(S.brain.model)):"],
+  // --- Live schedule (EPIC-028): the server's routines replace the sample table. ---
+  ['PAGES.schedule=()=>`', 'PAGES.schedule=()=>TRIAL.live?liveSchedulePage():`'],
+  ['AFTER.schedule=()=>{', 'AFTER.schedule=()=>{if(TRIAL.live){liveScheduleAfter();return}'],
   // The setup wizard is part of the simulation.
   ['if(!S.setupDone)setTimeout(openWizard,350);', 'if(!S.setupDone&&!TRIAL.live)setTimeout(openWizard,350);'],
   // Top-right user chip.

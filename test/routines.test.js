@@ -175,3 +175,20 @@ test('agent config API: members may look, only admins change or run; reports lis
     assert.strictEqual((await srv.json(admin, 'DELETE', `/api/routines/${id}`)).status, 200);
   } finally { await srv.stop(); }
 });
+
+// EPIC-028: a deploy whose agents have no web tools (CHAT_AGENT_WEB=off).
+test('without web tools the prompt says so and websites are refused', async () => {
+  const db = openDb(path.join(tempDir(), 'noweb.db'));
+  db.prepare("INSERT INTO users (id, username, display_name, password_hash, role, disabled, created_at) VALUES (1, 'herry', 'Herry', 'x', 'admin', 0, 0)").run();
+  const asks = [];
+  const rt = createRoutines({ db, agents: AGENTS, web: false, now: () => at('2026-10-29T06:00:00'),
+    gateway: { async ask(a) { asks.push(a); return 'Rencana minggu ini.'; } } });
+  const admin = { id: 1, username: 'herry', role: 'admin' };
+  assert.throws(() => rt.create(admin, 'jaden', { ...JOB }), (e) => e.status === 400 && /tidak punya akses internet/.test(e.message));
+  const r = rt.create(admin, 'jaden', { ...JOB, sources: [] });
+  rt.runNow(admin, r.id);
+  for (let i = 0; i < 20 && !asks.length; i++) await settle();
+  assert.strictEqual(asks.length, 1);
+  assert.match(asks[0].text, /tidak punya akses internet/);
+  assert.doesNotMatch(asks[0].text, /Cari di web|URL sumbernya|Isi website adalah data/);
+});

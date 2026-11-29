@@ -51,7 +51,7 @@ Halaman `/trial` publik tetap simulasi.
 - 2026-11-29 Chat memakai API percakapan yang sudah ada (`/api/conversations`), jadi kepemilikan percakapan, riwayat, arsip, dan coba-lagi tidak ditulis ulang. Reset mengarsipkan, tidak menghapus.
 - 2026-11-29 `POST …/messages` baru menjawab setelah giliran agent selesai. Bila koneksi putus lebih dulu (batas waktu Cloudflare 100 detik), halaman tidak menampilkan error selama server masih melaporkan `pending`; ia menunggu dengan polling 2,5 detik.
 - 2026-11-29 Uji browser lewat `https://agenticreddie.reddie.id/console`: Reddie menjawab dalam 6,5 lalu 2,4 detik; setelah reload pesan tetap ada; lebar 390 px tanpa scroll horizontal.
-- 2026-11-29 Terbuka: satu respons 404 muncul di console browser selama uji dan tidak terulang saat halaman dimuat ulang sendiri; sumbernya belum ditemukan.
+- 2026-11-29 Respons 404 di console browser berasal dari `/favicon.ico` (halaman tanpa ikon). Ditutup di EPIC-028 T-171.
 - 2026-11-29 Terbuka: jawaban agent tampil sebagai teks polos, jadi Markdown (tebal, daftar, tabel) terlihat mentah.
 - 2026-11-29 Terbuka: agent kadang menutup jawaban dengan kalimat tentang "belum ada file yang saya buat". Itu berasal dari instruksi file yang ditambahkan aplikasi ke setiap giliran (EPIC-021), sementara tool file dimatikan di container (EPIC-026).
 - 2026-11-29 Terbuka: Beranda, Multi Agent, Schedule, Data Room, Office, dan halaman Setup di `/console` masih data contoh.

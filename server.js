@@ -189,6 +189,8 @@ const CONFIG_AGENTS = [...new Set([...AGENTS, process.env.CHAT_WA_SUMMARY_AGENT 
 const routines = createRoutines({
   // Reading several websites takes longer than a chat turn.
   db, gateway: createGateway({ url: GATEWAY, key: HERMES_API_KEY, timeoutMs: 15 * 60000 }), agents: CONFIG_AGENTS,
+  // CHAT_AGENT_WEB=off where the agents have no web tools (EPIC-026).
+  web: (process.env.CHAT_AGENT_WEB || 'on').toLowerCase() !== 'off',
   onEvent: (event, username, detail) => audit.record(db, { event, username, ip: 'web', detail })
 });
 routines.start();
