@@ -72,7 +72,7 @@ function lschBind(){
   all('[data-lsch-res]').forEach(b=>b.onclick=async()=>{
     let r;try{r=(await liveApi('GET','/api/reports/'+b.dataset.lschRes)).report}catch(e){toast(e.message);return}
     const text=r.status==='running'?'Agent masih mengerjakan tugas ini. Coba buka lagi sebentar lagi.':r.status==='error'?'Gagal: '+(r.error||'tanpa keterangan'):(r.body||'(kosong)');
-    modal(`<h3>${esc(r.title)}</h3><p class="sub">${esc(r.subtitle||'')}</p><div style="white-space:pre-wrap;max-height:56vh;overflow:auto;font-size:13.5px;line-height:1.6;border:1px solid var(--line-2);border-radius:14px;padding:14px">${esc(text)}</div><div class="modal-foot"><button class="btn btn-line" id="lschCopy">${ic('copy',15)}Salin</button><button class="btn btn-red" data-close>Tutup</button></div>`);
+    modal(`<h3>${esc(r.title)}</h3><p class="sub">${esc(r.subtitle||'')}</p><div style="max-height:56vh;overflow:auto;font-size:13.5px;line-height:1.6;border:1px solid var(--line-2);border-radius:14px;padding:14px">${r.status==='done'?liveMd(text):esc(text)}</div><div class="modal-foot"><button class="btn btn-line" id="lschCopy">${ic('copy',15)}Salin</button><button class="btn btn-red" data-close>Tutup</button></div>`);
     $('#lschCopy').onclick=()=>copyText(text)});
   const add=$('#lschAdd');if(add)add.onclick=()=>{
     modal(`<h3>Jadwal baru</h3><p class="sub">Agent menjalankan tugas ini pada jadwalnya dan menyimpan hasilnya sebagai laporan.</p>

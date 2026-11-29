@@ -22,7 +22,8 @@ let html = fs.readFileSync(src, 'utf8');
 const LIVE_CHAT = fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-chat.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-schedule.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-dataroom.js'), 'utf8') + '\n' +
-  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-multi.js'), 'utf8');
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-multi.js'), 'utf8') + '\n' +
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-home.js'), 'utf8');
 
 const REGISTER_URL = 'https://rederp.reddie.id/register?utm_source=agenticreddie.reddie.id&utm_medium=trial-console&utm_campaign=free-trial';
 
@@ -64,6 +65,22 @@ const swaps = [
   ['<div class="chat-head">\n        <span class="mas">${mascot(S.agent.color)}</span>', '<div class="chat-head">\n        <span class="mas">${mascot(TRIAL.live?liveWho().color:S.agent.color)}</span>'],
   ["${c.id==='console'?esc(S.agent.name):esc(c.n)}", "${c.id==='console'?esc(TRIAL.live?liveWho().name:S.agent.name):esc(c.n)}"],
   ['<input id="chatInp" placeholder="Tulis pesan untuk ${esc(S.agent.name)}…">', '<input id="chatInp" placeholder="Tulis pesan untuk ${esc(TRIAL.live?liveWho().name:S.agent.name)}…">'],
+  // --- EPIC-031: real home page; pages not connected yet show no sample data. ---
+  ['const PAGES={};const AFTER={};', 'const PAGES={};const AFTER={};if(TRIAL.live)AFTER.home=liveHomeAfter;'],
+  ['PAGES.home=()=>{', 'PAGES.home=()=>{if(TRIAL.live)return liveHomePage();'],
+  ['PAGES.wa=()=>{', "PAGES.wa=()=>{if(TRIAL.live)return livePlaceholder('wa');"],
+  ['AFTER.wa=()=>{', 'AFTER.wa=()=>{if(TRIAL.live)return;'],
+  ['PAGES.tg=()=>{', "PAGES.tg=()=>{if(TRIAL.live)return livePlaceholder('tg');"],
+  ['AFTER.tg=()=>{', 'AFTER.tg=()=>{if(TRIAL.live)return;'],
+  ['PAGES.local=()=>{', "PAGES.local=()=>{if(TRIAL.live)return livePlaceholder('local');"],
+  ['AFTER.local=()=>{', 'AFTER.local=()=>{if(TRIAL.live)return;'],
+  ["PAGES.wasum=()=>summaryPage('wa');PAGES.tgsum=()=>summaryPage('tg');", "PAGES.wasum=()=>TRIAL.live?livePlaceholder('wasum'):summaryPage('wa');PAGES.tgsum=()=>TRIAL.live?livePlaceholder('tgsum'):summaryPage('tg');"],
+  ['AFTER.wasum=sumAfter;AFTER.tgsum=sumAfter;', 'AFTER.wasum=AFTER.tgsum=()=>{if(!TRIAL.live)sumAfter()};'],
+  ['PAGES.office=()=>`<div class="page-h"><div><h2>Digital Virtual Office</h2>', "PAGES.office=()=>(TRIAL.live?liveOfficeNote():'')+`<div class=\"page-h\"><div><h2>Digital Virtual Office</h2>"],
+  ['dd.innerHTML=`<div style="padding:8px 10px 4px"><b>Notifikasi</b></div>`+[', 'dd.innerHTML=TRIAL.live?liveNotif():`<div style="padding:8px 10px 4px"><b>Notifikasi</b></div>`+['],
+  ["$('#bellBtn').innerHTML=ic('bell')+'<span class=\"pip\"></span>';", "$('#bellBtn').innerHTML=ic('bell')+(TRIAL.live?'':'<span class=\"pip\"></span>');"],
+  ["$('#userBtn').onclick=()=>modal(`", "$('#userBtn').onclick=()=>TRIAL.live?liveUserModal():modal(`"],
+  ["$('#sbAgentStat').innerHTML=S.local.connected?", "$('#sbAgentStat').innerHTML=TRIAL.live?'<i class=\"dot\"></i>Online · Server':S.local.connected?"],
   // The setup wizard is part of the simulation.
   ['if(!S.setupDone)setTimeout(openWizard,350);', 'if(!S.setupDone&&!TRIAL.live)setTimeout(openWizard,350);'],
   // Top-right user chip.

@@ -44,6 +44,42 @@ async function liveApi(method,path,body){
   return d;
 }
 const liveTime=ms=>new Date(ms).toTimeString().slice(0,5);
+// Agent replies are Markdown. Everything is escaped first; only the marks
+// below become HTML, and links only for http(s). (EPIC-031)
+function liveMdInline(s){
+  return s.replace(/`([^`\n]+)`/g,'<code>$1</code>')
+    .replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>')
+    .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g,'$1<i>$2</i>')
+    .replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?:;]|$)/g,'$1<i>$2</i>')
+    .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+}
+function liveMd(src){
+  const parts=String(src||'').split(/^```[^\n]*\n?/m);
+  let out='';
+  parts.forEach((part,i)=>{
+    if(i%2){out+=`<pre><code>${esc(part.replace(/\n$/,''))}</code></pre>`;return}
+    const lines=esc(part).split('\n');let list=null,para=[],table=[];
+    const flushPara=()=>{if(para.length){out+=`<p>${para.map(liveMdInline).join('<br>')}</p>`;para=[]}};
+    const flushList=()=>{if(list){out+=`<${list.tag}>${list.items.map(x=>`<li>${liveMdInline(x)}</li>`).join('')}</${list.tag}>`;list=null}};
+    const flushTable=()=>{if(table.length){const rows=table.filter(r=>!/^\|?\s*:?-{2,}/.test(r)).map(r=>r.replace(/^\||\|$/g,'').split('|').map(c=>liveMdInline(c.trim())));
+      out+=`<div class="md-tw"><table>${rows.map((r,j)=>`<tr>${r.map(c=>j?`<td>${c}</td>`:`<th>${c}</th>`).join('')}</tr>`).join('')}</table></div>`;table=[]}};
+    const flush=()=>{flushPara();flushList();flushTable()};
+    for(const raw of lines){
+      const l=raw.trimEnd();let m;
+      if(/^\s*\|.*\|\s*$/.test(l)){flushPara();flushList();table.push(l.trim());continue}
+      flushTable();
+      if(!l.trim()){flush();continue}
+      if((m=l.match(/^(#{1,6})\s+(.*)$/))){flush();out+=`<p class="md-h"><b>${liveMdInline(m[2])}</b></p>`;continue}
+      if((m=l.match(/^\s*(?:[-*•])\s+(.*)$/))){flushPara();if(!list||list.tag!=='ul'){flushList();list={tag:'ul',items:[]}}list.items.push(m[1]);continue}
+      if((m=l.match(/^\s*\d+[.)]\s+(.*)$/))){flushPara();if(!list||list.tag!=='ol'){flushList();list={tag:'ol',items:[]}}list.items.push(m[1]);continue}
+      if(/^\s*(-{3,}|\*{3,})\s*$/.test(l)){flush();out+='<hr>';continue}
+      flushList();para.push(l);
+    }
+    flush();
+  });
+  return `<div class="md">${out}</div>`;
+}
+if(TRIAL.live)document.head.insertAdjacentHTML('beforeend','<style>.md{white-space:normal}.md p{margin:0 0 8px}.md p:last-child{margin-bottom:0}.md ul,.md ol{margin:0 0 8px;padding-left:20px}.md li{margin:2px 0}.md code{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:rgba(0,0,0,.06);padding:1px 5px;border-radius:6px}.md pre{background:rgba(0,0,0,.06);padding:10px 12px;border-radius:10px;overflow:auto;margin:0 0 8px}.md pre code{background:none;padding:0}.md .md-tw{overflow:auto;margin:0 0 8px}.md table{border-collapse:collapse;font-size:13px}.md th,.md td{border:1px solid var(--line-2);padding:5px 9px;text-align:left;vertical-align:top}.md th{background:var(--surface)}.md a{text-decoration:underline;color:inherit}.md hr{border:0;border-top:1px solid var(--line-2);margin:10px 0}</style>');
 const LIVE_TYPING='<div class="msg ai"><div class="bub typing"><i></i><i></i><i></i></div></div>';
 function liveRender(){
   const el=$('#msgs');if(!el)return;
@@ -52,7 +88,7 @@ function liveRender(){
     ?`<div class="msg me"><div class="bub">${esc(m.content)}${liveAtt(m)}</div><span class="meta">Kamu · ${liveTime(m.createdAt)}</span></div>`
     :m.role==='error'
     ?`<div class="msg ai"><div class="bub" style="border:1px solid var(--red);color:var(--red)">${esc(m.content)}<button class="btn btn-line btn-sm" data-live-retry="1" style="margin-top:10px;display:flex">${ic('refresh',14)}Coba lagi</button></div><span class="meta">Gagal · ${liveTime(m.createdAt)}</span></div>`
-    :`<div class="msg ai"><div class="bub">${esc(m.content)}${liveAtt(m)}</div><span class="meta">${esc(who)} · ${liveTime(m.createdAt)}</span></div>`).join('');
+    :`<div class="msg ai"><div class="bub">${liveMd(m.content)}${liveAtt(m)}</div><span class="meta">${esc(who)} · ${liveTime(m.createdAt)}</span></div>`).join('');
   if(!LIVE.loaded)h=LIVE_TYPING;
   else if(!LIVE.msgs.length)h=`<div class="msg ai"><div class="bub">Halo ${esc(TRIAL.first)}! Aku ${esc(who)}. Tulis pesanmu di bawah, aku jawab langsung.</div></div>`;
   if(LIVE.busy)h+=LIVE_TYPING;
