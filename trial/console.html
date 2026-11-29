@@ -752,8 +752,9 @@ function liveScheduleAfter(){lschBind();lschReload()}
    per agent on the server), uploads into them, and hands a file to the agent
    in the Console chat. Uses liveApi and liveAsk from live-chat.js.
    Inlined into trial/console.html by scripts/build-trial-page.js. */
-const LDR={files:[],agents:[],loaded:false,folder:'Semua',busy:0};
-const ldrName=id=>String(id).charAt(0).toUpperCase()+String(id).slice(1);
+const LDR={files:[],folders:[],loaded:false,folder:'Semua',busy:0};
+// Folder name from the server's list (EPIC-032); an unknown id falls back to the id itself.
+const ldrName=id=>{const f=LDR.folders.find(x=>x.id===id);return f?f.name:String(id).charAt(0).toUpperCase()+String(id).slice(1)};
 const ldrExt=n=>{const e=(String(n).split('.').pop()||'').toUpperCase();return e.startsWith('XLS')?'XLS':e.startsWith('DOC')?'DOC':e.startsWith('PPT')?'PPT':['PNG','JPG','JPEG','WEBP','GIF','BMP'].includes(e)?'IMG':['PDF','CSV'].includes(e)?e:'TXT'};
 const ldrSize=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?(b/1e6).toFixed(1)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
 const ldrDate=ms=>new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short'}).format(ms);
@@ -774,14 +775,16 @@ function liveDataPage(){
     </div>
   </div>
   <div class="card">
-    <div class="card-h" style="flex-wrap:wrap"><div class="folder-chips">${['Semua',...LDR.agents].map(a=>`<button class="${a===LDR.folder?'on':''}" data-ldr-folder="${esc(a)}">${ic('folder')}${esc(a==='Semua'?a:ldrName(a))}</button>`).join('')}</div></div>
+    <div class="card-h" style="flex-wrap:wrap;gap:10px"><div class="folder-chips">${[{id:'Semua',name:'Semua'},...LDR.folders].map(f=>`<button class="${f.id===LDR.folder?'on':''}" data-ldr-folder="${esc(f.id)}" title="${f.kind==='agent'?'Folder agent':f.kind==='team'?'Folder agent tim':f.kind==='custom'?'Folder buatan tim':''}">${ic(f.kind==='agent'||f.kind==='team'?'bot':'folder')}${esc(f.name)}</button>`).join('')}<button data-ldr-newfolder="1">${ic('plus')}Folder baru</button></div>
+    ${(()=>{const f=LDR.folders.find(x=>x.id===LDR.folder);return f&&f.canEdit?`<div class="r" style="margin-left:auto;display:flex;gap:6px"><button class="btn btn-line btn-sm" id="ldrRen">${ic('gear',13)}Ubah nama</button><button class="btn btn-line btn-sm" id="ldrRm">${ic('trash',13)}Hapus folder</button></div>`:''})()}</div>
     <div class="tbl-wrap"><table><thead><tr><th>Nama file</th><th>Folder</th><th>Sumber</th><th>Pemilik</th><th>Ukuran</th><th>Akses</th><th>Diubah</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
   </div>`;
 }
 async function ldrLoad(){
-  const d=await liveApi('GET','/api/agents');
-  LDR.agents=d.agents||[];
-  const per=await Promise.all(LDR.agents.map(id=>liveApi('GET','/api/agents/'+encodeURIComponent(id)+'/files').then(r=>(r.files||[]).map(f=>Object.assign({agentId:id},f))).catch(()=>[])));
+  const d=await liveApi('GET','/api/dataroom/folders');
+  LDR.folders=d.folders||[];
+  if(LDR.folder!=='Semua'&&!LDR.folders.some(f=>f.id===LDR.folder))LDR.folder='Semua';
+  const per=await Promise.all(LDR.folders.map(f=>liveApi('GET','/api/agents/'+encodeURIComponent(f.id)+'/files').then(r=>(r.files||[]).map(x=>Object.assign({agentId:f.id},x))).catch(()=>[])));
   LDR.files=per.flat();LDR.loaded=true;
 }
 function ldrPaint(){if(page==='data'){$('#content').innerHTML=liveDataPage();ldrBind()}}
@@ -806,6 +809,11 @@ const ldrFind=key=>{const i=key.indexOf('/');return LDR.files.find(f=>f.agentId=
 function ldrBind(){
   const all=s=>document.querySelectorAll(s);
   all('[data-ldr-folder]').forEach(b=>b.onclick=()=>{LDR.folder=b.dataset.ldrFolder;ldrPaint()});
+  const nf=document.querySelector('[data-ldr-newfolder]');if(nf)nf.onclick=()=>ldrFolderModal(null);
+  const ren=$('#ldrRen');if(ren)ren.onclick=()=>ldrFolderModal(LDR.folders.find(x=>x.id===LDR.folder));
+  const rm=$('#ldrRm');if(rm)rm.onclick=()=>{const f=LDR.folders.find(x=>x.id===LDR.folder);if(!f)return;
+    modal(`<h3>Hapus folder ${esc(f.name)}?</h3><p class="sub">Hanya folder kosong yang bisa dihapus. File tidak pernah ikut terhapus.</p><div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="ldrRmGo">${ic('trash',15)}Hapus folder</button></div>`);
+    $('#ldrRmGo').onclick=async()=>{closeModal();try{await liveApi('DELETE','/api/dataroom/folders/'+encodeURIComponent(f.id));LDR.folder='Semua';toast('Folder dihapus')}catch(e){toast(e.message)}ldrReload()}};
   const inp=$('#ldrInp'),drop=$('#ldrDrop'),up=$('#ldrUp');
   if(up)up.onclick=()=>inp.click();
   if(drop){
@@ -822,6 +830,17 @@ function ldrBind(){
     $('#ldrDelGo').onclick=async()=>{closeModal();try{await liveApi('DELETE','/api/agents/'+encodeURIComponent(f.agentId)+'/files/'+encodeURIComponent(f.name));toast('File dihapus')}catch(e){toast(e.message)}ldrReload()}});
 }
 function liveDataAfter(){ldrBind();ldrReload()}
+// New folder, or rename one (EPIC-032).
+function ldrFolderModal(f){
+  modal(`<h3>${f?'Ubah nama folder':'Folder baru'}</h3><p class="sub">${f?'Isi folder tidak berubah.':'Folder untuk mengelompokkan file kerja. Agent bisa membaca file di folder mana pun.'}</p>
+  <div class="field"><label>Nama folder</label><input class="inp" id="ldrFN" maxlength="40" value="${esc(f?f.name:'')}" placeholder="mis. Kontrak Klien"></div>
+  <div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="ldrFSave">${f?'Simpan':'Buat folder'}</button></div>`);
+  const inp=$('#ldrFN');inp.focus();
+  const save=async()=>{const name=inp.value.trim();if(!name){inp.focus();return}
+    try{const r=f?await liveApi('PATCH','/api/dataroom/folders/'+encodeURIComponent(f.id),{name}):await liveApi('POST','/api/dataroom/folders',{name});LDR.folder=r.folder.id}catch(e){toast(e.message);return}
+    closeModal();toast(f?'Nama folder diubah':'Folder dibuat');ldrReload()};
+  $('#ldrFSave').onclick=save;inp.onkeydown=e=>{if(e.key==='Enter')save()};
+}
 
 /* ================= LIVE MULTI AGENT (EPIC-030) =================
    Only on /console: the Multi Agent page lists the base agent and the console

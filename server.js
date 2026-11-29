@@ -37,6 +37,7 @@ const { createMasking } = require('./lib/masking');
 const { createAgentFiles } = require('./lib/agent-files');
 const { createConsoleAgents } = require('./lib/console-agents');
 const { createHermesProfiles } = require('./lib/hermes-profiles');
+const { createDataroomFolders } = require('./lib/dataroom-folders');
 const trialLib = require('./lib/trial');
 
 // Fail fast on bad config. Production (systemd) must provide the Hermes
@@ -222,6 +223,12 @@ const masking = createMasking({
 // Nothing raw may linger: staged originals older than an hour are swept.
 setInterval(() => { try { masking.sweep(); } catch (e) { console.error('masking sweep:', e.message); } }, 15 * 60 * 1000).unref();
 
+// Data Room folders (EPIC-032): team agents, console agents, and folders people make.
+const folders = createDataroomFolders({
+  db, mediaDir: MEDIA_DIR, agents: AGENTS,
+  onEvent: (event, username, detail) => audit.record(db, { event, username, ip: 'web', detail })
+});
+
 const api = createApi({
   db,
   gateway,
@@ -248,8 +255,9 @@ const api = createApi({
   // EPIC-030: the agents the console's Multi Agent page adds (personas).
   // Each is a Hermes profile; CHAT_HERMES_DATA is Hermes' data folder mounted
   // here (docker-compose.yml). Without it the page lists agents but cannot add any.
+  folders,
   consoleAgents: createConsoleAgents({
-    db,
+    db, folders,
     hermes: process.env.CHAT_HERMES_DATA ? createHermesProfiles({ dataDir: process.env.CHAT_HERMES_DATA, template: CONSOLE_AGENT }) : null,
     onEvent: (event, username, detail) => audit.record(db, { event, username, ip: 'web', detail })
   })
@@ -391,9 +399,10 @@ function handleUpload(req, res, user) {
   // Each agent keeps its files in its own folder (EPIC-004), one folder per
   // person inside it (EPIC-021).
   const agentId = String(req.headers['x-upload-agent'] || '').trim();
-  if (!AGENTS.includes(agentId)) {
+  // EPIC-032: any Data Room folder (team agent, console agent, or custom).
+  if (!folders.has(agentId)) {
     req.resume();
-    return sendJson(res, 400, { error: 'Agent tujuan lampiran tidak dikenal' });
+    return sendJson(res, 400, { error: 'Folder tujuan lampiran tidak dikenal' });
   }
   const targetDir = media.userDir(MEDIA_DIR, agentId, user);
   const declared = Number(req.headers['content-length'] || 0);
