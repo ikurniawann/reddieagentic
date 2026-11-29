@@ -56,8 +56,15 @@ services:
       TZ: Asia/Jakarta
       HERMES_UID: "1000"
       HERMES_GID: "1000"
+      # Agent boleh menulis di datanya sendiri dan di folder file Data Room
+      # (EPIC-029, keputusan owner: baca dan tulis). Di luar dua folder ini
+      # tool file Hermes menolak menulis.
+      HERMES_WRITE_SAFE_ROOT: /opt/data:/app/data/media
     volumes:
       - ./data/hermes:/opt/data
+      # Path yang SAMA dengan di container app, supaya path lampiran yang
+      # dikirim aplikasi langsung bisa dibuka agent.
+      - ./data/media:/app/data/media
     security_opt:
       - no-new-privileges:true
     deploy:

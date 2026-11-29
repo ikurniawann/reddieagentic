@@ -40,16 +40,22 @@ Akun awal `admin`. Password sementaranya ada di `data/admin-initial-password.txt
 Chat memakai Hermes Agent di container `agenticreddie-hermes-1`
 (`nousresearch/hermes-agent:v0.23.5`), terpisah dari Hermes di host.
 
-- Data: `./data/hermes` (config, profil, memori, sesi). Tidak ada mount lain.
+- Data: `./data/hermes` (config, profil, memori, sesi), plus `./data/media` di `/app/data/media`
+  (folder file Data Room, path sama dengan container app; EPIC-029).
 - Tidak ada port ke host. Hanya service `app` yang menjangkau `http://hermes:8642`.
 - Profil agent: `dave`, `jaden`, `joel`, `dylan`, `nana`, `aurix`, dilayani satu
   gateway lewat `/p/<profil>/` (`gateway.multiplex_profiles`).
 - Kunci: `data/hermes/.env` dan `data/hermes/profiles/<profil>/.env` (mode 600).
   `API_SERVER_KEY` di sana sama dengan `HERMES_API_KEY` di `.env` project.
 - Model: `deepseek-v4-flash`. Kunci `DEEPSEEK_API_KEY` disalin dari `~/.hermes/.env`.
-- Tool untuk API server: hanya `memory`, `skills`, `todo`, `session_search`.
-  Terminal, file, browser, web, dan eksekusi kode DIMATIKAN per profil. Bawaan
-  Hermes adalah semua tool, jadi profil baru wajib lewat skrip setup.
+- Tool untuk API server: `file`, `memory`, `skills`, `todo`, `session_search`.
+  Terminal, browser, web, dan eksekusi kode DIMATIKAN per profil. Bawaan Hermes
+  adalah semua tool, jadi profil baru wajib lewat skrip setup.
+- Tool `file` boleh menulis hanya di `/opt/data` dan `/app/data/media`
+  (`HERMES_WRITE_SAFE_ROOT`). Agent bisa membaca dan mengubah semua file Data Room,
+  termasuk file privat akun lain (keputusan owner, EPIC-029).
+- Deploy yang membuat ulang service `hermes` memutus chat yang sedang berjalan.
+  Pengguna melihat "Hermes tidak bisa dihubungi" dan perlu menekan Coba lagi.
 
 Menyiapkan atau memperbaiki (aman diulang):
 

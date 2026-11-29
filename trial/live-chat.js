@@ -3,7 +3,15 @@
    the real agent through this server's /api. On /trial TRIAL.live is false and
    none of this runs; the page stays a simulation.
    Inlined into trial/console.html by scripts/build-trial-page.js. */
-const LIVE={cid:null,msgs:[],busy:false,loaded:false,loading:false,t:0};
+const LIVE={cid:null,msgs:[],busy:false,loaded:false,loading:false,t:0,ask:null};
+// Attachments of a message: files the person sent, or files the agent made.
+// Each opens through /api/files/<stored name>, which checks who may see it.
+function liveAtt(m){
+  const list=m.attachments||[];if(!list.length)return '';
+  return '<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">'+list.map(a=>{
+    const stored=String(a.path||'').split('/').pop();
+    return `<a href="/api/files/${encodeURIComponent(stored)}?download=1" style="display:flex;align-items:center;gap:6px;font-size:12.5px;text-decoration:underline;color:inherit;word-break:break-all">${ic('clip',14)}${esc(a.name||stored)}</a>`}).join('')+'</div>';
+}
 const LIVE_QUICK=['Apa saja yang bisa kamu bantu?','Buatkan rencana kerja minggu ini','Draf balasan sopan untuk klien yang menagih progres','Ringkas poin penting dari teks yang akan aku kirim'];
 const liveOnScreen=()=>page==='chat'&&curConv==='console';
 async function liveApi(method,path,body){
@@ -19,10 +27,10 @@ function liveRender(){
   const el=$('#msgs');if(!el)return;
   const who=S.agent.name;
   let h=LIVE.msgs.map(m=>m.role==='user'
-    ?`<div class="msg me"><div class="bub">${esc(m.content)}</div><span class="meta">Kamu · ${liveTime(m.createdAt)}</span></div>`
+    ?`<div class="msg me"><div class="bub">${esc(m.content)}${liveAtt(m)}</div><span class="meta">Kamu · ${liveTime(m.createdAt)}</span></div>`
     :m.role==='error'
     ?`<div class="msg ai"><div class="bub" style="border:1px solid var(--red);color:var(--red)">${esc(m.content)}<button class="btn btn-line btn-sm" data-live-retry="1" style="margin-top:10px;display:flex">${ic('refresh',14)}Coba lagi</button></div><span class="meta">Gagal · ${liveTime(m.createdAt)}</span></div>`
-    :`<div class="msg ai"><div class="bub">${esc(m.content)}</div><span class="meta">${esc(who)} · ${liveTime(m.createdAt)}</span></div>`).join('');
+    :`<div class="msg ai"><div class="bub">${esc(m.content)}${liveAtt(m)}</div><span class="meta">${esc(who)} · ${liveTime(m.createdAt)}</span></div>`).join('');
   if(!LIVE.loaded)h=LIVE_TYPING;
   else if(!LIVE.msgs.length)h=`<div class="msg ai"><div class="bub">Halo ${esc(TRIAL.first)}! Aku ${esc(who)}. Tulis pesanmu di bawah, aku jawab langsung.</div></div>`;
   if(LIVE.busy)h+=LIVE_TYPING;
@@ -55,7 +63,11 @@ async function liveLoad(){
   LIVE.loaded=true;LIVE.loading=false;
   if(liveOnScreen())liveRender();
   if(LIVE.busy)livePoll();
+  // A question handed over from another page (Data Room "Tanya agent").
+  if(LIVE.ask&&!LIVE.busy){const a=LIVE.ask;LIVE.ask=null;liveSend(a.q,a.att)}
 }
+// Opens the Console chat and asks the agent, e.g. about a Data Room file.
+function liveAsk(q,att){LIVE.ask={q,att:att||[]};curConv='console';go('chat')}
 // Runs one request that starts an agent turn, then shows what the server has.
 async function liveTurn(start){
   let err=null;
@@ -67,12 +79,13 @@ async function liveTurn(start){
   if(liveOnScreen())liveRender();
   if(LIVE.busy)livePoll();
 }
-function liveSend(q){
-  q=(q||'').trim();if(!q||LIVE.busy||!LIVE.loaded)return;
-  LIVE.busy=true;LIVE.msgs.push({role:'user',content:q,createdAt:Date.now()});liveRender();
+function liveSend(q,attachments){
+  q=(q||'').trim();attachments=attachments||[];
+  if((!q&&!attachments.length)||LIVE.busy||!LIVE.loaded)return;
+  LIVE.busy=true;LIVE.msgs.push({role:'user',content:q,attachments,createdAt:Date.now()});liveRender();
   liveTurn(async()=>{
     if(!LIVE.cid){const d=await liveApi('POST','/api/conversations',{agentId:TRIAL.agentId});LIVE.cid=d.conversation.id}
-    await liveApi('POST','/api/conversations/'+LIVE.cid+'/messages',{text:q,attachments:[]});
+    await liveApi('POST','/api/conversations/'+LIVE.cid+'/messages',{text:q,attachments});
   });
 }
 function liveRetry(){

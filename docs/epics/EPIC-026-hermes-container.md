@@ -32,7 +32,7 @@ Joel, Dylan, dan Nana; Aurix tersedia untuk ringkasan dan agenda.
 ### Profil dan kunci
 
 - [x] **T-159** `hermes-setup.sh` (di `/mnt/hdd2/deploy/apps/agenticreddie/`): kunci, model, multiplex, enam profil dengan persona, restart gateway. Aman diulang.
-- [x] **T-160** Tool terminal, file, browser, web, eksekusi kode, delegasi, cron, dan connections dimatikan untuk platform API server di setiap profil.
+- [x] **T-160** Tool terminal, browser, web, eksekusi kode, delegasi, cron, dan connections dimatikan untuk platform API server di setiap profil.
 
 ### Verifikasi
 
@@ -65,6 +65,7 @@ Joel, Dylan, dan Nana; Aurix tersedia untuk ringkasan dan agenda.
 - 2026-11-29 Versi image `v0.23.5` lebih baru dari Hermes host (`v0.20.4`). Dokumentasi yang dibaca berasal dari repo host; perilaku yang dipakai (multiplex, `/p/<profil>/`, `tools disable --platform`) diuji langsung di image.
 - 2026-11-29 Batas yang belum ditutup: jaringan container tidak difilter, jadi isolasi dari layanan lain di host bergantung pada tool yang dimatikan. Menutupnya di lapisan jaringan butuh aturan iptables di host, yang perlu izin pemilik server.
 - 2026-11-29 Keputusan owner: agent sungguhan hanya untuk akun yang login. Halaman `/trial` publik tetap simulasi sampai ada akun per pengunjung dan batas pemakaian.
+- 2026-11-29 Tool `file` dinyalakan kembali di EPIC-029 atas keputusan owner (baca dan tulis Data Room). Daftar tool aktif sekarang: file, memory, skills, todo, session_search.
 
 ## Dependencies
 

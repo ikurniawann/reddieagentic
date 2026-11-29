@@ -194,6 +194,13 @@ test('the built page swaps the sample schedule for the live one only in live mod
   assert.ok(html.includes("liveApi('GET','/api/agent-config')"));
 });
 
+test('the built page swaps the sample Data Room for the live one only in live mode', () => {
+  const html = fs.readFileSync(PAGE, 'utf8');
+  assert.ok(html.includes('PAGES.data=()=>{if(TRIAL.live)return liveDataPage();'));
+  assert.ok(html.includes('AFTER.data=()=>{if(TRIAL.live){liveDataAfter();return}'));
+  assert.ok(html.includes("fetch('/upload'"));
+});
+
 test('/console is off while its agent is not in CHAT_AGENTS', async () => {
   const { cookie } = await srv.login('ilham', ADMIN.password);
   assert.strictEqual((await srv.request('/console', { headers: { cookie } })).status, 404);
@@ -218,7 +225,7 @@ test('/console needs a login, then serves the live page for the configured agent
     assert.strictEqual(page.status, 200);
     assert.strictEqual(page.headers.get('cache-control'), 'private, no-store');
     assert.match(page.headers.get('content-security-policy'), /connect-src 'self'/);
-    assert.match(await page.text(), /window\.__TRIAL=\{"name":"Ilham","live":true,"agentId":"reddie"\}/);
+    assert.match(await page.text(), /window\.__TRIAL=\{"name":"Ilham","live":true,"agentId":"reddie","maxUpload":10485760\}/);
 
     // The page's chat uses the ordinary conversation API with that agent.
     const made = await on.json(cookie, 'POST', '/api/conversations', { agentId: 'reddie' });

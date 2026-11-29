@@ -330,7 +330,7 @@ function handleTrialPage(req, res, user) {
 function handleConsolePage(req, res, user) {
   req.resume();
   let html;
-  try { html = trial.page(user.displayName || user.username, { liveAgentId: CONSOLE_AGENT }); } catch (err) {
+  try { html = trial.page(user.displayName || user.username, { liveAgentId: CONSOLE_AGENT, maxUpload: MAX_UPLOAD_BYTES }); } catch (err) {
     console.error('console page:', err.message);
     res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end('Console sedang tidak tersedia.');

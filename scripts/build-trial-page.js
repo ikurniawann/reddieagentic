@@ -20,7 +20,8 @@ const out = path.join(__dirname, '..', 'trial', 'console.html');
 let html = fs.readFileSync(src, 'utf8');
 // Code for the logged-in /console page; inert on /trial (TRIAL.live is false).
 const LIVE_CHAT = fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-chat.js'), 'utf8') + '\n' +
-  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-schedule.js'), 'utf8');
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-schedule.js'), 'utf8') + '\n' +
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-dataroom.js'), 'utf8');
 
 const REGISTER_URL = 'https://rederp.reddie.id/register?utm_source=agenticreddie.reddie.id&utm_medium=trial-console&utm_campaign=free-trial';
 
@@ -52,6 +53,9 @@ const swaps = [
   // --- Live schedule (EPIC-028): the server's routines replace the sample table. ---
   ['PAGES.schedule=()=>`', 'PAGES.schedule=()=>TRIAL.live?liveSchedulePage():`'],
   ['AFTER.schedule=()=>{', 'AFTER.schedule=()=>{if(TRIAL.live){liveScheduleAfter();return}'],
+  // --- Live Data Room (EPIC-029): the agents' real files. ---
+  ['PAGES.data=()=>{', 'PAGES.data=()=>{if(TRIAL.live)return liveDataPage();'],
+  ['AFTER.data=()=>{', 'AFTER.data=()=>{if(TRIAL.live){liveDataAfter();return}'],
   // The setup wizard is part of the simulation.
   ['if(!S.setupDone)setTimeout(openWizard,350);', 'if(!S.setupDone&&!TRIAL.live)setTimeout(openWizard,350);'],
   // Top-right user chip.
