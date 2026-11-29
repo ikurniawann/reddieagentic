@@ -374,7 +374,7 @@ function handleConsolePage(req, res, user, isTrial = false) {
 // with its own workspace: its own agents, folders and files, on a separate
 // Hermes container that sees trial files only. Off unless CHAT_TRIAL_SIGNUP=on.
 const auditEvent = (event, username, detail) => audit.record(db, { event, username, ip: 'web', detail });
-const trialAccounts = createTrialAccounts({ db, onEvent: auditEvent });
+const trialAccounts = createTrialAccounts({ db, onEvent: auditEvent, teamEmailDomain: process.env.CHAT_TEAM_EMAIL_DOMAIN || '' });
 const TRIAL_SIGNUP = (process.env.CHAT_TRIAL_SIGNUP || 'off').toLowerCase() === 'on';
 const PUBLIC_URL = (process.env.CHAT_PUBLIC_URL || 'https://agenticreddie.reddie.id').replace(/\/+$/, '');
 // EPIC-035: with Resend set up, a form sign-up gets a verification email and
@@ -912,6 +912,11 @@ const server = http.createServer((req, res) => {
 
   // Console (EPIC-027). Below the login gate: `user` is set here.
   if (CONSOLE_ON && urlNoQuery === '/console' && req.method === 'GET') { handleConsolePage(req, res, user); return; }
+  // With the console on, it replaces the old HG chat page for everyone: every
+  // address of that page leads to /console (owner's decision, 2026-11-30).
+  if (CONSOLE_ON && req.method === 'GET' && (urlNoQuery === '/' || urlNoQuery === '/index.html' || urlNoQuery === '/hg-chat-ai-agent.html')) {
+    req.resume(); redirect(res, '/console'); return;
+  }
 
   if (urlNoQuery === '/api/me' && req.method === 'GET') {
     sendJson(res, 200, { username: user.username, displayName: user.displayName, role: user.role });

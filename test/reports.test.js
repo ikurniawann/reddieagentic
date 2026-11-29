@@ -131,7 +131,7 @@ test('a failed weekly report says so; sending to a group uses WhatsApp formattin
   const out = await reports.sendToGroup(ilham, r.id, G);
   assert.deepStrictEqual(out.sentTo, [{ id: G, name: 'HG Bot Testing' }]);
   assert.strictEqual(sent[0].chatId, G);
-  assert.match(sent[0].text, /^📄 \*Laporan mingguan 12 Okt – 18 Okt\*\n_diminta Ilham_\n\n\*Laporan mingguan\*\n\n\*Tugas\*\n• satu\n\n_Dibagikan oleh Ilham lewat HG Chat_$/);
+  assert.match(sent[0].text, /^📄 \*Laporan mingguan 12 Okt – 18 Okt\*\n_diminta Ilham_\n\n\*Laporan mingguan\*\n\n\*Tugas\*\n• satu\n\n_Dibagikan oleh Ilham lewat Reddie_$/);
   assert.throws(() => reports.remove(irfan, r.id), (e) => e.status === 403);
   reports.remove(ilham, r.id);
   assert.throws(() => reports.get(ilham, r.id), (e) => e.status === 404);

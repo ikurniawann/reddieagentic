@@ -56,7 +56,7 @@ test('a number is only used after its code is confirmed', async () => {
   await assert.rejects(notifier.requestCode(irfan, '123'), /tidak valid/);
   let p = await notifier.requestCode(irfan, '0812 3456 7890');
   assert.strictEqual(sent[0].number, '6281234567890');
-  assert.match(sent[0].text, /Kode verifikasi HG Chat: \*\d{6}\*/);
+  assert.match(sent[0].text, /Kode verifikasi Reddie: \*\d{6}\*/);
   assert.deepStrictEqual([p.wa, p.pending.number], [null, '+62 812••••890']);
   assert.throws(() => notifier.verify(irfan, '000000'), /kode salah/);
   const code = sent[0].text.match(/\*(\d{6})\*/)[1];
@@ -102,7 +102,7 @@ test('unread mentions and DMs go out once, batched, after the delay', async () =
   await notifier.tick();
   assert.strictEqual(sent.length, 1, 'one message for both');
   assert.strictEqual(sent[0].number, '6281234567890');
-  assert.match(sent[0].text, /^🔔 \*HG Chat\* — 2 pesan untuk Anda\n• \*Ilham\* menyebut Anda di #umum: "Halo @irfan, cek angka Surabaya ya"\n• Pesan langsung dari \*Cahyo\*: "Bisa call sore ini\?"\n\nBuka: https:\/\/agents\.herrygunawan\.com\/#discuss$/);
+  assert.match(sent[0].text, /^🔔 \*Reddie\* — 2 pesan untuk Anda\n• \*Ilham\* menyebut Anda di #umum: "Halo @irfan, cek angka Surabaya ya"\n• Pesan langsung dari \*Cahyo\*: "Bisa call sore ini\?"\n\nBuka: https:\/\/agents\.herrygunawan\.com\/#discuss$/);
   clock.t += 60000;
   await notifier.tick();
   assert.strictEqual(sent.length, 1, 'never twice');

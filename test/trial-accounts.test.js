@@ -34,7 +34,8 @@ test.before(async () => {
   srv = await startServer([ADMIN], {
     CHAT_HERMES_URL: team.url, CHAT_AGENTS: 'reddie', CHAT_MEDIA_DIR: path.join(media, 'media'),
     CHAT_TRIAL_SIGNUP: 'on', CHAT_TRIAL_HERMES_URL: trialGw.url, CHAT_TRIAL_HERMES_DATA: hermes.dir,
-    CHAT_TRIAL_MEDIA_DIR: path.join(media, 'media-trial'), CHAT_HERMES_DATA: hermes.dir
+    CHAT_TRIAL_MEDIA_DIR: path.join(media, 'media-trial'), CHAT_HERMES_DATA: hermes.dir,
+    CHAT_TEAM_EMAIL_DOMAIN: 'reddie.id'
   });
   admin = (await srv.login('ilham', ADMIN.password)).cookie;
 });
@@ -197,4 +198,25 @@ test('Google sign-in stays off without a client, and checks what Google says', a
   await assert.rejects(createGoogleSso({ ...base, fetchImpl: reply({ ...good, email_verified: 'false' }) }).exchange('c'), /belum terverifikasi/);
   await assert.rejects(createGoogleSso({ ...base, fetchImpl: reply({ ...good, iss: 'evil' }) }).exchange('c'), /penerbit/);
   assert.match(createGoogleSso(base).startUrl('st4te'), /^https:\/\/accounts\.google\.com\/o\/oauth2\/v2\/auth\?.*scope=openid\+email\+profile.*state=st4te/);
+});
+
+test('a team account logs in as <username>@reddie.id; the form cannot take that email', async () => {
+  const login = await srv.login('ilham@reddie.id', ADMIN.password);
+  assert.strictEqual(login.res.status, 200);
+  const s = await signup({ name: 'Penyusup', phone: '0812 9999 0000', email: 'ILHAM@reddie.id' });
+  assert.strictEqual(s.location, '/login?akun=ada&email=ilham%40reddie.id');
+  assert.strictEqual(s.cookie, null);
+  // An address on the team domain with no team user is an ordinary trial email.
+  const other = await signup({ name: 'Tamu', phone: '0812 9999 0001', email: 'tamu@reddie.id' });
+  assert.match(other.location, /^\/verify\?token=/);
+  assert.strictEqual((await srv.login('ilham@contoh.id', ADMIN.password)).res.status, 401);
+});
+
+test('the console replaces the old HG chat page for the team too', async () => {
+  for (const p of ['/', '/index.html', '/hg-chat-ai-agent.html']) {
+    const r = await srv.request(p, { headers: { cookie: admin } });
+    assert.strictEqual(r.status, 303, p);
+    assert.strictEqual(r.headers.get('location'), '/console', p);
+  }
+  assert.strictEqual((await srv.request('/console', { headers: { cookie: admin } })).status, 200);
 });

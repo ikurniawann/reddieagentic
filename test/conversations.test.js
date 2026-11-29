@@ -55,7 +55,7 @@ test('a turn stores both messages and reaches Hermes correctly', async () => {
   assert.strictEqual(call.body.user, undefined);
   assert.strictEqual(call.headers.authorization, 'Bearer test-key');
   assert.strictEqual(call.headers.cookie, undefined, 'the session cookie never reaches Hermes');
-  assert.match(call.body.messages[0].content, /^\[Dari: Ilham \(@ilham\) via HG Chat\]\n\[Folder file: \S+\/dave\/ilham\/ — [^\n]+\]\n\nHalo Dave$/, 'sender attribution, and where its files go (EPIC-021)');
+  assert.match(call.body.messages[0].content, /^\[Dari: Ilham \(@ilham\) via Reddie\]\n\[Folder file: \S+\/dave\/ilham\/ — [^\n]+\]\n\nHalo Dave$/, 'sender attribution, and where its files go (EPIC-021)');
 
   const list = await srv.json(a, 'GET', `/api/conversations/${c.id}/messages`);
   assert.deepStrictEqual(list.body.messages.map((m) => [m.role, m.content]), [['user', 'Halo Dave'], ['assistant', r.body.reply.content]]);

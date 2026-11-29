@@ -33,6 +33,8 @@ services:
       CHAT_TRIAL_HERMES_DATA: /app/data/hermes-trial
       CHAT_TRIAL_MEDIA_DIR: /app/data/media-trial
       CHAT_PUBLIC_URL: https://agenticreddie.reddie.id
+      # Akun tim bisa masuk sebagai <username>@reddie.id (mis. admin@reddie.id).
+      CHAT_TEAM_EMAIL_DOMAIN: reddie.id
     ports:
       - "127.0.0.1:4010:4010"
     volumes:
