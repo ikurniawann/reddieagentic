@@ -494,7 +494,29 @@ TRIAL.live=TRIAL.live===true&&typeof TRIAL.agentId==='string';
    the real agent through this server's /api. On /trial TRIAL.live is false and
    none of this runs; the page stays a simulation.
    Inlined into trial/console.html by scripts/build-trial-page.js. */
-const LIVE={cid:null,msgs:[],busy:false,loaded:false,loading:false,t:0,ask:null};
+const LIVE={cid:null,msgs:[],busy:false,loaded:false,loading:false,t:0,ask:null,persona:null};
+// Console agents (EPIC-030): personas the Multi Agent page adds. null = the base agent.
+const LMA={agents:[],baseAnswers:0,loaded:false};
+async function lmaLoad(){
+  const d=await liveApi('GET','/api/console-agents?base='+encodeURIComponent(TRIAL.agentId));
+  LMA.agents=d.agents||[];LMA.baseAnswers=d.baseAnswers||0;LMA.loaded=true;
+  if(LIVE.persona)LIVE.persona=LMA.agents.find(a=>a.id===LIVE.persona.id)||null;
+}
+const liveWho=()=>LIVE.persona?{name:LIVE.persona.name,color:LIVE.persona.color}:{name:S.agent.name,color:S.agent.color};
+const liveConvCount=()=>1+LMA.agents.filter(a=>a.enabled).length;
+function liveConvList(){
+  const item=(id,name,sub,color)=>{const on=(LIVE.persona?LIVE.persona.id:'')===id;
+    return `<button class="conv ${on?'on':''}" data-live-persona="${esc(id)}"><span class="av" style="background:${color}"><span style="width:40px;height:40px">${mascot(color)}</span></span><span class="t"><b>${esc(name)}</b><small>${esc(sub)}</small></span></button>`};
+  return item('',S.agent.name+' Console','Agent utama',S.agent.color)+LMA.agents.filter(a=>a.enabled).map(a=>item(a.id,a.name,a.role||'Agent',a.color)).join('');
+}
+// Switches the Console chat to another agent and loads its latest conversation.
+function livePick(id){
+  clearTimeout(LIVE.t);
+  LIVE.persona=id?LMA.agents.find(a=>a.id===id)||null:null;
+  LIVE.cid=null;LIVE.msgs=[];LIVE.busy=false;LIVE.loaded=false;
+  curConv='console';go('chat');
+}
+if(TRIAL.live)document.addEventListener('click',e=>{const b=e.target.closest('[data-live-persona]');if(b){e.preventDefault();livePick(b.dataset.livePersona)}});
 // Attachments of a message: files the person sent, or files the agent made.
 // Each opens through /api/files/<stored name>, which checks who may see it.
 function liveAtt(m){
@@ -516,7 +538,7 @@ const liveTime=ms=>new Date(ms).toTimeString().slice(0,5);
 const LIVE_TYPING='<div class="msg ai"><div class="bub typing"><i></i><i></i><i></i></div></div>';
 function liveRender(){
   const el=$('#msgs');if(!el)return;
-  const who=S.agent.name;
+  const who=liveWho().name;
   let h=LIVE.msgs.map(m=>m.role==='user'
     ?`<div class="msg me"><div class="bub">${esc(m.content)}${liveAtt(m)}</div><span class="meta">Kamu · ${liveTime(m.createdAt)}</span></div>`
     :m.role==='error'
@@ -545,8 +567,10 @@ function livePoll(){
 async function liveLoad(){
   if(LIVE.loading)return;LIVE.loading=true;
   try{
+    if(!LMA.loaded){try{await lmaLoad();const l=$('#convList');if(l&&liveOnScreen())l.innerHTML=liveConvList()}catch(e){}}
     if(!LIVE.cid){
-      const d=await liveApi('GET','/api/conversations?agent='+encodeURIComponent(TRIAL.agentId));
+      const p=LIVE.persona?LIVE.persona.id:'none';
+      const d=await liveApi('GET','/api/conversations?agent='+encodeURIComponent(TRIAL.agentId)+'&persona='+encodeURIComponent(p));
       const c=(d.conversations||[])[0];if(c)LIVE.cid=c.id;
     }
     if(LIVE.cid)await liveRefresh();
@@ -575,7 +599,7 @@ function liveSend(q,attachments){
   if((!q&&!attachments.length)||LIVE.busy||!LIVE.loaded)return;
   LIVE.busy=true;LIVE.msgs.push({role:'user',content:q,attachments,createdAt:Date.now()});liveRender();
   liveTurn(async()=>{
-    if(!LIVE.cid){const d=await liveApi('POST','/api/conversations',{agentId:TRIAL.agentId});LIVE.cid=d.conversation.id}
+    if(!LIVE.cid){const d=await liveApi('POST','/api/conversations',{agentId:TRIAL.agentId,personaId:LIVE.persona?LIVE.persona.id:null});LIVE.cid=d.conversation.id}
     await liveApi('POST','/api/conversations/'+LIVE.cid+'/messages',{text:q,attachments});
   });
 }
@@ -762,6 +786,59 @@ function ldrBind(){
     $('#ldrDelGo').onclick=async()=>{closeModal();try{await liveApi('DELETE','/api/agents/'+encodeURIComponent(f.agentId)+'/files/'+encodeURIComponent(f.name));toast('File dihapus')}catch(e){toast(e.message)}ldrReload()}});
 }
 function liveDataAfter(){ldrBind();ldrReload()}
+
+/* ================= LIVE MULTI AGENT (EPIC-030) =================
+   Only on /console: the Multi Agent page lists the base agent and the console
+   agents (personas) from /api/console-agents. Admins add, edit, rest and
+   delete them; anyone opens a chat with one. Uses LMA and livePick from
+   live-chat.js. Inlined into trial/console.html by scripts/build-trial-page.js. */
+const LMA_COLORS=['#c62d22','#2563eb','#d4a017','#16a34a','#7c3aed','#0d9488','#db2777','#27272a'];
+const lmaAdmin=()=>TRIAL.role==='admin';
+function liveMultiPage(){
+  const card=(a,base)=>`<div class="card agent-card"><div class="stripe" style="background:${a.color}"></div>
+    <div class="row"><span class="mas">${mascot(a.color,a.enabled?'happy':'sleep')}</span><div style="flex:1;min-width:0"><b style="font-size:16px">${esc(a.name)}</b><div class="role">${esc(a.role||'Agent')}</div></div>${base||!lmaAdmin()?'':sw(a.enabled,`data-lma-on="${a.id}"`)}</div>
+    <div class="kv"><div><small>Model</small><b>DeepSeek V4 Flash</b></div><div><small>Channel</small><b>Console</b></div><div><small>Jawaban</small><b>${a.answers} pesan</b></div><div><small>Status</small><b style="color:${a.enabled?'var(--green)':'var(--muted)'}">${a.enabled?'Aktif':'Istirahat'}</b></div></div>
+    <div class="row"><button class="btn btn-line btn-sm" data-lma-chat="${base?'':a.id}" style="flex:1;justify-content:center" ${a.enabled?'':'disabled'}>${ic('chat',14)}Chat</button>${base?`<span class="hint" style="flex:1;text-align:center">Agent bawaan</span>`:lmaAdmin()?`<button class="btn btn-line btn-sm" data-lma-edit="${a.id}" style="flex:1;justify-content:center">${ic('gear',14)}Atur</button>`:''}</div>
+  </div>`;
+  const base={id:'',name:S.agent.name,role:'Executive Assistant · agent utama',color:S.agent.color,enabled:true,answers:LMA.baseAnswers};
+  const on=LMA.agents.filter(a=>a.enabled).length+1;
+  return `<div class="page-h"><div><h2>Multi Agent</h2><p>${LMA.agents.length+1} agent · ${on} aktif. Setiap agent punya nama, peran, dan instruksi sendiri.</p></div><div class="r">${lmaAdmin()?`<button class="btn btn-red" id="lmaAdd">${ic('plus')}Tambah Agent</button>`:''}</div></div>
+  <div class="card" style="margin-bottom:16px"><div class="card-h"><div><h3>Cara kerja</h3><p>Setiap agent adalah agent Hermes sendiri, dengan memori dan riwayat terpisah. Kemampuannya sama dengan ${esc(S.agent.name)}: membaca dan membuat file di Data Room, tanpa terminal atau internet.</p></div></div></div>
+  ${LMA.loaded?`<div class="grid g3">${card(base,true)}${LMA.agents.map(a=>card(a,false)).join('')}</div>`:'<div class="card empty">Memuat agent…</div>'}`;
+}
+function lmaPaint(){if(page==='multi'){$('#content').innerHTML=liveMultiPage();lmaBind()}}
+async function lmaReload(){try{await lmaLoad()}catch(e){LMA.loaded=true;toast(e.message)}lmaPaint()}
+function lmaModal(a){
+  const ed=!!a;a=a||{name:'',role:'',persona:'',color:LMA_COLORS[1]};
+  modal(`<h3>${ed?'Atur agent':'Tambah agent baru'}</h3><p class="sub">${ed?'Perubahan nama, peran, atau instruksi berlaku untuk percakapan baru.':'Agent dibuat sebagai agent Hermes baru dengan memori sendiri. Butuh beberapa detik.'}</p>
+  <div class="field"><label>Nama agent</label><input class="inp" id="lmN" maxlength="40" value="${esc(a.name)}" placeholder="mis. Marketie"></div>
+  <div class="field"><label>Peran</label><input class="inp" id="lmR" maxlength="80" value="${esc(a.role)}" placeholder="mis. Social Media Specialist"></div>
+  <div class="field"><label>Instruksi & gaya bicara</label><textarea class="inp" id="lmP" maxlength="2000" placeholder="mis. Bantu menulis caption Instagram. Gaya santai, maksimal 3 hashtag.">${esc(a.persona)}</textarea></div>
+  <div class="field"><label>Warna</label><div class="colors" id="lmC">${LMA_COLORS.map(c=>`<button style="background:${c}" class="${c===a.color?'on':''}" data-c="${c}"></button>`).join('')}</div></div>
+  <div class="modal-foot">${ed?`<button class="btn btn-line" id="lmDel" style="margin-right:auto;color:var(--red)">${ic('trash',15)}Hapus</button>`:''}<button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="lmSave">${ed?'Simpan':'Tambah'}</button></div>`);
+  let col=a.color;
+  document.querySelectorAll('#lmC button').forEach(b=>b.onclick=()=>{col=b.dataset.c;document.querySelectorAll('#lmC button').forEach(x=>x.classList.toggle('on',x===b))});
+  $('#lmSave').onclick=async()=>{
+    const body={name:$('#lmN').value.trim(),role:$('#lmR').value.trim(),persona:$('#lmP').value.trim(),color:col};
+    if(!body.name){$('#lmN').focus();return}
+    const btn=$('#lmSave');btn.disabled=true;btn.textContent=ed?'Menyimpan…':'Membuat agent…';
+    try{ed?await liveApi('PATCH','/api/console-agents/'+a.id,body):await liveApi('POST','/api/console-agents',body)}catch(e){toast(e.message);btn.disabled=false;btn.textContent=ed?'Simpan':'Tambah';return}
+    closeModal();toast(ed?'Agent disimpan':body.name+' ditambahkan');lmaReload();
+  };
+  const del=$('#lmDel');if(del)del.onclick=()=>{
+    modal(`<h3>Hapus ${esc(a.name)}?</h3><p class="sub">Agent Hermes-nya dihentikan dan disimpan di tempat sampah server, beserta memorinya. Percakapan dengan agent ini tetap bisa dibaca, tapi tidak bisa dilanjutkan.</p><div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="lmDelGo">${ic('trash',15)}Hapus</button></div>`);
+    $('#lmDelGo').onclick=async()=>{closeModal();try{await liveApi('DELETE','/api/console-agents/'+a.id);toast('Agent dihapus')}catch(e){toast(e.message)}
+      if(LIVE.persona&&LIVE.persona.id===a.id)LIVE.persona=null;lmaReload()}};
+}
+function lmaBind(){
+  const all=s=>document.querySelectorAll(s);
+  all('[data-lma-on]').forEach(el=>el.onchange=async()=>{
+    try{await liveApi('PATCH','/api/console-agents/'+el.dataset.lmaOn,{enabled:el.checked});toast(el.checked?'Agent diaktifkan':'Agent diistirahatkan')}catch(e){toast(e.message)}lmaReload()});
+  all('[data-lma-chat]').forEach(b=>b.onclick=()=>livePick(b.dataset.lmaChat||''));
+  all('[data-lma-edit]').forEach(b=>b.onclick=()=>lmaModal(LMA.agents.find(x=>x.id===b.dataset.lmaEdit)));
+  const add=$('#lmaAdd');if(add)add.onclick=()=>lmaModal(null);
+}
+function liveMultiAfter(){lmaBind();lmaReload()}
 
 /* ================= ICONS ================= */
 const P={
@@ -1027,26 +1104,26 @@ PAGES.chat=()=>{
   const c=CONVS.find(x=>x.id===curConv);
   return `<div class="chat">
     <div class="card chat-list">
-      <div class="row" style="margin-bottom:12px"><h3 style="font-size:15.5px">Percakapan</h3><span class="chip red" style="margin-left:auto">${TRIAL.live?1:CONVS.length}</span></div>
+      <div class="row" style="margin-bottom:12px"><h3 style="font-size:15.5px">Percakapan</h3><span class="chip red" style="margin-left:auto">${TRIAL.live?liveConvCount():CONVS.length}</span></div>
       <div class="tabs" style="margin-bottom:10px;width:100%" id="convTabs">${[['all','Semua'],['wa','WA'],['tg','Telegram']].map(([k,t],i)=>`<button class="${i?'':'on'}" data-ct="${k}" style="flex:1">${t}</button>`).join('')}</div>
       <div class="scroll" id="convList">${convListHtml('all')}</div>
     </div>
     <div class="card chat-main">
       <div class="chat-head">
-        <span class="mas">${mascot(S.agent.color)}</span>
-        <div style="flex:1;min-width:0"><b style="font-size:15px">${c.id==='console'?esc(S.agent.name):esc(c.n)}</b><div class="hint" style="display:flex;align-items:center;gap:6px"><i class="dot"></i>${c.ch==='web'?(TRIAL.live?'Console · agent aktif':'Console · '+esc(S.brain.model)):c.ch==='wa'?'WhatsApp · dibalas oleh '+esc(S.agent.name):'Telegram · @'+esc(S.tg.bot||'reddie_bot')}</div></div>
+        <span class="mas">${mascot(TRIAL.live?liveWho().color:S.agent.color)}</span>
+        <div style="flex:1;min-width:0"><b style="font-size:15px">${c.id==='console'?esc(TRIAL.live?liveWho().name:S.agent.name):esc(c.n)}</b><div class="hint" style="display:flex;align-items:center;gap:6px"><i class="dot"></i>${c.ch==='web'?(TRIAL.live?'Console · agent aktif':'Console · '+esc(S.brain.model)):c.ch==='wa'?'WhatsApp · dibalas oleh '+esc(S.agent.name):'Telegram · @'+esc(S.tg.bot||'reddie_bot')}</div></div>
         <span class="chip">${ic(chIcon[c.ch][0],13)}${c.ch==='web'?'Console':c.ch==='wa'?'WhatsApp':'Telegram'}</span>
         <button class="btn btn-line btn-sm" id="clearChat">${ic('refresh',14)}Reset</button>
       </div>
       <div class="msgs" id="msgs"></div>
       <div class="composer">
         <div class="quick">${(TRIAL.live?LIVE_QUICK:['Cek status PC aku','Cari file proposal di laptop','Kirim WA ke Bu Rina: invoice sudah dikirim','Ringkas chat WA hari ini','Buat jadwal briefing tiap pagi']).map(q=>`<button data-q="${esc(q)}">${q}</button>`).join('')}</div>
-        <div class="box"><button class="hint" title="Lampiran">${ic('clip',18)}</button><input id="chatInp" placeholder="Tulis pesan untuk ${esc(S.agent.name)}…"><button class="hint" title="Suara" style="margin-right:4px">${ic('mic',18)}</button><button class="send" id="sendBtn">${ic('send',18)}</button></div>
+        <div class="box"><button class="hint" title="Lampiran">${ic('clip',18)}</button><input id="chatInp" placeholder="Tulis pesan untuk ${esc(TRIAL.live?liveWho().name:S.agent.name)}…"><button class="hint" title="Suara" style="margin-right:4px">${ic('mic',18)}</button><button class="send" id="sendBtn">${ic('send',18)}</button></div>
       </div>
     </div>
   </div>`;
 };
-function convListHtml(f){
+function convListHtml(f){if(TRIAL.live)return liveConvList();
   return CONVS.filter(c=>!TRIAL.live||c.id==='console').filter(c=>f==='all'||c.ch===f||(c.ch==='web'&&f==='all')).map(c=>`<button class="conv ${c.id===curConv?'on':''}" data-conv="${c.id}">
     <span class="av" style="background:${c.c}">${c.ch==='web'?`<span style="width:40px;height:40px">${mascot(S.agent.color)}</span>`:esc(c.n[0])}<span class="ch" style="background:${chIcon[c.ch][1]}">${ic(chIcon[c.ch][0])}</span></span>
     <span class="t"><b>${c.id==='console'?esc(S.agent.name)+' Console':esc(c.n)}<em>${c.t||''}</em></b><small>${esc(c.sub)}</small></span></button>`).join('');
@@ -1091,7 +1168,7 @@ AFTER.chat=()=>{if(TRIAL.live)liveLoad();
 };
 
 /* ---------- MULTI AGENT ---------- */
-PAGES.multi=()=>{
+PAGES.multi=()=>{if(TRIAL.live)return liveMultiPage();
   const on=S.agents.filter(a=>a.on);const orch=S.agents[0];
   return `<div class="page-h"><div><h2>Multi Agent</h2><p>${S.agents.length} agent · ${on.length} aktif. ${esc(orch.name)} jadi orchestrator yang membagi tugas.</p></div><div class="r"><button class="btn btn-red" id="addAgent">${ic('plus')}Tambah Agent</button></div></div>
   <div class="card" style="margin-bottom:16px">
@@ -1113,7 +1190,7 @@ PAGES.multi=()=>{
       <div class="row"><button class="btn btn-line btn-sm" data-go="chat" style="flex:1;justify-content:center">${ic('chat',14)}Chat</button><button class="btn btn-line btn-sm" data-edit-agent="${a.id}" style="flex:1;justify-content:center">${ic('gear',14)}Atur</button></div>
     </div>`).join('')}</div>`;
 };
-AFTER.multi=()=>{
+AFTER.multi=()=>{if(TRIAL.live){liveMultiAfter();return}
   document.querySelectorAll('[data-agent-tg]').forEach(el=>el.onchange=()=>{const a=S.agents.find(x=>x.id==el.dataset.agentTg);a.on=el.checked;save();go('multi');toast(a.name+(a.on?' diaktifkan':' diistirahatkan'))});
   $('#addAgent').onclick=()=>agentModal();
   document.querySelectorAll('[data-edit-agent]').forEach(b=>b.onclick=()=>agentModal(S.agents.find(x=>x.id==b.dataset.editAgent)));

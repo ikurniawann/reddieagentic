@@ -35,6 +35,8 @@ const { createVoice } = require('./lib/voice');
 const media = require('./lib/media');
 const { createMasking } = require('./lib/masking');
 const { createAgentFiles } = require('./lib/agent-files');
+const { createConsoleAgents } = require('./lib/console-agents');
+const { createHermesProfiles } = require('./lib/hermes-profiles');
 const trialLib = require('./lib/trial');
 
 // Fail fast on bad config. Production (systemd) must provide the Hermes
@@ -75,6 +77,9 @@ const GATEWAY = process.env.CHAT_HERMES_URL || DEFAULT_GATEWAY_URL;
 const AGENTS = (process.env.CHAT_AGENTS || 'dave,jaden,joel,dylan,nana')
   .split(',').map((s) => s.trim()).filter(Boolean);
 if (!AGENTS.every((a) => /^[a-z0-9_-]+$/.test(a))) configError('CHAT_AGENTS must be a comma-separated list of agent ids');
+// Console (EPIC-027): the Hermes profile the /console page talks to. Its
+// profile is also the template for console agents (EPIC-030).
+const CONSOLE_AGENT = process.env.CHAT_CONSOLE_AGENT || 'reddie';
 const PORT = intEnv('CHAT_PORT', 8643, 1, 65535);
 const ROOT = __dirname;
 // Only this directory is reachable over HTTP. Everything else in ROOT (server
@@ -239,7 +244,15 @@ const api = createApi({
   automation,
   routines,
   google,
-  voice
+  voice,
+  // EPIC-030: the agents the console's Multi Agent page adds (personas).
+  // Each is a Hermes profile; CHAT_HERMES_DATA is Hermes' data folder mounted
+  // here (docker-compose.yml). Without it the page lists agents but cannot add any.
+  consoleAgents: createConsoleAgents({
+    db,
+    hermes: process.env.CHAT_HERMES_DATA ? createHermesProfiles({ dataDir: process.env.CHAT_HERMES_DATA, template: CONSOLE_AGENT }) : null,
+    onEvent: (event, username, detail) => audit.record(db, { event, username, ip: 'web', detail })
+  })
 });
 
 // Trial console (EPIC-025): the public demo a visitor opens after the lead form
@@ -267,7 +280,6 @@ try {
 }
 // Console (EPIC-027): the same page for logged-in accounts, with its chat wired
 // to one real agent. Off unless that agent is in CHAT_AGENTS.
-const CONSOLE_AGENT = process.env.CHAT_CONSOLE_AGENT || 'reddie';
 const CONSOLE_ON = AGENTS.includes(CONSOLE_AGENT);
 // One visitor may restart the demo a few times; a script may not hammer it.
 const trialLimiter = auth.createRateLimiter({ max: 20, windowMs: 15 * 60 * 1000 });
@@ -330,7 +342,7 @@ function handleTrialPage(req, res, user) {
 function handleConsolePage(req, res, user) {
   req.resume();
   let html;
-  try { html = trial.page(user.displayName || user.username, { liveAgentId: CONSOLE_AGENT, maxUpload: MAX_UPLOAD_BYTES }); } catch (err) {
+  try { html = trial.page(user.displayName || user.username, { liveAgentId: CONSOLE_AGENT, maxUpload: MAX_UPLOAD_BYTES, role: user.role }); } catch (err) {
     console.error('console page:', err.message);
     res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end('Console sedang tidak tersedia.');

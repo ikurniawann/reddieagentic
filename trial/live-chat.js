@@ -3,7 +3,29 @@
    the real agent through this server's /api. On /trial TRIAL.live is false and
    none of this runs; the page stays a simulation.
    Inlined into trial/console.html by scripts/build-trial-page.js. */
-const LIVE={cid:null,msgs:[],busy:false,loaded:false,loading:false,t:0,ask:null};
+const LIVE={cid:null,msgs:[],busy:false,loaded:false,loading:false,t:0,ask:null,persona:null};
+// Console agents (EPIC-030): personas the Multi Agent page adds. null = the base agent.
+const LMA={agents:[],baseAnswers:0,loaded:false};
+async function lmaLoad(){
+  const d=await liveApi('GET','/api/console-agents?base='+encodeURIComponent(TRIAL.agentId));
+  LMA.agents=d.agents||[];LMA.baseAnswers=d.baseAnswers||0;LMA.loaded=true;
+  if(LIVE.persona)LIVE.persona=LMA.agents.find(a=>a.id===LIVE.persona.id)||null;
+}
+const liveWho=()=>LIVE.persona?{name:LIVE.persona.name,color:LIVE.persona.color}:{name:S.agent.name,color:S.agent.color};
+const liveConvCount=()=>1+LMA.agents.filter(a=>a.enabled).length;
+function liveConvList(){
+  const item=(id,name,sub,color)=>{const on=(LIVE.persona?LIVE.persona.id:'')===id;
+    return `<button class="conv ${on?'on':''}" data-live-persona="${esc(id)}"><span class="av" style="background:${color}"><span style="width:40px;height:40px">${mascot(color)}</span></span><span class="t"><b>${esc(name)}</b><small>${esc(sub)}</small></span></button>`};
+  return item('',S.agent.name+' Console','Agent utama',S.agent.color)+LMA.agents.filter(a=>a.enabled).map(a=>item(a.id,a.name,a.role||'Agent',a.color)).join('');
+}
+// Switches the Console chat to another agent and loads its latest conversation.
+function livePick(id){
+  clearTimeout(LIVE.t);
+  LIVE.persona=id?LMA.agents.find(a=>a.id===id)||null:null;
+  LIVE.cid=null;LIVE.msgs=[];LIVE.busy=false;LIVE.loaded=false;
+  curConv='console';go('chat');
+}
+if(TRIAL.live)document.addEventListener('click',e=>{const b=e.target.closest('[data-live-persona]');if(b){e.preventDefault();livePick(b.dataset.livePersona)}});
 // Attachments of a message: files the person sent, or files the agent made.
 // Each opens through /api/files/<stored name>, which checks who may see it.
 function liveAtt(m){
@@ -25,7 +47,7 @@ const liveTime=ms=>new Date(ms).toTimeString().slice(0,5);
 const LIVE_TYPING='<div class="msg ai"><div class="bub typing"><i></i><i></i><i></i></div></div>';
 function liveRender(){
   const el=$('#msgs');if(!el)return;
-  const who=S.agent.name;
+  const who=liveWho().name;
   let h=LIVE.msgs.map(m=>m.role==='user'
     ?`<div class="msg me"><div class="bub">${esc(m.content)}${liveAtt(m)}</div><span class="meta">Kamu · ${liveTime(m.createdAt)}</span></div>`
     :m.role==='error'
@@ -54,8 +76,10 @@ function livePoll(){
 async function liveLoad(){
   if(LIVE.loading)return;LIVE.loading=true;
   try{
+    if(!LMA.loaded){try{await lmaLoad();const l=$('#convList');if(l&&liveOnScreen())l.innerHTML=liveConvList()}catch(e){}}
     if(!LIVE.cid){
-      const d=await liveApi('GET','/api/conversations?agent='+encodeURIComponent(TRIAL.agentId));
+      const p=LIVE.persona?LIVE.persona.id:'none';
+      const d=await liveApi('GET','/api/conversations?agent='+encodeURIComponent(TRIAL.agentId)+'&persona='+encodeURIComponent(p));
       const c=(d.conversations||[])[0];if(c)LIVE.cid=c.id;
     }
     if(LIVE.cid)await liveRefresh();
@@ -84,7 +108,7 @@ function liveSend(q,attachments){
   if((!q&&!attachments.length)||LIVE.busy||!LIVE.loaded)return;
   LIVE.busy=true;LIVE.msgs.push({role:'user',content:q,attachments,createdAt:Date.now()});liveRender();
   liveTurn(async()=>{
-    if(!LIVE.cid){const d=await liveApi('POST','/api/conversations',{agentId:TRIAL.agentId});LIVE.cid=d.conversation.id}
+    if(!LIVE.cid){const d=await liveApi('POST','/api/conversations',{agentId:TRIAL.agentId,personaId:LIVE.persona?LIVE.persona.id:null});LIVE.cid=d.conversation.id}
     await liveApi('POST','/api/conversations/'+LIVE.cid+'/messages',{text:q,attachments});
   });
 }

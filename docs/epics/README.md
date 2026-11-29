@@ -43,6 +43,7 @@ riwayat tersimpan di server, dan agent yang benar-benar membantu kerja tim.
 | [EPIC-027](EPIC-027-console-live-chat.md)              | Phase 4 | Console desain baru dengan Chat Agent sungguhan | P1 | ready-for-qa |
 | [EPIC-028](EPIC-028-console-schedule.md)               | Phase 4 | Schedule di console memakai tugas rutin sungguhan | P1 | ready-for-qa |
 | [EPIC-029](EPIC-029-console-dataroom.md)               | Phase 4 | Data Room di console memakai file agent sungguhan | P1 | ready-for-qa |
+| [EPIC-030](EPIC-030-console-multi-agent.md)            | Phase 4 | Multi Agent di console, satu agent satu profil Hermes | P1 | ready-for-qa |
 
 **Definition of MVP:** selesainya EPIC-000 → EPIC-002.
 

@@ -11,7 +11,7 @@ Instance HG Chat Center dari repo `ikurniawann/reddieagentic` (salinan
 - Volume: `./data` (bind ke `/app/data`)
 - Database: SQLite `data/chat-center.db`
 - Upload: `data/media`
-- Backup: `data/backups` untuk snapshot aplikasi; dump ke `/mnt/hdd1/backup/agenticreddie` (jadwal belum diatur)
+- Backup: `data/backups` untuk snapshot aplikasi; salinan manual di `/mnt/hdd1/backup/agenticreddie` (jadwal belum diatur)
 - Dibuat: 2026-11-29
 
 ## Jalankan
@@ -78,6 +78,15 @@ tetapi percakapan "Reddie Console" memanggil agent sungguhan (profil Hermes
 - Aktif hanya bila `CHAT_CONSOLE_AGENT` (default `reddie`) ada di `CHAT_AGENTS`.
 - Kode chat: `trial/live-chat.js`, disisipkan oleh `scripts/build-trial-page.js`.
 - `/trial` publik tetap simulasi: tanpa kunci login, halaman tidak memanggil API.
+- Yang sudah sungguhan di `/console`: Chat Agent (EPIC-027), Schedule (EPIC-028),
+  Data Room (EPIC-029), Multi Agent (EPIC-030). Halaman lain masih data contoh.
+- Agent buatan admin di Multi Agent adalah profil Hermes sendiri (tabel
+  `console_agents`, kolom `profile`). Aplikasi menyalin `config.yaml` dan `.env`
+  dari profil `reddie`, menulis SOUL, lalu memanggil `serve-profile` di
+  `data/hermes/gateway.sock`. Tidak ada restart. Profil yang dihapus dipindah ke
+  `data/hermes/profiles/.deleted/`.
+- Backup sebelum migrasi skema: `docker compose exec app node scripts/backup.js`,
+  lalu salin file terbaru dari `data/backups/` ke `/mnt/hdd1/backup/agenticreddie/`.
 
 ## Trial console (EPIC-025)
 

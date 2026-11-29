@@ -21,7 +21,8 @@ let html = fs.readFileSync(src, 'utf8');
 // Code for the logged-in /console page; inert on /trial (TRIAL.live is false).
 const LIVE_CHAT = fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-chat.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-schedule.js'), 'utf8') + '\n' +
-  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-dataroom.js'), 'utf8');
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-dataroom.js'), 'utf8') + '\n' +
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-multi.js'), 'utf8');
 
 const REGISTER_URL = 'https://rederp.reddie.id/register?utm_source=agenticreddie.reddie.id&utm_medium=trial-console&utm_campaign=free-trial';
 
@@ -45,7 +46,7 @@ const swaps = [
   ['AFTER.chat=()=>{', 'AFTER.chat=()=>{if(TRIAL.live)liveLoad();'],
   // The sample WhatsApp/Telegram chats are invented; a live console hides them.
   ["return CONVS.filter(c=>f==='all'||c.ch===f||(c.ch==='web'&&f==='all'))", "return CONVS.filter(c=>!TRIAL.live||c.id==='console').filter(c=>f==='all'||c.ch===f||(c.ch==='web'&&f==='all'))"],
-  ['<span class="chip red" style="margin-left:auto">${CONVS.length}</span>', '<span class="chip red" style="margin-left:auto">${TRIAL.live?1:CONVS.length}</span>'],
+  ['<span class="chip red" style="margin-left:auto">${CONVS.length}</span>', '<span class="chip red" style="margin-left:auto">${TRIAL.live?liveConvCount():CONVS.length}</span>'],
   // Quick prompts the real agent can act on (it has no PC, WhatsApp or files yet).
   ['<div class="quick">${[\'Cek status PC aku\',', '<div class="quick">${(TRIAL.live?LIVE_QUICK:[\'Cek status PC aku\','],
   ["'Buat jadwal briefing tiap pagi'].map(q=>", "'Buat jadwal briefing tiap pagi']).map(q=>"],
@@ -56,6 +57,13 @@ const swaps = [
   // --- Live Data Room (EPIC-029): the agents' real files. ---
   ['PAGES.data=()=>{', 'PAGES.data=()=>{if(TRIAL.live)return liveDataPage();'],
   ['AFTER.data=()=>{', 'AFTER.data=()=>{if(TRIAL.live){liveDataAfter();return}'],
+  // --- Live Multi Agent (EPIC-030): console agents (personas) and chat with them. ---
+  ['PAGES.multi=()=>{', 'PAGES.multi=()=>{if(TRIAL.live)return liveMultiPage();'],
+  ['AFTER.multi=()=>{', 'AFTER.multi=()=>{if(TRIAL.live){liveMultiAfter();return}'],
+  ['function convListHtml(f){', 'function convListHtml(f){if(TRIAL.live)return liveConvList();'],
+  ['<div class="chat-head">\n        <span class="mas">${mascot(S.agent.color)}</span>', '<div class="chat-head">\n        <span class="mas">${mascot(TRIAL.live?liveWho().color:S.agent.color)}</span>'],
+  ["${c.id==='console'?esc(S.agent.name):esc(c.n)}", "${c.id==='console'?esc(TRIAL.live?liveWho().name:S.agent.name):esc(c.n)}"],
+  ['<input id="chatInp" placeholder="Tulis pesan untuk ${esc(S.agent.name)}…">', '<input id="chatInp" placeholder="Tulis pesan untuk ${esc(TRIAL.live?liveWho().name:S.agent.name)}…">'],
   // The setup wizard is part of the simulation.
   ['if(!S.setupDone)setTimeout(openWizard,350);', 'if(!S.setupDone&&!TRIAL.live)setTimeout(openWizard,350);'],
   // Top-right user chip.

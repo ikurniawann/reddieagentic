@@ -21,6 +21,10 @@ services:
       CHAT_DB_PATH: /app/data/chat-center.db
       CHAT_MEDIA_DIR: /app/data/media
       CHAT_BACKUP_DIR: /app/data/backups
+      # Folder data Hermes (sudah ikut terpasang lewat ./data), untuk membuat
+      # profil agent dari halaman Multi Agent (EPIC-030). Aplikasi menulis
+      # profil baru dan memanggil gateway.sock di sini.
+      CHAT_HERMES_DATA: /app/data/hermes
     ports:
       - "127.0.0.1:4010:4010"
     volumes:
