@@ -152,3 +152,14 @@ untuk akun tim dan hanya membaca.
   `%LOCALAPPDATA%\Reddie\uninstall.ps1`.
 - `/mcp/local` menolak request lewat tunnel Cloudflare dan request tanpa header
   rahasia. Jangan buka port 4010 ke luar.
+
+## Telegram (EPIC-037)
+
+Setiap akun menghubungkan bot Telegram miliknya di halaman Telegram Integrations.
+Hermes tidak perlu diatur apa pun.
+
+- Aktif secara default. Matikan dengan `CHAT_TELEGRAM=off`.
+- Server harus bisa menghubungi `https://api.telegram.org` (keluar saja; tidak
+  ada webhook atau port masuk).
+- Token bot dienkripsi dengan `data/telegram.key`. Kunci ini ikut di backup folder
+  `data/`. Tanpa kunci itu, semua bot harus dihubungkan ulang.

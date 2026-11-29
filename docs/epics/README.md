@@ -50,6 +50,7 @@ riwayat tersimpan di server, dan agent yang benar-benar membantu kerja tim.
 | [EPIC-034](EPIC-034-trial-signup.md)                   | Phase 4 | Daftar dari reddie.id ke console sungguhan (akun trial) | P0 | ready-for-qa |
 | [EPIC-035](EPIC-035-email-verification.md)             | Phase 4 | Verifikasi email pendaftar reddie.id | P1 | ready-for-qa |
 | [EPIC-036](EPIC-036-local-connection.md)               | Phase 4 | Local Connection: agent membaca file di PC pengguna | P1 | ready-for-qa |
+| [EPIC-037](EPIC-037-telegram.md)                       | Phase 4 | Telegram Integrations & Telegram Summary | P1 | ready-for-qa |
 
 **Definition of MVP:** selesainya EPIC-000 → EPIC-002.
 

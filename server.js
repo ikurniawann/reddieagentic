@@ -42,6 +42,7 @@ const { createTrialAccounts, MAX_AGENTS: TRIAL_MAX_AGENTS } = require('./lib/tri
 const { createGoogleSso } = require('./lib/google-sso');
 const { createMailer, verificationEmail } = require('./lib/mailer');
 const { createLocalBridge, ensureHermesMcp } = require('./lib/local-bridge');
+const { createTelegram } = require('./lib/telegram');
 const trialLib = require('./lib/trial');
 
 // Fail fast on bad config. Production (systemd) must provide the Hermes
@@ -440,6 +441,16 @@ if (TRIAL_SIGNUP) {
   };
 }
 const teamCtx = { mediaDir: MEDIA_DIR, folders, agentFiles };
+
+// Telegram (EPIC-037): each account's own bot, long-polled from here. The
+// trial workspace answers through its own Hermes, with its daily cap.
+const TELEGRAM_ON = (process.env.CHAT_TELEGRAM || 'on').toLowerCase() !== 'off';
+const telegram = TELEGRAM_ON ? createTelegram({
+  db,
+  keyFile: path.join(path.dirname(process.env.CHAT_DB_PATH || path.join(__dirname, 'data', 'chat-center.db')), 'telegram.key'),
+  apiBase: process.env.CHAT_TELEGRAM_API || undefined,
+  apiFor: (u) => (trialAccounts.isTrial(u) ? (trialCtx ? trialCtx.api : null) : api)
+}) : null;
 // Sign-ups and Google sign-ins per address: enough for a person, not for a script.
 const signupLimiter = auth.createRateLimiter({ max: 10, windowMs: 60 * 60 * 1000 });
 
@@ -569,6 +580,36 @@ function sanitizeUploadName(raw) {
 function sendJson(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(obj));
+}
+
+/* ── Telegram (EPIC-037) ── */
+
+function handleTelegramApi(req, res, user, urlNoQuery, reqUrl) {
+  if (!telegram) { req.resume(); return sendJson(res, 200, { available: false }); }
+  const send = (p) => Promise.resolve().then(p)
+    .then((out) => sendJson(res, 200, { available: true, ...out }))
+    .catch((e) => sendJson(res, e.status || 500, { error: e.status ? e.message : 'internal error' }));
+  if (req.method === 'GET') {
+    req.resume();
+    if (urlNoQuery === '/api/telegram') return send(() => telegram.view(user));
+    if (urlNoQuery === '/api/telegram/summary') return send(() => telegram.summary(user, reqUrl.searchParams.get('range') || 'today'));
+    return sendJson(res, 404, { error: 'not found' });
+  }
+  if (!/^application\/json\b/.test(req.headers['content-type'] || '')) { req.resume(); return sendJson(res, 415, { error: 'JSON only' }); }
+  readBody(req, 16 * 1024, (raw) => {
+    let body = {};
+    try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+    const m = /^\/api\/telegram\/requests\/(\d+)$/.exec(urlNoQuery);
+    if (urlNoQuery === '/api/telegram/connect' && req.method === 'POST') return send(() => telegram.connect(user, body));
+    if (urlNoQuery === '/api/telegram' && req.method === 'PUT') return send(() => telegram.update(user, body));
+    if (urlNoQuery === '/api/telegram' && req.method === 'DELETE') return send(() => telegram.disconnect(user));
+    if (urlNoQuery === '/api/telegram/link' && req.method === 'POST') return send(() => telegram.linkCode(user));
+    if (urlNoQuery === '/api/telegram/owner' && req.method === 'POST') return send(() => telegram.claimOwner(user, body.tgUserId));
+    if (urlNoQuery === '/api/telegram/summary' && req.method === 'POST') return send(() => telegram.makeSummary(user, body.range || 'today'));
+    if (m && req.method === 'POST') return send(() => telegram.allowRequest(user, m[1], { owner: body.owner === true }));
+    if (m && req.method === 'DELETE') return send(() => telegram.dismissRequest(user, m[1]));
+    sendJson(res, 404, { error: 'not found' });
+  });
 }
 
 /* ── Local Connection (EPIC-036) ── */
@@ -994,6 +1035,7 @@ const server = http.createServer((req, res) => {
       });
       return;
     }
+    if (urlNoQuery === '/api/telegram' || urlNoQuery.startsWith('/api/telegram/')) { handleTelegramApi(req, res, user, urlNoQuery, reqUrl); return; }
     if (urlNoQuery.startsWith('/api/')) {
       if (!trialCtx.api.handle(req, res, user, reqUrl)) { req.resume(); sendJson(res, 404, { error: 'not found' }); }
       return;
@@ -1023,6 +1065,9 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+
+  // Telegram page and summary of the console (EPIC-037).
+  if (urlNoQuery === '/api/telegram' || urlNoQuery.startsWith('/api/telegram/')) { handleTelegramApi(req, res, user, urlNoQuery, reqUrl); return; }
 
   // Local Connection page of the console (EPIC-036). Team accounts only:
   // trial accounts never get past the trial block above.
@@ -1070,6 +1115,7 @@ const server = http.createServer((req, res) => {
 }).listen(PORT, HOST, () => {
   console.log(`Chat Center server running at http://${HOST}:${PORT} (Hermes ${GATEWAY}, agents ${AGENTS.join(', ')}, voice ${voice.enabled ? 'on' : 'off'})`);
   if (DEV) console.log('CHAT_DEV=1: development mode' + (HERMES_API_KEY ? '' : ' (no Hermes key)'));
+  if (telegram) telegram.startAll();
 });
 
 // A pairing bridge runs in its own process group; don't leave it behind.
