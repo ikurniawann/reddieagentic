@@ -18,6 +18,8 @@ if (!src) {
 }
 const out = path.join(__dirname, '..', 'trial', 'console.html');
 let html = fs.readFileSync(src, 'utf8');
+// Code for the logged-in /console page; inert on /trial (TRIAL.live is false).
+const LIVE_CHAT = fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-chat.js'), 'utf8');
 
 const REGISTER_URL = 'https://rederp.reddie.id/register?utm_source=agenticreddie.reddie.id&utm_medium=trial-console&utm_campaign=free-trial';
 
@@ -27,8 +29,24 @@ const swaps = [
     "/* ================= TRIAL VISITOR (filled by the server) ================= */\n" +
     "const TRIAL=Object.assign({name:'Tamu'},window.__TRIAL||{});\n" +
     "TRIAL.first=String(TRIAL.name).split(/\\s+/)[0]||'Tamu';\n" +
-    "TRIAL.initial=TRIAL.first.charAt(0).toUpperCase();\n\n" +
+    "TRIAL.initial=TRIAL.first.charAt(0).toUpperCase();\n" +
+    "TRIAL.live=TRIAL.live===true&&typeof TRIAL.agentId==='string';\n\n" +
+    LIVE_CHAT + '\n' +
     '/* ================= ICONS ================= */'],
+  // --- Live chat (EPIC-027): on /console the Console conversation is real. ---
+  ['function sendChat(q){', "function sendChat(q){if(TRIAL.live&&curConv==='console'){liveSend(q);return}"],
+  ['function renderMsgs(){', "function renderMsgs(){if(TRIAL.live&&curConv==='console'){liveRender();return}"],
+  ["$('#clearChat').onclick=()=>{delete S.msgs[curConv];", "$('#clearChat').onclick=()=>{if(TRIAL.live&&curConv==='console'){liveReset();return}delete S.msgs[curConv];"],
+  ['AFTER.chat=()=>{', 'AFTER.chat=()=>{if(TRIAL.live)liveLoad();'],
+  // The sample WhatsApp/Telegram chats are invented; a live console hides them.
+  ["return CONVS.filter(c=>f==='all'||c.ch===f||(c.ch==='web'&&f==='all'))", "return CONVS.filter(c=>!TRIAL.live||c.id==='console').filter(c=>f==='all'||c.ch===f||(c.ch==='web'&&f==='all'))"],
+  ['<span class="chip red" style="margin-left:auto">${CONVS.length}</span>', '<span class="chip red" style="margin-left:auto">${TRIAL.live?1:CONVS.length}</span>'],
+  // Quick prompts the real agent can act on (it has no PC, WhatsApp or files yet).
+  ['<div class="quick">${[\'Cek status PC aku\',', '<div class="quick">${(TRIAL.live?LIVE_QUICK:[\'Cek status PC aku\','],
+  ["'Buat jadwal briefing tiap pagi'].map(q=>", "'Buat jadwal briefing tiap pagi']).map(q=>"],
+  ["${c.ch==='web'?'Console · '+esc(S.brain.model):", "${c.ch==='web'?(TRIAL.live?'Console · agent aktif':'Console · '+esc(S.brain.model)):"],
+  // The setup wizard is part of the simulation.
+  ['if(!S.setupDone)setTimeout(openWizard,350);', 'if(!S.setupDone&&!TRIAL.live)setTimeout(openWizard,350);'],
   // Top-right user chip.
   ['<div class="avatar">I</div><div><b>Irfan Arsandi</b><small>Owner · WIT.id</small></div>',
     '<div class="avatar" id="tbAvatar">T</div><div><b id="tbName">Tamu</b><small>Trial · Reddie</small></div>'],
@@ -60,7 +78,9 @@ for (const [from, to] of swaps) {
 // Fill the user chip once the page's own script has run.
 const fill = "\n/* ================= TRIAL: user chip ================= */\n" +
   "(()=>{const a=document.getElementById('tbAvatar'),n=document.getElementById('tbName');" +
-  "if(a)a.textContent=TRIAL.initial;if(n)n.textContent=TRIAL.name})();\n";
+  "if(a)a.textContent=TRIAL.initial;if(n)n.textContent=TRIAL.name;" +
+  // A logged-in account is not a trial visitor.
+  "const s=document.querySelector('#userBtn small');if(s&&TRIAL.live)s.textContent='Akun tim · Reddie'})();\n";
 const lastScript = html.lastIndexOf('</script>');
 if (lastScript === -1) { console.error('no closing </script> found'); process.exit(1); }
 html = html.slice(0, lastScript) + fill + html.slice(lastScript);

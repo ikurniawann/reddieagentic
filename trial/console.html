@@ -486,6 +486,98 @@ html[data-theme="dark"] .folder-chips button.on{background:#fff;color:#111}
 const TRIAL=Object.assign({name:'Tamu'},window.__TRIAL||{});
 TRIAL.first=String(TRIAL.name).split(/\s+/)[0]||'Tamu';
 TRIAL.initial=TRIAL.first.charAt(0).toUpperCase();
+TRIAL.live=TRIAL.live===true&&typeof TRIAL.agentId==='string';
+
+/* ================= LIVE CHAT (EPIC-027) =================
+   Only on /console, for logged-in accounts: the Console conversation talks to
+   the real agent through this server's /api. On /trial TRIAL.live is false and
+   none of this runs; the page stays a simulation.
+   Inlined into trial/console.html by scripts/build-trial-page.js. */
+const LIVE={cid:null,msgs:[],busy:false,loaded:false,loading:false,t:0};
+const LIVE_QUICK=['Apa saja yang bisa kamu bantu?','Buatkan rencana kerja minggu ini','Draf balasan sopan untuk klien yang menagih progres','Ringkas poin penting dari teks yang akan aku kirim'];
+const liveOnScreen=()=>page==='chat'&&curConv==='console';
+async function liveApi(method,path,body){
+  const r=await fetch(path,{method,credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+  let d=null;try{d=await r.json()}catch(e){}
+  if(r.status===401){location.href='/login';throw new Error('Sesi berakhir. Silakan login lagi.')}
+  if(!r.ok)throw new Error((d&&d.error)||('HTTP '+r.status));
+  return d;
+}
+const liveTime=ms=>new Date(ms).toTimeString().slice(0,5);
+const LIVE_TYPING='<div class="msg ai"><div class="bub typing"><i></i><i></i><i></i></div></div>';
+function liveRender(){
+  const el=$('#msgs');if(!el)return;
+  const who=S.agent.name;
+  let h=LIVE.msgs.map(m=>m.role==='user'
+    ?`<div class="msg me"><div class="bub">${esc(m.content)}</div><span class="meta">Kamu · ${liveTime(m.createdAt)}</span></div>`
+    :m.role==='error'
+    ?`<div class="msg ai"><div class="bub" style="border:1px solid var(--red);color:var(--red)">${esc(m.content)}<button class="btn btn-line btn-sm" data-live-retry="1" style="margin-top:10px;display:flex">${ic('refresh',14)}Coba lagi</button></div><span class="meta">Gagal · ${liveTime(m.createdAt)}</span></div>`
+    :`<div class="msg ai"><div class="bub">${esc(m.content)}</div><span class="meta">${esc(who)} · ${liveTime(m.createdAt)}</span></div>`).join('');
+  if(!LIVE.loaded)h=LIVE_TYPING;
+  else if(!LIVE.msgs.length)h=`<div class="msg ai"><div class="bub">Halo ${esc(TRIAL.first)}! Aku ${esc(who)}. Tulis pesanmu di bawah, aku jawab langsung.</div></div>`;
+  if(LIVE.busy)h+=LIVE_TYPING;
+  el.innerHTML=h;el.scrollTop=el.scrollHeight;
+  const rb=el.querySelector('[data-live-retry]');if(rb)rb.onclick=liveRetry;
+}
+async function liveRefresh(){
+  const d=await liveApi('GET','/api/conversations/'+LIVE.cid+'/messages');
+  LIVE.msgs=d.messages||[];LIVE.busy=!!d.pending;
+}
+// The agent may still be working after this page gave up waiting (a long
+// turn, a reload): keep asking until the server says the turn is over.
+function livePoll(){
+  clearTimeout(LIVE.t);
+  LIVE.t=setTimeout(async()=>{
+    try{await liveRefresh()}catch(e){}
+    if(liveOnScreen())liveRender();
+    if(LIVE.busy)livePoll();
+  },2500);
+}
+async function liveLoad(){
+  if(LIVE.loading)return;LIVE.loading=true;
+  try{
+    if(!LIVE.cid){
+      const d=await liveApi('GET','/api/conversations?agent='+encodeURIComponent(TRIAL.agentId));
+      const c=(d.conversations||[])[0];if(c)LIVE.cid=c.id;
+    }
+    if(LIVE.cid)await liveRefresh();
+  }catch(e){toast(e.message)}
+  LIVE.loaded=true;LIVE.loading=false;
+  if(liveOnScreen())liveRender();
+  if(LIVE.busy)livePoll();
+}
+// Runs one request that starts an agent turn, then shows what the server has.
+async function liveTurn(start){
+  let err=null;
+  try{await start()}catch(e){err=e}
+  try{if(LIVE.cid)await liveRefresh();else LIVE.busy=false}catch(e){LIVE.busy=false}
+  // A dropped connection is not a failed turn: if the server still reports the
+  // turn as running, say nothing and wait for it.
+  if(err&&!LIVE.busy)toast(err.message);
+  if(liveOnScreen())liveRender();
+  if(LIVE.busy)livePoll();
+}
+function liveSend(q){
+  q=(q||'').trim();if(!q||LIVE.busy||!LIVE.loaded)return;
+  LIVE.busy=true;LIVE.msgs.push({role:'user',content:q,createdAt:Date.now()});liveRender();
+  liveTurn(async()=>{
+    if(!LIVE.cid){const d=await liveApi('POST','/api/conversations',{agentId:TRIAL.agentId});LIVE.cid=d.conversation.id}
+    await liveApi('POST','/api/conversations/'+LIVE.cid+'/messages',{text:q,attachments:[]});
+  });
+}
+function liveRetry(){
+  if(LIVE.busy||!LIVE.cid)return;
+  LIVE.busy=true;liveRender();
+  liveTurn(()=>liveApi('POST','/api/conversations/'+LIVE.cid+'/retry'));
+}
+// "Reset" starts a fresh conversation; the old one is archived, not deleted.
+async function liveReset(){
+  if(LIVE.busy)return;
+  if(LIVE.cid){
+    try{await liveApi('PATCH','/api/conversations/'+LIVE.cid,{archived:true})}catch(e){toast(e.message);return}
+  }
+  LIVE.cid=null;LIVE.msgs=[];liveRender();toast('Percakapan baru dimulai');
+}
 
 /* ================= ICONS ================= */
 const P={
@@ -751,31 +843,31 @@ PAGES.chat=()=>{
   const c=CONVS.find(x=>x.id===curConv);
   return `<div class="chat">
     <div class="card chat-list">
-      <div class="row" style="margin-bottom:12px"><h3 style="font-size:15.5px">Percakapan</h3><span class="chip red" style="margin-left:auto">${CONVS.length}</span></div>
+      <div class="row" style="margin-bottom:12px"><h3 style="font-size:15.5px">Percakapan</h3><span class="chip red" style="margin-left:auto">${TRIAL.live?1:CONVS.length}</span></div>
       <div class="tabs" style="margin-bottom:10px;width:100%" id="convTabs">${[['all','Semua'],['wa','WA'],['tg','Telegram']].map(([k,t],i)=>`<button class="${i?'':'on'}" data-ct="${k}" style="flex:1">${t}</button>`).join('')}</div>
       <div class="scroll" id="convList">${convListHtml('all')}</div>
     </div>
     <div class="card chat-main">
       <div class="chat-head">
         <span class="mas">${mascot(S.agent.color)}</span>
-        <div style="flex:1;min-width:0"><b style="font-size:15px">${c.id==='console'?esc(S.agent.name):esc(c.n)}</b><div class="hint" style="display:flex;align-items:center;gap:6px"><i class="dot"></i>${c.ch==='web'?'Console · '+esc(S.brain.model):c.ch==='wa'?'WhatsApp · dibalas oleh '+esc(S.agent.name):'Telegram · @'+esc(S.tg.bot||'reddie_bot')}</div></div>
+        <div style="flex:1;min-width:0"><b style="font-size:15px">${c.id==='console'?esc(S.agent.name):esc(c.n)}</b><div class="hint" style="display:flex;align-items:center;gap:6px"><i class="dot"></i>${c.ch==='web'?(TRIAL.live?'Console · agent aktif':'Console · '+esc(S.brain.model)):c.ch==='wa'?'WhatsApp · dibalas oleh '+esc(S.agent.name):'Telegram · @'+esc(S.tg.bot||'reddie_bot')}</div></div>
         <span class="chip">${ic(chIcon[c.ch][0],13)}${c.ch==='web'?'Console':c.ch==='wa'?'WhatsApp':'Telegram'}</span>
         <button class="btn btn-line btn-sm" id="clearChat">${ic('refresh',14)}Reset</button>
       </div>
       <div class="msgs" id="msgs"></div>
       <div class="composer">
-        <div class="quick">${['Cek status PC aku','Cari file proposal di laptop','Kirim WA ke Bu Rina: invoice sudah dikirim','Ringkas chat WA hari ini','Buat jadwal briefing tiap pagi'].map(q=>`<button data-q="${esc(q)}">${q}</button>`).join('')}</div>
+        <div class="quick">${(TRIAL.live?LIVE_QUICK:['Cek status PC aku','Cari file proposal di laptop','Kirim WA ke Bu Rina: invoice sudah dikirim','Ringkas chat WA hari ini','Buat jadwal briefing tiap pagi']).map(q=>`<button data-q="${esc(q)}">${q}</button>`).join('')}</div>
         <div class="box"><button class="hint" title="Lampiran">${ic('clip',18)}</button><input id="chatInp" placeholder="Tulis pesan untuk ${esc(S.agent.name)}…"><button class="hint" title="Suara" style="margin-right:4px">${ic('mic',18)}</button><button class="send" id="sendBtn">${ic('send',18)}</button></div>
       </div>
     </div>
   </div>`;
 };
 function convListHtml(f){
-  return CONVS.filter(c=>f==='all'||c.ch===f||(c.ch==='web'&&f==='all')).map(c=>`<button class="conv ${c.id===curConv?'on':''}" data-conv="${c.id}">
+  return CONVS.filter(c=>!TRIAL.live||c.id==='console').filter(c=>f==='all'||c.ch===f||(c.ch==='web'&&f==='all')).map(c=>`<button class="conv ${c.id===curConv?'on':''}" data-conv="${c.id}">
     <span class="av" style="background:${c.c}">${c.ch==='web'?`<span style="width:40px;height:40px">${mascot(S.agent.color)}</span>`:esc(c.n[0])}<span class="ch" style="background:${chIcon[c.ch][1]}">${ic(chIcon[c.ch][0])}</span></span>
     <span class="t"><b>${c.id==='console'?esc(S.agent.name)+' Console':esc(c.n)}<em>${c.t||''}</em></b><small>${esc(c.sub)}</small></span></button>`).join('');
 }
-function renderMsgs(){
+function renderMsgs(){if(TRIAL.live&&curConv==='console'){liveRender();return}
   const el=$('#msgs');if(!el)return;
   el.innerHTML=convMsgs(curConv).map(m=>`<div class="msg ${m.me?'me':'ai'}">
     ${m.tools?`<div style="display:flex;gap:6px;flex-wrap:wrap">${m.tools.map(t=>`<span class="tool">${ic('check')}${esc(t)}</span>`).join('')}</div>`:''}
@@ -792,7 +884,7 @@ function aiReply(q){
   return{t:`Siap! Aku kerjakan: "${q}". Aku akan kabari hasilnya di sini dan lewat ${S.wa.connected?'WhatsApp':'Console'} kalau sudah selesai.`,tools:['planner.create_task']};
 }
 const UPGRADE_AT=5;
-function sendChat(q){
+function sendChat(q){if(TRIAL.live&&curConv==='console'){liveSend(q);return}
   q=(q||'').trim();if(!q)return;
   const conv=curConv;const now=new Date().toTimeString().slice(0,5);
   convMsgs(conv).push({me:1,t:q,w:now});
@@ -805,13 +897,13 @@ function sendChat(q){
     else{const r=aiReply(q);m={me:0,t:r.t,tools:r.tools.length?r.tools:undefined}}
     m.w=new Date().toTimeString().slice(0,5);convMsgs(conv).push(m);save();if(page==='chat'&&curConv===conv)renderMsgs()},900+rnd(0,700));
 }
-AFTER.chat=()=>{
+AFTER.chat=()=>{if(TRIAL.live)liveLoad();
   renderMsgs();
   const inp=$('#chatInp');
   if(window._pendingPrompt){inp.value=window._pendingPrompt;window._pendingPrompt=null;inp.focus()}
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){sendChat(inp.value);inp.value=''}});
   $('#sendBtn').onclick=()=>{sendChat(inp.value);inp.value=''};
-  $('#clearChat').onclick=()=>{delete S.msgs[curConv];S.chatCount=0;save();renderMsgs();toast('Percakapan direset')};
+  $('#clearChat').onclick=()=>{if(TRIAL.live&&curConv==='console'){liveReset();return}delete S.msgs[curConv];S.chatCount=0;save();renderMsgs();toast('Percakapan direset')};
 };
 
 /* ---------- MULTI AGENT ---------- */
@@ -1555,10 +1647,10 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 applyTheme();
 const h=(location.hash||'').slice(1);
 go(ALL.some(x=>x.id===h)?h:'home');
-if(!S.setupDone)setTimeout(openWizard,350);
+if(!S.setupDone&&!TRIAL.live)setTimeout(openWizard,350);
 
 /* ================= TRIAL: user chip ================= */
-(()=>{const a=document.getElementById('tbAvatar'),n=document.getElementById('tbName');if(a)a.textContent=TRIAL.initial;if(n)n.textContent=TRIAL.name})();
+(()=>{const a=document.getElementById('tbAvatar'),n=document.getElementById('tbName');if(a)a.textContent=TRIAL.initial;if(n)n.textContent=TRIAL.name;const s=document.querySelector('#userBtn small');if(s&&TRIAL.live)s.textContent='Akun tim · Reddie'})();
 </script>
 </body>
 </html>

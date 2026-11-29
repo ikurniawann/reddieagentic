@@ -169,6 +169,60 @@ test('one address cannot start trials without limit', async () => {
   assert.ok(Number(last.headers.get('retry-after')) > 0);
 });
 
+// --- EPIC-027: the logged-in console ------------------------------------------
+
+test('page() marks the console as live only when given a valid agent id', () => {
+  const t = make();
+  assert.match(t.page('Budi', { liveAgentId: 'reddie' }), /window\.__TRIAL=\{"name":"Budi","live":true,"agentId":"reddie"\}/);
+  assert.ok(!t.page('Budi').includes('"live"'), 'the public page carries no live flag');
+  for (const bad of ['', 'Reddie', 'a b', '../x', '"><script>', 'x'.repeat(41)]) {
+    assert.throws(() => t.page('Budi', { liveAgentId: bad }), /invalid console agent id/, bad);
+  }
+});
+
+test('the built page keeps the simulation unless the server says live', () => {
+  const html = fs.readFileSync(PAGE, 'utf8');
+  assert.ok(html.includes("TRIAL.live=TRIAL.live===true&&typeof TRIAL.agentId==='string';"));
+  assert.ok(html.includes("if(TRIAL.live&&curConv==='console'){liveSend(q);return}"));
+  assert.ok(html.includes('if(!S.setupDone&&!TRIAL.live)setTimeout(openWizard,350);'));
+});
+
+test('/console is off while its agent is not in CHAT_AGENTS', async () => {
+  const { cookie } = await srv.login('ilham', ADMIN.password);
+  assert.strictEqual((await srv.request('/console', { headers: { cookie } })).status, 404);
+});
+
+test('/console needs a login, then serves the live page for the configured agent', async () => {
+  const on = await startServer([ADMIN], { CHAT_AGENTS: 'dave,reddie' });
+  try {
+    const anon = await on.request('/console');
+    assert.strictEqual(anon.status, 302);
+    assert.strictEqual(anon.headers.get('location'), '/login');
+
+    // A trial visitor is not a logged-in account.
+    const started = await on.request('/trial/start', {
+      method: 'POST', headers: { Origin: 'https://reddie.id', 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'name=Budi'
+    });
+    const trialCookie = started.headers.get('set-cookie').split(';')[0];
+    assert.strictEqual((await on.request('/console', { headers: { cookie: trialCookie } })).status, 302);
+
+    const { cookie } = await on.login('ilham', ADMIN.password);
+    const page = await on.request('/console', { headers: { cookie } });
+    assert.strictEqual(page.status, 200);
+    assert.strictEqual(page.headers.get('cache-control'), 'private, no-store');
+    assert.match(page.headers.get('content-security-policy'), /connect-src 'self'/);
+    assert.match(await page.text(), /window\.__TRIAL=\{"name":"Ilham","live":true,"agentId":"reddie"\}/);
+
+    // The page's chat uses the ordinary conversation API with that agent.
+    const made = await on.json(cookie, 'POST', '/api/conversations', { agentId: 'reddie' });
+    assert.strictEqual(made.status, 201);
+    const listed = await on.json(cookie, 'GET', '/api/conversations?agent=reddie');
+    assert.strictEqual(listed.body.conversations[0].id, made.body.conversation.id);
+    // The public page stays a simulation even for a logged-in preview.
+    assert.ok(!(await (await on.request('/trial', { headers: { cookie } })).text()).includes('"live":true'));
+  } finally { await on.stop(); }
+});
+
 test('with no origin configured both routes are off', async () => {
   const off = await startServer([ADMIN], { CHAT_TRIAL_ORIGINS: '' });
   try {

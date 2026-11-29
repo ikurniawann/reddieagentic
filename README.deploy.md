@@ -35,18 +35,43 @@ Akun awal `admin`. Password sementaranya ada di `data/admin-initial-password.txt
     docker compose exec app node scripts/users.js list
     docker compose exec -T app node scripts/users.js reset-password admin < file-berisi-password
 
-## Hermes (belum tersambung)
+## Hermes (container khusus project, EPIC-026)
 
-Chat butuh Hermes API server. `.env` mengarah ke `http://host.docker.internal:8642`
-dengan `HERMES_API_KEY` acak. Agar agent menjawab:
+Chat memakai Hermes Agent di container `agenticreddie-hermes-1`
+(`nousresearch/hermes-agent:v0.23.5`), terpisah dari Hermes di host.
 
-1. Jalankan Hermes API server di host pada alamat yang bisa dijangkau container
-   (127.0.0.1 saja tidak cukup untuk jaringan bridge Docker).
-2. Samakan `API_SERVER_KEY` tiap profil Hermes dengan `HERMES_API_KEY` di `.env`.
-3. Isi `CHAT_AGENTS` di `.env` dengan nama profil yang ada, lalu `project-up`.
+- Data: `./data/hermes` (config, profil, memori, sesi). Tidak ada mount lain.
+- Tidak ada port ke host. Hanya service `app` yang menjangkau `http://hermes:8642`.
+- Profil agent: `dave`, `jaden`, `joel`, `dylan`, `nana`, `aurix`, dilayani satu
+  gateway lewat `/p/<profil>/` (`gateway.multiplex_profiles`).
+- Kunci: `data/hermes/.env` dan `data/hermes/profiles/<profil>/.env` (mode 600).
+  `API_SERVER_KEY` di sana sama dengan `HERMES_API_KEY` di `.env` project.
+- Model: `deepseek-v4-flash`. Kunci `DEEPSEEK_API_KEY` disalin dari `~/.hermes/.env`.
+- Tool untuk API server: hanya `memory`, `skills`, `todo`, `session_search`.
+  Terminal, file, browser, web, dan eksekusi kode DIMATIKAN per profil. Bawaan
+  Hermes adalah semua tool, jadi profil baru wajib lewat skrip setup.
 
-Sampai itu selesai `/healthz` menjawab 503 (`hermes: unreachable`). Healthcheck
-container memakai `/login`, jadi container tetap berstatus healthy.
+Menyiapkan atau memperbaiki (aman diulang):
+
+    cd /mnt/hdd1/project/apps/agenticreddie && project-up
+    /mnt/hdd2/deploy/apps/agenticreddie/hermes-setup.sh
+
+Memeriksa:
+
+    curl -s https://agenticreddie.reddie.id/healthz          # hermes: ok
+    docker compose exec hermes hermes -p dave tools list --platform api_server
+    docker compose logs hermes --tail 80
+
+## Console untuk akun login (EPIC-027)
+
+`https://agenticreddie.reddie.id/console` memakai desain yang sama dengan `/trial`,
+tetapi percakapan "Reddie Console" memanggil agent sungguhan (profil Hermes
+`reddie`) lewat `/api/conversations`. Halaman lain di console masih data contoh.
+
+- Butuh login. Tanpa login dialihkan ke `/login`.
+- Aktif hanya bila `CHAT_CONSOLE_AGENT` (default `reddie`) ada di `CHAT_AGENTS`.
+- Kode chat: `trial/live-chat.js`, disisipkan oleh `scripts/build-trial-page.js`.
+- `/trial` publik tetap simulasi: tanpa kunci login, halaman tidak memanggil API.
 
 ## Trial console (EPIC-025)
 

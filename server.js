@@ -249,19 +249,24 @@ const TRIAL_ORIGINS = trialLib.parseOrigins(
 );
 const TRIAL_LANDING = process.env.CHAT_TRIAL_LANDING || 'https://reddie.id/#section-contact';
 if (!/^https?:\/\/[^\s"'<>]+$/.test(TRIAL_LANDING)) configError('CHAT_TRIAL_LANDING must be an http(s) URL');
+// The public trial routes exist only when an origin is configured. The page
+// itself is also the logged-in console (below), so it is always prepared.
+const TRIAL_PUBLIC = TRIAL_ORIGINS.size > 0;
 let trial = null;
-if (TRIAL_ORIGINS.size) {
-  try {
-    trial = trialLib.createTrial({
-      secret: trialLib.loadSecret(path.join(path.dirname(process.env.CHAT_DB_PATH || path.join(__dirname, 'data', 'chat-center.db')), 'trial.key')),
-      origins: TRIAL_ORIGINS,
-      landingUrl: TRIAL_LANDING,
-      pageFile: path.join(__dirname, 'trial', 'console.html')
-    });
-  } catch (err) {
-    configError('cannot prepare the trial signing key: ' + err.message);
-  }
+try {
+  trial = trialLib.createTrial({
+    secret: trialLib.loadSecret(path.join(path.dirname(process.env.CHAT_DB_PATH || path.join(__dirname, 'data', 'chat-center.db')), 'trial.key')),
+    origins: TRIAL_ORIGINS,
+    landingUrl: TRIAL_LANDING,
+    pageFile: path.join(__dirname, 'trial', 'console.html')
+  });
+} catch (err) {
+  configError('cannot prepare the trial signing key: ' + err.message);
 }
+// Console (EPIC-027): the same page for logged-in accounts, with its chat wired
+// to one real agent. Off unless that agent is in CHAT_AGENTS.
+const CONSOLE_AGENT = process.env.CHAT_CONSOLE_AGENT || 'reddie';
+const CONSOLE_ON = AGENTS.includes(CONSOLE_AGENT);
 // One visitor may restart the demo a few times; a script may not hammer it.
 const trialLimiter = auth.createRateLimiter({ max: 20, windowMs: 15 * 60 * 1000 });
 
@@ -306,6 +311,27 @@ function handleTrialPage(req, res, user) {
     console.error('trial page:', err.message);
     res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end('Demo sedang tidak tersedia.');
+    return;
+  }
+  res.writeHead(200, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'private, no-store',
+    'Content-Security-Policy': trialLib.PAGE_CSP,
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin'
+  });
+  res.end(html);
+}
+
+// GET /console — logged-in accounts only (the caller has checked). The page's
+// Console conversation uses /api/conversations with CONSOLE_AGENT.
+function handleConsolePage(req, res, user) {
+  req.resume();
+  let html;
+  try { html = trial.page(user.displayName || user.username, { liveAgentId: CONSOLE_AGENT }); } catch (err) {
+    console.error('console page:', err.message);
+    res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end('Console sedang tidak tersedia.');
     return;
   }
   res.writeHead(200, {
@@ -608,8 +634,8 @@ const server = http.createServer((req, res) => {
   if (urlNoQuery === '/logout' && req.method === 'POST') { handleLogout(req, res, user); return; }
 
   // Public: the trial console (EPIC-025). Off when no origin is configured.
-  if (trial && urlNoQuery === '/trial/start' && req.method === 'POST') { handleTrialStart(req, res); return; }
-  if (trial && urlNoQuery === '/trial' && req.method === 'GET') { handleTrialPage(req, res, user); return; }
+  if (TRIAL_PUBLIC && urlNoQuery === '/trial/start' && req.method === 'POST') { handleTrialStart(req, res); return; }
+  if (TRIAL_PUBLIC && urlNoQuery === '/trial' && req.method === 'GET') { handleTrialPage(req, res, user); return; }
 
   // Integrations (EPIC-013): /api/v1/ uses an API key, not a login session.
   if (urlNoQuery.startsWith('/api/v1/')) { api.handleV1(req, res, reqUrl); return; }
@@ -647,6 +673,9 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+
+  // Console (EPIC-027). Below the login gate: `user` is set here.
+  if (CONSOLE_ON && urlNoQuery === '/console' && req.method === 'GET') { handleConsolePage(req, res, user); return; }
 
   if (urlNoQuery === '/api/me' && req.method === 'GET') {
     sendJson(res, 200, { username: user.username, displayName: user.displayName, role: user.role });

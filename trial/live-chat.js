@@ -1,0 +1,90 @@
+/* ================= LIVE CHAT (EPIC-027) =================
+   Only on /console, for logged-in accounts: the Console conversation talks to
+   the real agent through this server's /api. On /trial TRIAL.live is false and
+   none of this runs; the page stays a simulation.
+   Inlined into trial/console.html by scripts/build-trial-page.js. */
+const LIVE={cid:null,msgs:[],busy:false,loaded:false,loading:false,t:0};
+const LIVE_QUICK=['Apa saja yang bisa kamu bantu?','Buatkan rencana kerja minggu ini','Draf balasan sopan untuk klien yang menagih progres','Ringkas poin penting dari teks yang akan aku kirim'];
+const liveOnScreen=()=>page==='chat'&&curConv==='console';
+async function liveApi(method,path,body){
+  const r=await fetch(path,{method,credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+  let d=null;try{d=await r.json()}catch(e){}
+  if(r.status===401){location.href='/login';throw new Error('Sesi berakhir. Silakan login lagi.')}
+  if(!r.ok)throw new Error((d&&d.error)||('HTTP '+r.status));
+  return d;
+}
+const liveTime=ms=>new Date(ms).toTimeString().slice(0,5);
+const LIVE_TYPING='<div class="msg ai"><div class="bub typing"><i></i><i></i><i></i></div></div>';
+function liveRender(){
+  const el=$('#msgs');if(!el)return;
+  const who=S.agent.name;
+  let h=LIVE.msgs.map(m=>m.role==='user'
+    ?`<div class="msg me"><div class="bub">${esc(m.content)}</div><span class="meta">Kamu · ${liveTime(m.createdAt)}</span></div>`
+    :m.role==='error'
+    ?`<div class="msg ai"><div class="bub" style="border:1px solid var(--red);color:var(--red)">${esc(m.content)}<button class="btn btn-line btn-sm" data-live-retry="1" style="margin-top:10px;display:flex">${ic('refresh',14)}Coba lagi</button></div><span class="meta">Gagal · ${liveTime(m.createdAt)}</span></div>`
+    :`<div class="msg ai"><div class="bub">${esc(m.content)}</div><span class="meta">${esc(who)} · ${liveTime(m.createdAt)}</span></div>`).join('');
+  if(!LIVE.loaded)h=LIVE_TYPING;
+  else if(!LIVE.msgs.length)h=`<div class="msg ai"><div class="bub">Halo ${esc(TRIAL.first)}! Aku ${esc(who)}. Tulis pesanmu di bawah, aku jawab langsung.</div></div>`;
+  if(LIVE.busy)h+=LIVE_TYPING;
+  el.innerHTML=h;el.scrollTop=el.scrollHeight;
+  const rb=el.querySelector('[data-live-retry]');if(rb)rb.onclick=liveRetry;
+}
+async function liveRefresh(){
+  const d=await liveApi('GET','/api/conversations/'+LIVE.cid+'/messages');
+  LIVE.msgs=d.messages||[];LIVE.busy=!!d.pending;
+}
+// The agent may still be working after this page gave up waiting (a long
+// turn, a reload): keep asking until the server says the turn is over.
+function livePoll(){
+  clearTimeout(LIVE.t);
+  LIVE.t=setTimeout(async()=>{
+    try{await liveRefresh()}catch(e){}
+    if(liveOnScreen())liveRender();
+    if(LIVE.busy)livePoll();
+  },2500);
+}
+async function liveLoad(){
+  if(LIVE.loading)return;LIVE.loading=true;
+  try{
+    if(!LIVE.cid){
+      const d=await liveApi('GET','/api/conversations?agent='+encodeURIComponent(TRIAL.agentId));
+      const c=(d.conversations||[])[0];if(c)LIVE.cid=c.id;
+    }
+    if(LIVE.cid)await liveRefresh();
+  }catch(e){toast(e.message)}
+  LIVE.loaded=true;LIVE.loading=false;
+  if(liveOnScreen())liveRender();
+  if(LIVE.busy)livePoll();
+}
+// Runs one request that starts an agent turn, then shows what the server has.
+async function liveTurn(start){
+  let err=null;
+  try{await start()}catch(e){err=e}
+  try{if(LIVE.cid)await liveRefresh();else LIVE.busy=false}catch(e){LIVE.busy=false}
+  // A dropped connection is not a failed turn: if the server still reports the
+  // turn as running, say nothing and wait for it.
+  if(err&&!LIVE.busy)toast(err.message);
+  if(liveOnScreen())liveRender();
+  if(LIVE.busy)livePoll();
+}
+function liveSend(q){
+  q=(q||'').trim();if(!q||LIVE.busy||!LIVE.loaded)return;
+  LIVE.busy=true;LIVE.msgs.push({role:'user',content:q,createdAt:Date.now()});liveRender();
+  liveTurn(async()=>{
+    if(!LIVE.cid){const d=await liveApi('POST','/api/conversations',{agentId:TRIAL.agentId});LIVE.cid=d.conversation.id}
+    await liveApi('POST','/api/conversations/'+LIVE.cid+'/messages',{text:q,attachments:[]});
+  });
+}
+function liveRetry(){
+  if(LIVE.busy||!LIVE.cid)return;
+  LIVE.busy=true;liveRender();
+  liveTurn(()=>liveApi('POST','/api/conversations/'+LIVE.cid+'/retry'));
+}
+// "Reset" starts a fresh conversation; the old one is archived, not deleted.
+async function liveReset(){
+  if(LIVE.busy)return;
+  if(LIVE.cid){
+    try{await liveApi('PATCH','/api/conversations/'+LIVE.cid,{archived:true})}catch(e){toast(e.message);return}
+  }
+  LIVE.cid=null;LIVE.msgs=[];liveRender();toast('Percakapan baru dimulai');
+}
