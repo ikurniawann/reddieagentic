@@ -4,7 +4,7 @@
    delete them; anyone opens a chat with one. Uses LMA and livePick from
    live-chat.js. Inlined into trial/console.html by scripts/build-trial-page.js. */
 const LMA_COLORS=['#c62d22','#2563eb','#d4a017','#16a34a','#7c3aed','#0d9488','#db2777','#27272a'];
-const lmaAdmin=()=>TRIAL.role==='admin';
+const lmaAdmin=()=>TRIAL.role==='admin'||TRIAL.role==='trial';
 function liveMultiPage(){
   const card=(a,base)=>`<div class="card agent-card"><div class="stripe" style="background:${a.color}"></div>
     <div class="row"><span class="mas">${mascot(a.color,a.enabled?'happy':'sleep')}</span><div style="flex:1;min-width:0"><b style="font-size:16px">${esc(a.name)}</b><div class="role">${esc(a.role||'Agent')}</div></div>${base||!lmaAdmin()?'':sw(a.enabled,`data-lma-on="${a.id}"`)}</div>
@@ -12,10 +12,11 @@ function liveMultiPage(){
     <div class="row"><button class="btn btn-line btn-sm" data-lma-chat="${base?'':a.id}" style="flex:1;justify-content:center" ${a.enabled?'':'disabled'}>${ic('chat',14)}Chat</button>${base?`<span class="hint" style="flex:1;text-align:center">Agent bawaan</span>`:lmaAdmin()?`<button class="btn btn-line btn-sm" data-lma-edit="${a.id}" style="flex:1;justify-content:center">${ic('gear',14)}Atur</button>`:''}</div>
   </div>`;
   const base={id:'',name:S.agent.name,role:'Executive Assistant · agent utama',color:S.agent.color,enabled:true,answers:LMA.baseAnswers};
-  const on=LMA.agents.filter(a=>a.enabled).length+1;
-  return `<div class="page-h"><div><h2>Multi Agent</h2><p>${LMA.agents.length+1} agent · ${on} aktif. Setiap agent punya nama, peran, dan instruksi sendiri.</p></div><div class="r">${lmaAdmin()?`<button class="btn btn-red" id="lmaAdd">${ic('plus')}Tambah Agent</button>`:''}</div></div>
+  const tr=TRIAL.role==='trial',baseN=tr?0:1;
+  const on=LMA.agents.filter(a=>a.enabled).length+baseN;
+  return `<div class="page-h"><div><h2>Multi Agent</h2><p>${LMA.agents.length+baseN} agent · ${on} aktif${tr?` · trial maks. ${(TRIAL.trial||{}).maxAgents||3} agent`:''}. Setiap agent punya nama, peran, dan instruksi sendiri.</p></div><div class="r">${lmaAdmin()?`<button class="btn btn-red" id="lmaAdd">${ic('plus')}Tambah Agent</button>`:''}</div></div>
   <div class="card" style="margin-bottom:16px"><div class="card-h"><div><h3>Cara kerja</h3><p>Setiap agent adalah agent Hermes sendiri, dengan memori dan riwayat terpisah. Kemampuannya sama dengan ${esc(S.agent.name)}: membaca dan membuat file di Data Room, tanpa terminal atau internet.</p></div></div></div>
-  ${LMA.loaded?`<div class="grid g3">${card(base,true)}${LMA.agents.map(a=>card(a,false)).join('')}</div>`:'<div class="card empty">Memuat agent…</div>'}`;
+  ${LMA.loaded?(tr&&!LMA.agents.length?`<div class="card empty">Belum ada agent. <button class="btn btn-red btn-sm" data-wizard="1">${ic('wand',14)}Buat lewat Setup Wizard</button></div>`:`<div class="grid g3">${tr?'':card(base,true)}${LMA.agents.map(a=>card(a,false)).join('')}</div>`):'<div class="card empty">Memuat agent…</div>'}`;
 }
 function lmaPaint(){if(page==='multi'){$('#content').innerHTML=liveMultiPage();lmaBind()}}
 async function lmaReload(){try{await lmaLoad()}catch(e){LMA.loaded=true;toast(e.message)}lmaPaint()}

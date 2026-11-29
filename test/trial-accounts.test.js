@@ -1,0 +1,200 @@
+// EPIC-034: trial accounts from reddie.id — sign-up, their own workspace on a
+// separate Hermes, limits, and Google sign-in.
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const net = require('node:net');
+const path = require('node:path');
+const { startServer, startFakeGateway, tempDir } = require('./helpers');
+const { openDb } = require('../lib/db');
+const { createGoogleSso } = require('../lib/google-sso');
+
+const ADMIN = { username: 'ilham', displayName: 'Ilham', password: 'ilham-password-1', role: 'admin' };
+
+async function fakeHermes() {
+  const dir = tempDir();
+  const tpl = path.join(dir, 'profiles', 'reddie');
+  fs.mkdirSync(tpl, { recursive: true });
+  fs.writeFileSync(path.join(tpl, 'config.yaml'), 'x: 1\n');
+  fs.writeFileSync(path.join(tpl, '.env'), 'K=1\n', { mode: 0o600 });
+  const server = net.createServer((sock) => sock.on('data', (d) => {
+    const req = JSON.parse(String(d).split('\n')[0]);
+    sock.end(JSON.stringify({ ok: true, protocol: 1, id: req.id, result: {} }) + '\n');
+  }));
+  await new Promise((r) => server.listen(path.join(dir, 'gateway.sock'), r));
+  return { dir, close: () => new Promise((r) => server.close(r)) };
+}
+
+let team, trialGw, hermes, media, srv, admin;
+test.before(async () => {
+  team = await startFakeGateway();
+  trialGw = await startFakeGateway();
+  hermes = await fakeHermes();
+  media = tempDir();
+  srv = await startServer([ADMIN], {
+    CHAT_HERMES_URL: team.url, CHAT_AGENTS: 'reddie', CHAT_MEDIA_DIR: path.join(media, 'media'),
+    CHAT_TRIAL_SIGNUP: 'on', CHAT_TRIAL_HERMES_URL: trialGw.url, CHAT_TRIAL_HERMES_DATA: hermes.dir,
+    CHAT_TRIAL_MEDIA_DIR: path.join(media, 'media-trial'), CHAT_HERMES_DATA: hermes.dir
+  });
+  admin = (await srv.login('ilham', ADMIN.password)).cookie;
+});
+test.after(async () => { await srv.stop(); await team.close(); await trialGw.close(); await hermes.close(); });
+
+let ipN = 0;
+async function signup(fields, origin = 'https://reddie.id') {
+  const r = await srv.request('/signup', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: origin, 'CF-Connecting-IP': '203.0.113.' + (++ipN) },
+    body: new URLSearchParams(fields).toString()
+  });
+  const sc = r.headers.get('set-cookie');
+  return { status: r.status, location: r.headers.get('location'), cookie: sc ? sc.split(';')[0] : null };
+}
+// EPIC-035: the form leads to the "create password" page; then the login.
+const tokenFrom = (location) => new URL(location, 'http://x').searchParams.get('token');
+const setPassword = (token, password) => fetch(srv.base + '/verify', {
+  method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.250' },
+  body: JSON.stringify({ token, password })
+});
+async function signUpAndLogIn(fields, password = 'rahasia-trial-123') {
+  const s = await signup(fields);
+  assert.strictEqual((await setPassword(tokenFrom(s.location), password)).status, 200);
+  const login = await srv.login(fields.email, password);
+  assert.strictEqual(login.res.status, 200);
+  return { cookie: login.cookie };
+}
+const BUDI = { name: 'Budi Santoso', phone: '0812 3456 7890', email: 'Budi@Contoh.id' };
+const SARI = { name: 'Sari', phone: '+62 811 000 111', email: 'sari@contoh.id' };
+
+test('the reddie.id form makes a trial account: create a password, log in, then the console', async () => {
+  const s = await signup(BUDI);
+  assert.strictEqual(s.status, 303);
+  assert.match(s.location, /^\/verify\?token=[\w-]{40,}$/);
+  assert.strictEqual(s.cookie, null, 'no session before the login');
+  const page0 = await srv.request(s.location);
+  assert.match(await page0.text(), /const email = "budi@contoh\.id";/);
+  assert.strictEqual((await srv.login('budi@contoh.id', 'budi-rahasia-123')).res.status, 401, 'no password yet');
+  const set = await setPassword(tokenFrom(s.location), 'budi-rahasia-123');
+  assert.strictEqual(set.status, 200);
+  assert.strictEqual(set.headers.get('set-cookie'), null);
+  const login = await srv.login('Budi@Contoh.id', 'budi-rahasia-123');
+  assert.strictEqual(login.res.status, 200);
+  const page = await srv.request('/console', { headers: { cookie: login.cookie } });
+  assert.strictEqual(page.status, 200);
+  const boot = (await page.text()).match(/window\.__TRIAL=(\{.*?\})<\/script>/)[1];
+  const t = JSON.parse(boot);
+  assert.strictEqual(t.name, 'Budi Santoso');
+  assert.strictEqual(t.role, 'trial');
+  assert.deepStrictEqual([t.trial.daysLeft, t.trial.passwordSet, t.trial.dailyLimit, t.trial.maxAgents], [7, true, 50, 3]);
+});
+
+test('a taken email never logs anyone in; bad input and other sites start nothing', async () => {
+  // A form account without a password yet gets a new link; once it has one, the login.
+  const half = await signup({ ...SARI, email: 'setengah@contoh.id' });
+  const half2 = await signup({ ...SARI, email: 'setengah@contoh.id' });
+  assert.match(half2.location, /^\/verify\?token=/);
+  assert.notStrictEqual(tokenFrom(half2.location), tokenFrom(half.location));
+  assert.strictEqual((await setPassword(tokenFrom(half.location), 'x-rahasia-1234')).status, 410, 'the old link is replaced');
+  const again = await signup({ ...BUDI, name: 'Orang Lain' });
+  assert.strictEqual(again.status, 303);
+  assert.strictEqual(again.location, '/login?akun=ada&email=budi%40contoh.id');
+  assert.strictEqual(again.cookie, null);
+  for (const [f, o] of [[{ ...SARI, email: 'bukan-email' }, 'https://reddie.id'], [{ ...SARI, phone: '12' }, 'https://reddie.id'], [SARI, 'https://evil.example']]) {
+    const r = await signup(f, o);
+    assert.strictEqual(r.cookie, null, JSON.stringify(f) + o);
+    assert.match(r.location, /^https:\/\/reddie\.id/);
+  }
+});
+
+test('a trial account reaches only the console and its own API', async () => {
+  const { cookie } = await signUpAndLogIn({ ...SARI, email: 'sari1@contoh.id' });
+  const home = await srv.request('/', { headers: { cookie } });
+  assert.strictEqual(home.status, 303);
+  assert.strictEqual(home.headers.get('location'), '/console');
+  for (const p of ['/api/agents', '/api/rooms', '/api/tasks', '/api/settings/users', '/api/agent-config', '/api/stream', '/api/reports', '/api/wa/groups']) {
+    assert.strictEqual((await srv.request(p, { headers: { cookie } })).status, 404, p);
+  }
+  assert.strictEqual((await srv.json(cookie, 'GET', '/api/me')).body.role, 'trial');
+  assert.strictEqual((await srv.json(cookie, 'GET', '/api/trial/status')).body.trial.email, 'sari1@contoh.id');
+});
+
+test('the old wizard password route refuses once a password exists; the team cannot use it', async () => {
+  const { cookie } = await signUpAndLogIn({ ...SARI, email: 'sari2@contoh.id' }, 'sari-rahasia-123');
+  assert.strictEqual((await srv.json(cookie, 'GET', '/api/trial/status')).body.trial.passwordSet, true);
+  assert.strictEqual((await srv.json(cookie, 'POST', '/api/trial/password', { password: 'sari-lain-1234' })).status, 409);
+  assert.strictEqual((await srv.json(admin, 'POST', '/api/trial/password', { password: 'admin-tidak-boleh' })).status, 404, 'not a trial route for the team');
+});
+
+test("trial workspaces are apart: each sees its own agents and folders, chats go to the trial Hermes, the team sees none", async () => {
+  const a = (await signUpAndLogIn({ ...SARI, email: 'a@contoh.id' })).cookie;
+  const b = (await signUpAndLogIn({ ...SARI, email: 'b@contoh.id' })).cookie;
+  assert.strictEqual((await srv.json(a, 'POST', '/api/conversations', { agentId: 'reddie' })).status, 400, 'no shared base agent');
+  const ag = (await srv.json(a, 'POST', '/api/console-agents', { name: 'Kopita', color: '#0d9488' })).body.agent;
+  assert.ok(ag && ag.profile, 'a trial account adds its own agent');
+  assert.strictEqual((await srv.json(b, 'GET', '/api/console-agents')).body.agents.length, 0);
+  assert.strictEqual((await srv.json(admin, 'GET', '/api/console-agents')).body.agents.length, 0, 'the team does not see trial agents');
+  assert.strictEqual((await srv.json(b, 'POST', '/api/conversations', { agentId: 'reddie', personaId: ag.id })).status, 409, "not someone else's agent");
+  assert.strictEqual((await srv.json(b, 'PATCH', `/api/console-agents/${ag.id}`, { name: 'X' })).status, 404);
+
+  const c = (await srv.json(a, 'POST', '/api/conversations', { agentId: 'reddie', personaId: ag.id })).body.conversation;
+  const before = team.calls.length;
+  assert.strictEqual((await srv.json(a, 'POST', `/api/conversations/${c.id}/messages`, { text: 'halo' })).status, 200);
+  assert.strictEqual(team.calls.length, before, 'the team Hermes is never called for a trial account');
+  assert.strictEqual(trialGw.calls[trialGw.calls.length - 1].path, `/p/${ag.profile}/v1/chat/completions`);
+
+  // Folders and uploads stay in the trial area and with their owner.
+  const fa = (await srv.json(a, 'GET', '/api/dataroom/folders')).body.folders;
+  assert.deepStrictEqual(fa.map((f) => f.id), [ag.profile]);
+  assert.deepStrictEqual((await srv.json(b, 'GET', '/api/dataroom/folders')).body.folders, []);
+  const up = async (cookie, folder) => (await fetch(srv.base + '/upload', { method: 'POST', headers: { cookie, 'X-Upload-Name': 'x.txt', 'X-Upload-Agent': folder }, body: 'x' })).status;
+  assert.strictEqual(await up(a, ag.profile), 200);
+  assert.ok(fs.readdirSync(path.join(media, 'media-trial', ag.profile)).length, 'stored under the trial media folder');
+  assert.strictEqual(await up(b, ag.profile), 400, "not into someone else's folder");
+  assert.strictEqual(await up(a, 'reddie'), 400, 'not into a team folder');
+  assert.ok(!(await srv.json(admin, 'GET', '/api/dataroom/folders')).body.folders.some((f) => f.id === ag.profile));
+  // At most three agents.
+  for (const n of ['Dua', 'Tiga']) assert.strictEqual((await srv.json(a, 'POST', '/api/console-agents', { name: n, color: '#2563eb' })).status, 201);
+  const fourth = await srv.json(a, 'POST', '/api/console-agents', { name: 'Empat', color: '#2563eb' });
+  assert.strictEqual(fourth.status, 400);
+  assert.match(fourth.body.error, /maksimal 3 agent/);
+});
+
+test('the daily cap and the end of the trial stop sending, before anything is stored', async () => {
+  const s = await signUpAndLogIn({ ...SARI, email: 'kuota@contoh.id' });
+  const ag = (await srv.json(s.cookie, 'POST', '/api/console-agents', { name: 'Kuota', color: '#2563eb' })).body.agent;
+  const c = (await srv.json(s.cookie, 'POST', '/api/conversations', { agentId: 'reddie', personaId: ag.id })).body.conversation;
+  const db = openDb(srv.dbPath);
+  const insert = db.prepare("INSERT INTO messages (conversation_id, role, content, created_at) VALUES (?, 'user', 'x', ?)");
+  for (let i = 0; i < 50; i++) insert.run(c.id, Date.now());
+  const capped = await srv.json(s.cookie, 'POST', `/api/conversations/${c.id}/messages`, { text: 'satu lagi' });
+  assert.strictEqual(capped.status, 429);
+  assert.match(capped.body.error, /50 pesan per hari/);
+  db.prepare("DELETE FROM messages WHERE conversation_id = ?").run(c.id);
+  db.prepare("UPDATE trial_accounts SET expires_at = ? WHERE email = 'kuota@contoh.id'").run(Date.now() - 1000);
+  db.close();
+  const ended = await srv.json(s.cookie, 'POST', `/api/conversations/${c.id}/messages`, { text: 'halo' });
+  assert.strictEqual(ended.status, 403);
+  assert.match(ended.body.error, /trial sudah berakhir/);
+  assert.deepStrictEqual((await srv.json(s.cookie, 'GET', `/api/conversations/${c.id}/messages`)).body.messages, []);
+});
+
+test('Google sign-in stays off without a client, and checks what Google says', async () => {
+  const en = await srv.request('/auth/google/enabled', { headers: { Origin: 'https://reddie.id' } });
+  assert.deepStrictEqual((await en.json()).enabled, false);
+  assert.strictEqual(en.headers.get('access-control-allow-origin'), 'https://reddie.id');
+  const start = await srv.request('/auth/google/start');
+  assert.strictEqual(start.status, 303);
+  assert.match(start.headers.get('location'), /^https:\/\/reddie\.id/);
+
+  const reply = (tokenInfo) => async (url) => ({
+    ok: true,
+    json: async () => (String(url).endsWith('/token') ? { id_token: 'x' } : tokenInfo)
+  });
+  const base = { clientId: 'cid', clientSecret: 'sec', redirectUri: 'https://a/cb' };
+  const good = { aud: 'cid', iss: 'https://accounts.google.com', email: 'Budi@Gmail.com', email_verified: 'true', name: 'Budi' };
+  assert.deepStrictEqual(await createGoogleSso({ ...base, fetchImpl: reply(good) }).exchange('code'), { email: 'budi@gmail.com', name: 'Budi' });
+  await assert.rejects(createGoogleSso({ ...base, fetchImpl: reply({ ...good, aud: 'lain' }) }).exchange('c'), /aplikasi lain/);
+  await assert.rejects(createGoogleSso({ ...base, fetchImpl: reply({ ...good, email_verified: 'false' }) }).exchange('c'), /belum terverifikasi/);
+  await assert.rejects(createGoogleSso({ ...base, fetchImpl: reply({ ...good, iss: 'evil' }) }).exchange('c'), /penerbit/);
+  assert.match(createGoogleSso(base).startUrl('st4te'), /^https:\/\/accounts\.google\.com\/o\/oauth2\/v2\/auth\?.*scope=openid\+email\+profile.*state=st4te/);
+});

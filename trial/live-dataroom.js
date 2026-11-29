@@ -9,7 +9,8 @@ const ldrName=id=>{const f=LDR.folders.find(x=>x.id===id);return f?f.name:String
 const ldrExt=n=>{const e=(String(n).split('.').pop()||'').toUpperCase();return e.startsWith('XLS')?'XLS':e.startsWith('DOC')?'DOC':e.startsWith('PPT')?'PPT':['PNG','JPG','JPEG','WEBP','GIF','BMP'].includes(e)?'IMG':['PDF','CSV'].includes(e)?e:'TXT'};
 const ldrSize=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?(b/1e6).toFixed(1)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
 const ldrDate=ms=>new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short'}).format(ms);
-const ldrTarget=()=>LDR.folder==='Semua'?TRIAL.agentId:LDR.folder;
+// Team: the console agent's folder. Trial: its first own folder (EPIC-034).
+const ldrTarget=()=>LDR.folder!=='Semua'?LDR.folder:TRIAL.role==='trial'?((LDR.folders[0]||{}).id||null):TRIAL.agentId;
 function liveDataPage(){
   const list=LDR.files.filter(f=>LDR.folder==='Semua'||f.agentId===LDR.folder).sort((a,b)=>b.modified-a.modified);
   const total=LDR.files.reduce((s,f)=>s+f.size,0);
@@ -19,7 +20,7 @@ function liveDataPage(){
     :`<tr><td colspan="8" class="empty">${LDR.folder==='Semua'?'Belum ada file. Unggah file pertama di kotak di atas.':'Folder '+esc(ldrName(LDR.folder))+' masih kosong.'}</td></tr>`;
   return `<div class="page-h"><div><h2>Data Room</h2><p>File kerja yang bisa dibaca dan dibuat agent. Satu folder per agent; file privat hanya terlihat oleh pemiliknya.</p></div><div class="r"><button class="btn btn-red" id="ldrUp">${ic('upload')}Upload</button></div></div>
   <div class="grid g-main" style="margin-bottom:16px">
-    <div class="card"><div class="drop" id="ldrDrop">${ic('upload')}<div><b>${LDR.busy?'Mengunggah '+LDR.busy+' file…':'Tarik & lepas file ke sini'}</b></div><div class="hint" style="margin-top:4px">Masuk ke folder ${esc(ldrName(ldrTarget()))} · PDF, DOCX, XLSX, CSV, gambar, teks · maks ${maxMb} MB per file</div></div><input type="file" id="ldrInp" multiple hidden></div>
+    <div class="card"><div class="drop" id="ldrDrop">${ic('upload')}<div><b>${LDR.busy?'Mengunggah '+LDR.busy+' file…':'Tarik & lepas file ke sini'}</b></div><div class="hint" style="margin-top:4px">Masuk ke folder ${esc(ldrTarget()?ldrName(ldrTarget()):'(buat folder dulu)')} · PDF, DOCX, XLSX, CSV, gambar, teks · maks ${maxMb} MB per file</div></div><input type="file" id="ldrInp" multiple hidden></div>
     <div class="card"><div class="card-h"><div><h3>Penyimpanan</h3><p>Di server agenticreddie</p></div></div>
       <div class="row" style="justify-content:space-between;margin-bottom:8px"><b style="font-size:22px">${ldrSize(total)}</b><span class="hint">terpakai</span></div>
       <div class="grid g3" style="margin-top:16px;gap:8px">${[['File',LDR.files.length],['Dibuat agent',LDR.files.filter(f=>f.source==='agent').length],['Privat',LDR.files.filter(f=>f.private).length]].map(([l,v])=>`<div style="background:var(--surface-2);border-radius:12px;padding:10px"><small class="hint">${l}</small><b style="display:block;font-size:15px">${v}</b></div>`).join('')}</div>
@@ -42,6 +43,7 @@ function ldrPaint(){if(page==='data'){$('#content').innerHTML=liveDataPage();ldr
 async function ldrReload(){try{await ldrLoad()}catch(e){LDR.loaded=true;toast(e.message)}ldrPaint()}
 async function ldrUpload(files){
   const agent=ldrTarget();let ok=0;
+  if(!agent){toast('Buat folder atau agent dulu, lalu unggah ke sana.');return}
   LDR.busy=files.length;ldrPaint();
   for(const f of files){
     try{

@@ -23,7 +23,8 @@ const LIVE_CHAT = fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-chat
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-schedule.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-dataroom.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-multi.js'), 'utf8') + '\n' +
-  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-home.js'), 'utf8');
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-home.js'), 'utf8') + '\n' +
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-wizard.js'), 'utf8');
 
 const REGISTER_URL = 'https://rederp.reddie.id/register?utm_source=agenticreddie.reddie.id&utm_medium=trial-console&utm_campaign=free-trial';
 
@@ -81,6 +82,13 @@ const swaps = [
   ["$('#bellBtn').innerHTML=ic('bell')+'<span class=\"pip\"></span>';", "$('#bellBtn').innerHTML=ic('bell')+(TRIAL.live?'':'<span class=\"pip\"></span>');"],
   ["$('#userBtn').onclick=()=>modal(`", "$('#userBtn').onclick=()=>TRIAL.live?liveUserModal():modal(`"],
   ["$('#sbAgentStat').innerHTML=S.local.connected?", "$('#sbAgentStat').innerHTML=TRIAL.live?'<i class=\"dot\"></i>Online · Server':S.local.connected?"],
+  // --- EPIC-034: the live Setup Wizard (password + first agent). ---
+  ['function openWizard(){', 'function openWizard(){if(TRIAL.live){liveWizard();return}'],
+  // Mobile browsers count 100vh as if the address bar were hidden, so full-height
+  // panels (the wizard, modals) ran past the screen and hid the wizard's buttons.
+  // dvh is the height actually visible; browsers without it keep 100vh.
+  ['  --z:.8; --vh:calc(100vh / var(--z));', '  --z:.8; --vh:calc(100vh / var(--z));\n}\n@supports (height:100dvh){:root{--vh:calc(100dvh / var(--z))}\n}\n:root{'],
+  ['  .wz-foot{padding:14px 20px}', '  .wz-foot{padding:14px 20px calc(14px + env(safe-area-inset-bottom))}'],
   // The setup wizard is part of the simulation.
   ['if(!S.setupDone)setTimeout(openWizard,350);', 'if(!S.setupDone&&!TRIAL.live)setTimeout(openWizard,350);'],
   // Top-right user chip.
@@ -116,7 +124,7 @@ const fill = "\n/* ================= TRIAL: user chip ================= */\n" +
   "(()=>{const a=document.getElementById('tbAvatar'),n=document.getElementById('tbName');" +
   "if(a)a.textContent=TRIAL.initial;if(n)n.textContent=TRIAL.name;" +
   // A logged-in account is not a trial visitor.
-  "const s=document.querySelector('#userBtn small');if(s&&TRIAL.live)s.textContent='Akun tim · Reddie'})();\n";
+  "const s=document.querySelector('#userBtn small');if(s&&TRIAL.live)s.textContent=TRIAL.role==='trial'?('Trial · '+((TRIAL.trial||{}).expired?'berakhir':((TRIAL.trial||{}).daysLeft+' hari lagi'))):'Akun tim · Reddie'})();\n";
 const lastScript = html.lastIndexOf('</script>');
 if (lastScript === -1) { console.error('no closing </script> found'); process.exit(1); }
 html = html.slice(0, lastScript) + fill + html.slice(lastScript);

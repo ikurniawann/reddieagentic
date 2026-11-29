@@ -1,144 +1,200 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HG Chat AI Agent — Login</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
+<title>Masuk · Reddie</title>
+<link rel="icon" href="/assets/login/reddie-logotype.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+/* Same tokens as the console (trial/console.html), so login and dashboard read as one product. */
 :root{
-  --gold:#C9A84C; --gold2:#E8C96A; --gold3:#F5DFA0;
-  --dark:#0A0A0E; --dark2:#111118; --dark3:#16161F;
-  --font:'Inter',-apple-system,sans-serif;
-  --serif:'Playfair Display',serif;
+  --bg:#f6f6f7;--surface:#fff;--surface-2:#f3f3f5;--line:#ececef;--line-2:#e2e2e6;
+  --text:#121214;--muted:#6b6b74;--muted-2:#9a9aa3;
+  --red:#c62d22;--red-2:#e0443a;--red-soft:#fdecea;--red-glow:rgba(198,45,34,.28);
+  --side:#141414;
+  --shadow:0 1px 2px rgba(16,16,20,.04),0 24px 64px rgba(16,16,20,.10);
 }
-html,body{height:100%;overflow:hidden;-webkit-font-smoothing:antialiased;}
-body{font-family:var(--font);background:var(--dark);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0d0d0e;--surface:#171718;--surface-2:#1f1f21;--line:#262628;--line-2:#303033;
+  --text:#f1f1f2;--muted:#a0a0a8;--muted-2:#6e6e76;--red-soft:#2b1513;
+  --side:#070707;--shadow:0 1px 2px rgba(0,0,0,.3),0 24px 64px rgba(0,0,0,.45);
+}}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;-webkit-font-smoothing:antialiased;
+  display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px 0;
+  background-image:radial-gradient(900px 520px at 12% 0%,rgba(198,45,34,.08),transparent 60%),radial-gradient(700px 480px at 100% 100%,rgba(198,45,34,.06),transparent 60%)}
+.login-card{width:calc(100% - 32px);max-width:980px;display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border:1px solid var(--line);
+  border-radius:24px;box-shadow:var(--shadow);overflow:hidden;animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes shake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-5px)}40%,60%{transform:translateX(5px)}}
+.login-card.shake{animation:shake .45s}
 
-.login-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
-.bg-orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.12;}
-.bg-orb-1{width:500px;height:500px;background:var(--gold);top:-100px;left:-100px;animation:orbFloat 8s ease-in-out infinite;}
-.bg-orb-2{width:400px;height:400px;background:var(--gold2);bottom:-80px;right:-80px;animation:orbFloat 10s ease-in-out infinite reverse;}
-.bg-orb-3{width:300px;height:300px;background:#fff;top:50%;left:50%;transform:translate(-50%,-50%);animation:orbFloat 12s ease-in-out infinite;opacity:.04;}
-@keyframes orbFloat{0%,100%{transform:translate(0,0) scale(1);}33%{transform:translate(20px,-20px) scale(1.05);}66%{transform:translate(-15px,15px) scale(.95);}}
+/* Left: the brand side, dark like the console's sidebar. */
+.brand{position:relative;background:var(--side);color:#fff;padding:40px 36px 0;display:flex;flex-direction:column;min-height:600px;overflow:hidden}
+.brand::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(420px 320px at 50% 30%,var(--red-glow),transparent 70%),
+  linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/28px 28px,
+  linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/28px 28px}
+.brand>*{position:relative}
+.brand-logo{width:200px;max-width:70%;margin:28px auto 0;display:block;filter:drop-shadow(0 8px 24px rgba(198,45,34,.35))}
+.brand-tag{text-align:center;color:#b9b9bf;font-size:13.5px;line-height:1.6;margin:14px auto 0;max-width:300px}
+.brand-pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.brand-pills span{font-size:12px;color:#e9e9ea;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);padding:6px 11px;border-radius:999px}
+.brand-mascot{width:78%;max-width:340px;margin:auto auto -8px;display:block;filter:drop-shadow(0 24px 40px rgba(0,0,0,.55));animation:float 6s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 
-.login-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(201,168,76,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(201,168,76,.04) 1px,transparent 1px);background-size:60px 60px;}
+/* Right: the form. */
+.form-side{padding:56px 52px;display:flex;flex-direction:column;justify-content:center}
+.eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.16em;color:var(--red);text-transform:uppercase}
+h1{font-size:32px;line-height:1.15;font-weight:800;letter-spacing:-.02em;margin:12px 0 10px}
+.sub{color:var(--muted);line-height:1.6;margin-bottom:26px}
+.field{margin-bottom:16px}
+.field label{display:block;font-weight:700;font-size:13px;margin-bottom:7px}
+.field label i{color:var(--red);font-style:normal}
+.inp{width:100%;height:46px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);border-radius:12px;padding:0 14px;font:inherit;font-size:14.5px;outline:none;transition:border-color .15s,box-shadow .15s}
+.inp:focus{border-color:var(--red);box-shadow:0 0 0 4px var(--red-soft)}
+.hint{color:var(--muted-2);font-size:12px;margin-top:6px}
+.pw{position:relative}
+.pw .inp{padding-right:84px}
+.pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:6px 8px;border-radius:8px}
+.pw button:hover{background:var(--surface-2)}
+.btn{width:100%;height:46px;border-radius:12px;font:inherit;font-weight:700;font-size:14.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;transition:transform .12s,box-shadow .2s,background .2s}
+.btn:active{transform:translateY(1px)}
+.btn-red{border:0;background:var(--red);color:#fff;box-shadow:0 8px 22px var(--red-glow);margin-top:6px}
+.btn-red:hover{background:var(--red-2)}
+.btn-red:disabled{opacity:.6;cursor:default}
+.btn-line{border:1px solid var(--line-2);background:var(--surface);color:var(--text)}
+.btn-line:hover{background:var(--surface-2)}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted-2);font-size:12px;margin:18px 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.status{min-height:20px;margin-top:14px;font-size:13px;color:var(--muted);text-align:center;line-height:1.5}
+.status.error{color:var(--red)}
+.status.ok{color:#16a34a}
+.foot{margin-top:22px;text-align:center;color:var(--muted);font-size:13px}
+.foot a{color:var(--red);font-weight:700;text-decoration:none}
+.foot a:hover{text-decoration:underline}
+#googleWrap{display:none}
 
-.login-card{
-  position:relative;z-index:2;
-  display:flex;flex-direction:column;align-items:center;
-  padding:48px 44px 40px;
-  background:rgba(255,255,255,.03);
-  border:1px solid rgba(201,168,76,.15);
-  border-radius:24px;
-  backdrop-filter:blur(20px);
-  box-shadow:0 0 0 1px rgba(201,168,76,.05),0 32px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.05);
-  min-width:380px;
-  animation:cardIn .6s cubic-bezier(.34,1.56,.64,1) both;
+@media (max-width:860px){
+  .login-card{grid-template-columns:1fr;max-width:460px}
+  .brand{min-height:0;padding:26px 24px 0;flex-direction:row;align-items:flex-end;gap:12px}
+  .brand-logo{width:130px;margin:0 0 22px;filter:none}
+  .brand-tag,.brand-pills{display:none}
+  .brand-mascot{width:96px;margin:0 0 -6px auto;animation:none}
+  .form-side{padding:30px 24px 28px}
+  h1{font-size:26px}
 }
-@keyframes cardIn{from{opacity:0;transform:translateY(30px) scale(.96);}to{opacity:1;transform:translateY(0) scale(1);}}
-
-.login-logo-wrap{width:80px;height:80px;margin-bottom:20px;filter:drop-shadow(0 0 20px rgba(201,168,76,.4));animation:logoGlow 3s ease-in-out infinite;}
-@keyframes logoGlow{0%,100%{filter:drop-shadow(0 0 20px rgba(201,168,76,.4));}50%{filter:drop-shadow(0 0 35px rgba(232,201,106,.7));}}
-.login-logo-wrap img{width:100%;height:100%;object-fit:contain;}
-
-.login-brand{font-family:var(--serif);font-size:26px;font-weight:700;background:linear-gradient(135deg,var(--gold),var(--gold2),var(--gold3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:2px;margin-bottom:4px;text-align:center;}
-.login-tagline{font-size:11px;font-weight:500;color:rgba(255,255,255,.3);letter-spacing:3px;text-transform:uppercase;margin-bottom:36px;text-align:center;}
-
-.login-divider{width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,76,.2),transparent);margin-bottom:30px;}
-
-.pin-label{font-size:12px;font-weight:500;color:rgba(255,255,255,.4);letter-spacing:1px;text-transform:uppercase;margin-bottom:18px;text-align:center;}
-
-.field-group{width:100%;margin-bottom:14px;}
-.field-label{font-size:10.5px;font-weight:600;color:rgba(255,255,255,.35);letter-spacing:1px;text-transform:uppercase;margin-bottom:7px;display:block;}
-.field-input{
-  width:100%;height:48px;border-radius:12px;
-  border:1px solid rgba(255,255,255,.09);
-  background:rgba(255,255,255,.04);
-  color:#fff;font-size:14px;font-weight:500;font-family:var(--font);
-  padding:0 16px;outline:none;
-  transition:all .15s;
-}
-.field-input::placeholder{color:rgba(255,255,255,.2);}
-.field-input:focus{border-color:rgba(201,168,76,.4);background:rgba(201,168,76,.05);box-shadow:0 0 0 3px rgba(201,168,76,.08);}
-
-.login-btn{
-  width:100%;height:50px;border-radius:12px;border:none;
-  background:linear-gradient(135deg,var(--gold),var(--gold2));
-  color:#1A1206;font-size:14px;font-weight:700;letter-spacing:.3px;
-  cursor:pointer;font-family:var(--font);margin-top:8px;
-  transition:all .12s;
-}
-.login-btn:hover{opacity:.9;transform:translateY(-1px);}
-.login-btn:active{transform:scale(.98);}
-.login-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
-
-@keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-8px);}40%{transform:translateX(8px);}60%{transform:translateX(-6px);}80%{transform:translateX(6px);}}
-.shake{animation:shake .35s ease;}
-
-.login-status{margin-top:20px;font-size:12px;font-weight:500;color:rgba(255,255,255,.25);text-align:center;min-height:18px;transition:all .2s;letter-spacing:.3px;}
-.login-status.error{color:#EF4444;}
-.login-status.ok{color:#22C55E;}
-
-.login-footer{position:absolute;bottom:24px;display:flex;align-items:center;gap:6px;font-size:10.5px;color:rgba(255,255,255,.18);letter-spacing:.5px;}
-/* Phones: a 16px gutter, and 16px inputs so iOS does not zoom in. */
-@media (max-width:480px){
-  .login-card{width:calc(100% - 32px);padding:36px 22px 28px;border-radius:20px;}
-  .login-brand{font-size:22px;}
-  .login-tagline{letter-spacing:2px;margin-bottom:28px;}
-  .field-input{font-size:16px;}
-}
+@media (prefers-reduced-motion:reduce){.login-card,.brand-mascot{animation:none}}
 </style>
 </head>
 <body>
-
-<div class="login-bg">
-  <div class="bg-orb bg-orb-1"></div>
-  <div class="bg-orb bg-orb-2"></div>
-  <div class="bg-orb bg-orb-3"></div>
-  <div class="login-grid"></div>
-</div>
-
 <div class="login-card" id="loginCard">
-  <div class="login-logo-wrap">
-    <img src="/assets/hg-logo.png" alt="HG Logo" id="loginLogo">
-  </div>
-  <div class="login-brand">HG CHAT AI AGENT</div>
-  <div class="login-tagline">Agent Intelligence Platform</div>
-  <div class="login-divider"></div>
-  <div class="pin-label">Sign in to continue</div>
+  <aside class="brand" aria-hidden="true">
+    <img class="brand-logo" src="/assets/login/reddie-logotype.webp" alt="">
+    <p class="brand-tag">AI agent yang bekerja untuk tim kamu: chat, file, jadwal, dan lebih banyak lagi.</p>
+    <div class="brand-pills"><span>Multi Agent</span><span>Data Room</span><span>Schedule</span></div>
+    <img class="brand-mascot" src="/assets/login/reddie-character.webp" alt="">
+  </aside>
 
-  <form id="loginForm" autocomplete="on">
-    <div class="field-group">
-      <label class="field-label" for="fUser">Username</label>
-      <input class="field-input" id="fUser" name="username" type="text" placeholder="Username" autocomplete="username" required>
-    </div>
-    <div class="field-group">
-      <label class="field-label" for="fPass">Password</label>
-      <input class="field-input" id="fPass" name="password" type="password" placeholder="••••••••" autocomplete="current-password" required>
-    </div>
-    <button class="login-btn" type="submit" id="loginBtn">Sign In</button>
-  </form>
+  <main class="form-side">
+    <div class="eyebrow">Reddie Agent Console</div>
+    <h1>Masuk ke workspace kamu</h1>
+    <p class="sub">Gunakan email dan password akun Reddie kamu.</p>
 
-  <div class="login-status" id="loginStatus">Secured by HG Intelligence</div>
+    <form id="loginForm" autocomplete="on" novalidate>
+      <div class="field">
+        <label for="fUser">Email <i>*</i></label>
+        <input class="inp" id="fUser" name="username" type="text" inputmode="email" autocomplete="username" required>
+        <div class="hint">Email yang kamu pakai saat mendaftar. Akun tim memakai username.</div>
+      </div>
+      <div class="field">
+        <label for="fPass">Password <i>*</i></label>
+        <div class="pw">
+          <input class="inp" id="fPass" name="password" type="password" autocomplete="current-password" required>
+          <button type="button" id="pwToggle" aria-label="Tampilkan password">Lihat</button>
+        </div>
+      </div>
+      <button class="btn btn-red" type="submit" id="loginBtn">Masuk</button>
+    </form>
+
+    <!-- EPIC-034: trial accounts may sign in with Google; shown only when it is set up. -->
+    <div id="googleWrap">
+      <div class="or">atau</div>
+      <a class="btn btn-line" id="googleBtn" href="/auth/google/start">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+        Lanjut dengan Google
+      </a>
+    </div>
+
+    <div class="status" id="loginStatus" role="status" aria-live="polite"></div>
+    <p class="foot">Belum punya akun? <a href="https://reddie.id/#section-contact">Coba gratis 7 hari</a></p>
+  </main>
 </div>
-
-<div class="login-footer">HG Chat AI Agent &nbsp;·&nbsp; v1.0 &nbsp;·&nbsp; All rights reserved</div>
 
 <script>
 const form = document.getElementById('loginForm');
 const card = document.getElementById('loginCard');
 const status = document.getElementById('loginStatus');
 const btn = document.getElementById('loginBtn');
+const pass = document.getElementById('fPass');
+
+document.getElementById('pwToggle').onclick = (e) => {
+  const show = pass.type === 'password';
+  pass.type = show ? 'text' : 'password';
+  e.currentTarget.textContent = show ? 'Sembunyi' : 'Lihat';
+  e.currentTarget.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+};
+
+// EPIC-034: messages from the sign-up and Google flows, and the Google button.
+(() => {
+  const q = new URLSearchParams(location.search);
+  if (q.get('akun') === 'ada') {
+    if (q.get('email')) document.getElementById('fUser').value = q.get('email');
+    status.textContent = 'Email ini sudah terdaftar. Masuk dengan password, atau dengan Google.';
+    pass.focus();
+  } else if (q.get('verifikasi') === 'ok') {
+    // EPIC-035: back from the verification page with a new password.
+    if (q.get('email')) document.getElementById('fUser').value = q.get('email');
+    status.textContent = 'Email terverifikasi dan password tersimpan. Masuk dengan password barumu.';
+    status.className = 'status ok';
+    pass.focus();
+  } else if (q.get('sandi') === 'dibuat') {
+    // The Setup Wizard's password step ends the sign-up session.
+    if (q.get('email')) document.getElementById('fUser').value = q.get('email');
+    status.textContent = 'Password tersimpan. Masuk dengan email dan password barumu, lalu siapkan agent pertamamu.';
+    status.className = 'status ok';
+    pass.focus();
+  } else if (q.get('verifikasi') === 'gagal') {
+    status.textContent = 'Tautan verifikasi sudah dipakai atau kedaluwarsa. Daftar lagi di reddie.id dengan email yang sama untuk mendapat tautan baru.';
+    status.className = 'status error';
+  } else if (q.get('google') === 'gagal') {
+    status.textContent = 'Masuk dengan Google gagal. Coba lagi.';
+    status.className = 'status error';
+  }
+  fetch('/auth/google/enabled').then((r) => r.json()).then((d) => { if (d && d.enabled) document.getElementById('googleWrap').style.display = 'block'; }).catch(() => {});
+})();
+
+const fail = (msg) => {
+  status.textContent = msg;
+  status.className = 'status error';
+  card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+  btn.disabled = false;
+  btn.textContent = 'Masuk';
+};
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const username = document.getElementById('fUser').value;
-  const password = document.getElementById('fPass').value;
+  const username = document.getElementById('fUser').value.trim();
+  const password = pass.value;
+  if (!username) { document.getElementById('fUser').focus(); return; }
+  if (!password) { pass.focus(); return; }
   btn.disabled = true;
-  status.textContent = 'Checking…';
-  status.className = 'login-status';
+  btn.textContent = 'Memeriksa…';
+  status.textContent = '';
+  status.className = 'status';
   try {
     const res = await fetch('/login', {
       method: 'POST',
@@ -148,21 +204,18 @@ form.addEventListener('submit', async (e) => {
     if (res.ok) {
       const data = await res.json().catch(() => ({}));
       const name = data.user && data.user.displayName;
-      status.textContent = name ? 'Welcome back, ' + name + '!' : 'Access granted. Welcome back!';
-      status.className = 'login-status ok';
-      setTimeout(() => { location.href = '/'; }, 500);
+      status.textContent = name ? 'Selamat datang, ' + name + '!' : 'Berhasil masuk.';
+      status.className = 'status ok';
+      setTimeout(() => { location.href = '/'; }, 400);
       return;
     }
     if (res.status === 429) {
       const wait = Number(res.headers.get('Retry-After')) || 900;
-      throw new Error('Too many attempts. Try again in ' + Math.ceil(wait / 60) + ' minute(s).');
+      return fail('Terlalu banyak percobaan. Coba lagi dalam ' + Math.ceil(wait / 60) + ' menit.');
     }
-    throw new Error('Invalid username or password.');
+    fail('Email/username atau password salah.');
   } catch (err) {
-    status.textContent = err.message.startsWith('Too many') ? err.message : 'Invalid username or password.';
-    status.className = 'login-status error';
-    card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
-    btn.disabled = false;
+    fail('Tidak bisa terhubung. Periksa koneksi lalu coba lagi.');
   }
 });
 </script>

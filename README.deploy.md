@@ -105,3 +105,31 @@ ke `https://agenticreddie.reddie.id/trial` (demo simulasi dari `trial/console.ht
 
 - Sumber landing: `/home/wit/docker-infra/landing` (`index.html`, `style/script.js`).
   Cadangan sebelum diubah: `/mnt/hdd1/backup/reddie-landing/`.
+
+## Akun trial dari reddie.id (EPIC-034)
+
+Formulir di reddie.id membuat akun trial dan membuka `/console` sungguhan.
+Akun trial: 7 hari, 50 pesan/hari, maks. 3 agent; data dan agent terpisah dari
+tim, di container `hermes-trial` (data `data/hermes-trial`, file `data/media-trial`).
+
+- Menyiapkan Hermes trial: `HERMES_SERVICE=hermes-trial HERMES_DATA_SUBDIR=hermes-trial /mnt/hdd2/deploy/apps/agenticreddie/hermes-setup.sh`
+- Menonaktifkan akun trial: `docker compose exec app node scripts/users.js disable <username t-…>`
+- Login Google (aktif bila diisi): buat OAuth Client (Web) di Google Cloud Console dengan
+  redirect URI `https://agenticreddie.reddie.id/auth/google/callback`, lalu isi di `.env`:
+  `CHAT_GOOGLE_SSO_CLIENT_ID=` dan `CHAT_GOOGLE_SSO_CLIENT_SECRET=`, kemudian `project-up`.
+
+## Verifikasi email pendaftar (EPIC-035)
+
+Mati sampai Resend diatur; selama mati, pendaftaran langsung membuka `/console`.
+Setelah aktif: formulir reddie.id → email "Verifikasi email" → halaman
+"Buat password" (`/verify`) → halaman login → `/console` (wizard mulai dari agent).
+
+1. Di resend.com, tambahkan domain pengirim (mis. `reddie.id`) dan pasang
+   record DNS yang diminta sampai statusnya Verified.
+2. Buat API key (izin Sending), lalu isi sendiri di `.env` server:
+   `CHAT_RESEND_API_KEY=re_…` dan `CHAT_MAIL_FROM=Reddie <halo@reddie.id>`.
+3. `project-up`.
+
+- Tautan berlaku 24 jam dan sekali pakai. Daftar ulang dengan email yang sama
+  mengirim tautan baru (paling cepat satu menit sekali).
+- Email gagal terkirim tercatat di audit (`trial_verify_mail_failed`) dan log app.

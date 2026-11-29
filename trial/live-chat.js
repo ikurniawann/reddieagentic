@@ -11,12 +11,13 @@ async function lmaLoad(){
   LMA.agents=d.agents||[];LMA.baseAnswers=d.baseAnswers||0;LMA.loaded=true;
   if(LIVE.persona)LIVE.persona=LMA.agents.find(a=>a.id===LIVE.persona.id)||null;
 }
-const liveWho=()=>LIVE.persona?{name:LIVE.persona.name,color:LIVE.persona.color}:{name:S.agent.name,color:S.agent.color};
-const liveConvCount=()=>1+LMA.agents.filter(a=>a.enabled).length;
+const liveWho=()=>LIVE.persona?{name:LIVE.persona.name,color:LIVE.persona.color}:TRIAL.role==='trial'?{name:'Agent',color:S.agent.color}:{name:S.agent.name,color:S.agent.color};
+const liveConvCount=()=>(TRIAL.role==='trial'?0:1)+LMA.agents.filter(a=>a.enabled).length;
 function liveConvList(){
   const item=(id,name,sub,color)=>{const on=(LIVE.persona?LIVE.persona.id:'')===id;
     return `<button class="conv ${on?'on':''}" data-live-persona="${esc(id)}"><span class="av" style="background:${color}"><span style="width:40px;height:40px">${mascot(color)}</span></span><span class="t"><b>${esc(name)}</b><small>${esc(sub)}</small></span></button>`};
-  return item('',S.agent.name+' Console','Agent utama',S.agent.color)+LMA.agents.filter(a=>a.enabled).map(a=>item(a.id,a.name,a.role||'Agent',a.color)).join('');
+  // A trial account has no shared base agent (EPIC-034): only its own agents.
+  return (TRIAL.role==='trial'?'':item('',S.agent.name+' Console','Agent utama',S.agent.color))+LMA.agents.filter(a=>a.enabled).map(a=>item(a.id,a.name,a.role||'Agent',a.color)).join('');
 }
 // Switches the Console chat to another agent and loads its latest conversation.
 function livePick(id){
@@ -90,6 +91,7 @@ function liveRender(){
     ?`<div class="msg ai"><div class="bub" style="border:1px solid var(--red);color:var(--red)">${esc(m.content)}<button class="btn btn-line btn-sm" data-live-retry="1" style="margin-top:10px;display:flex">${ic('refresh',14)}Coba lagi</button></div><span class="meta">Gagal · ${liveTime(m.createdAt)}</span></div>`
     :`<div class="msg ai"><div class="bub">${liveMd(m.content)}${liveAtt(m)}</div><span class="meta">${esc(who)} · ${liveTime(m.createdAt)}</span></div>`).join('');
   if(!LIVE.loaded)h=LIVE_TYPING;
+  else if(TRIAL.role==='trial'&&!LIVE.persona)h=`<div class="msg ai"><div class="bub">Belum ada agent. Buat agent pertamamu dulu.<button class="btn btn-red btn-sm" data-wizard="1" style="margin-top:10px;display:flex">${ic('wand',14)}Buka Setup Wizard</button></div></div>`;
   else if(!LIVE.msgs.length)h=`<div class="msg ai"><div class="bub">Halo ${esc(TRIAL.first)}! Aku ${esc(who)}. Tulis pesanmu di bawah, aku jawab langsung.</div></div>`;
   if(LIVE.busy)h+=LIVE_TYPING;
   el.innerHTML=h;el.scrollTop=el.scrollHeight;
@@ -113,6 +115,8 @@ async function liveLoad(){
   if(LIVE.loading)return;LIVE.loading=true;
   try{
     if(!LMA.loaded){try{await lmaLoad();const l=$('#convList');if(l&&liveOnScreen())l.innerHTML=liveConvList()}catch(e){}}
+    if(TRIAL.role==='trial'&&!LIVE.persona){LIVE.persona=LMA.agents.find(a=>a.enabled)||null;const l=$('#convList');if(l&&liveOnScreen())l.innerHTML=liveConvList()}
+    if(TRIAL.role==='trial'&&!LIVE.persona){LIVE.loaded=true;LIVE.loading=false;if(liveOnScreen())liveRender();return}
     if(!LIVE.cid){
       const p=LIVE.persona?LIVE.persona.id:'none';
       const d=await liveApi('GET','/api/conversations?agent='+encodeURIComponent(TRIAL.agentId)+'&persona='+encodeURIComponent(p));

@@ -15,7 +15,14 @@ function lhActivityRow(a){
 function liveHomePage(){
   const d=LHOME.data,h=LHOME.hermes,name=S.agent.name;
   const v=x=>d?x:'…';
-  const steps=[
+  const tr=TRIAL.role==='trial',ts=TRIAL.trial||{};
+  const steps=tr?[
+    ['Password dibuat',!!ts.passwordSet,'wizard'],
+    ['Agent pertama dibuat',!!(d&&d.agents.extra),'wizard'],
+    ['Pesan pertama',!!(d&&d.conversations),'chat'],
+    ['File pertama di Data Room',!!(d&&d.files.total),'data'],
+    ['WhatsApp terhubung',false,'wa'],
+    ['Telegram terhubung',false,'tg']]:[
     [`Agent ${name} aktif`,h===true,'chat'],
     ['Agent tambahan dibuat',!!(d&&d.agents.extra),'multi'],
     ['Jadwal pertama dibuat',!!(d&&d.routines.total),'schedule'],
@@ -28,8 +35,8 @@ function liveHomePage(){
   <div class="hero">
     <div class="mas">${mascot(S.agent.color)}</div>
     <div>
-      <h2>Halo ${esc(TRIAL.first)}, ${esc(name)} siap kerja 👋</h2>
-      <p>${esc(name)} dan agent lain berjalan di server. Ajak ngobrol, beri tugas terjadwal, atau simpan file kerja di Data Room.</p>
+      <h2>Halo ${esc(TRIAL.first)}, ${tr?'selamat datang di Reddie':esc(name)+' siap kerja'} 👋</h2>
+      <p>${tr?`Akun trial kamu aktif ${ts.expired?'(sudah berakhir)':ts.daysLeft+' hari lagi'}. Pakai ${(d&&d.today.questions)||ts.messagesToday||0} dari ${ts.dailyLimit||50} pesan hari ini.`:esc(name)+' dan agent lain berjalan di server. Ajak ngobrol, beri tugas terjadwal, atau simpan file kerja di Data Room.'}</p>
       <div class="pills">
         ${pill(h===true,h===null?'Memeriksa agent…':h?'Agent online':'Agent tidak terjangkau')}
         ${pill(false,'WhatsApp belum tersambung')}
@@ -54,7 +61,7 @@ function liveHomePage(){
     <div class="card">
       <div class="card-h"><div><h3>Status setup</h3><p>${done} dari ${steps.length} langkah selesai</p></div></div>
       <div class="meter" style="margin-bottom:12px"><i style="width:${done/steps.length*100}%"></i></div>
-      ${steps.map(([t,ok,g])=>`<div class="list-row"><div class="ico-box ${ok?'green':''}">${ic(ok?'check':'clock',18)}</div><div class="t"><b>${t}</b><small>${ok?'Selesai':g==='wa'||g==='tg'?'Segera tersedia':'Belum'}</small></div>${ok||g==='wa'||g==='tg'?'':`<button class="btn btn-line btn-sm" data-go="${g}">Atur</button>`}</div>`).join('')}
+      ${steps.map(([t,ok,g])=>`<div class="list-row"><div class="ico-box ${ok?'green':''}">${ic(ok?'check':'clock',18)}</div><div class="t"><b>${t}</b><small>${ok?'Selesai':g==='wa'||g==='tg'?'Segera tersedia':'Belum'}</small></div>${ok||g==='wa'||g==='tg'?'':g==='wizard'?`<button class="btn btn-line btn-sm" data-wizard="1">Atur</button>`:`<button class="btn btn-line btn-sm" data-go="${g}">Atur</button>`}</div>`).join('')}
     </div>
   </div>
   <div class="grid g3" style="margin-top:16px">
@@ -68,6 +75,7 @@ async function liveHomeAfter(){
     fetch('/healthz',{credentials:'same-origin'}).then(r=>r.json()).catch(()=>null)]);
   LHOME.data=s;LHOME.hermes=!!(hz&&hz.hermes==='ok');LHOME.loaded=true;
   if(page==='home')$('#content').innerHTML=liveHomePage();
+  lwzAutoOpen();
 }
 /* Pages that are not connected yet: what they will do, no sample data. */
 const LNOT={
@@ -89,8 +97,8 @@ function liveNotif(){
   return `<div style="padding:8px 10px 4px"><b>Aktivitas terbaru</b></div>`+(a.length?a.slice(0,4).map(lhActivityRow).join(''):`<div class="hint" style="padding:10px">Belum ada aktivitas.</div>`);
 }
 function liveUserModal(){
-  modal(`<div class="row" style="margin-bottom:18px"><div class="avatar" style="width:52px;height:52px;font-size:20px">${esc(TRIAL.initial)}</div><div><h3>${esc(TRIAL.name)}</h3><p class="hint">${TRIAL.role==='admin'?'Admin':'Anggota'} · akun tim</p></div></div>
-  <a class="list-row" style="width:100%;text-decoration:none;color:inherit" href="/"><div class="ico-box">${ic('grid',18)}</div><div class="t"><b>Buka aplikasi tim</b><small>Tampilan lama: Discussion, Tasks, Reports, Settings</small></div></a>
+  modal(`<div class="row" style="margin-bottom:18px"><div class="avatar" style="width:52px;height:52px;font-size:20px">${esc(TRIAL.initial)}</div><div><h3>${esc(TRIAL.name)}</h3><p class="hint">${TRIAL.role==='trial'?'Akun trial':TRIAL.role==='admin'?'Admin · akun tim':'Anggota · akun tim'}</p></div></div>
+  ${TRIAL.role==='trial'?`<button class="list-row" style="width:100%;text-align:left" data-upgrade="1"><div class="ico-box red">${ic('zap',18)}</div><div class="t"><b>Upgrade</b><small>Trial ${(TRIAL.trial||{}).expired?'sudah berakhir':((TRIAL.trial||{}).daysLeft+' hari lagi')}</small></div></button>`:`<a class="list-row" style="width:100%;text-decoration:none;color:inherit" href="/"><div class="ico-box">${ic('grid',18)}</div><div class="t"><b>Buka aplikasi tim</b><small>Tampilan lama: Discussion, Tasks, Reports, Settings</small></div></a>`}
   <button class="list-row" style="width:100%;text-align:left" id="liveLogout"><div class="ico-box red">${ic('logout',18)}</div><div class="t"><b>Keluar</b><small>Akhiri sesi di perangkat ini</small></div></button>
   <div class="modal-foot"><button class="btn btn-line" data-close>Tutup</button></div>`);
   $('#liveLogout').onclick=async()=>{try{await fetch('/logout',{method:'POST',credentials:'same-origin'})}catch(e){}location.href='/login'};

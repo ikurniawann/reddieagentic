@@ -38,6 +38,9 @@ const { createAgentFiles } = require('./lib/agent-files');
 const { createConsoleAgents } = require('./lib/console-agents');
 const { createHermesProfiles } = require('./lib/hermes-profiles');
 const { createDataroomFolders } = require('./lib/dataroom-folders');
+const { createTrialAccounts, MAX_AGENTS: TRIAL_MAX_AGENTS } = require('./lib/trial-accounts');
+const { createGoogleSso } = require('./lib/google-sso');
+const { createMailer, verificationEmail } = require('./lib/mailer');
 const trialLib = require('./lib/trial');
 
 // Fail fast on bad config. Production (systemd) must provide the Hermes
@@ -347,10 +350,10 @@ function handleTrialPage(req, res, user) {
 
 // GET /console — logged-in accounts only (the caller has checked). The page's
 // Console conversation uses /api/conversations with CONSOLE_AGENT.
-function handleConsolePage(req, res, user) {
+function handleConsolePage(req, res, user, isTrial = false) {
   req.resume();
   let html;
-  try { html = trial.page(user.displayName || user.username, { liveAgentId: CONSOLE_AGENT, maxUpload: MAX_UPLOAD_BYTES, role: user.role }); } catch (err) {
+  try { html = trial.page(user.displayName || user.username, { liveAgentId: CONSOLE_AGENT, maxUpload: MAX_UPLOAD_BYTES, role: isTrial ? 'trial' : user.role, trial: isTrial ? trialAccounts.status(user) : undefined }); } catch (err) {
     console.error('console page:', err.message);
     res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end('Console sedang tidak tersedia.');
@@ -364,6 +367,161 @@ function handleConsolePage(req, res, user) {
     'Referrer-Policy': 'strict-origin-when-cross-origin'
   });
   res.end(html);
+}
+
+// ---------------------------------------------------------------------------
+// Trial accounts from reddie.id (EPIC-034). A trial account gets the console
+// with its own workspace: its own agents, folders and files, on a separate
+// Hermes container that sees trial files only. Off unless CHAT_TRIAL_SIGNUP=on.
+const auditEvent = (event, username, detail) => audit.record(db, { event, username, ip: 'web', detail });
+const trialAccounts = createTrialAccounts({ db, onEvent: auditEvent });
+const TRIAL_SIGNUP = (process.env.CHAT_TRIAL_SIGNUP || 'off').toLowerCase() === 'on';
+const PUBLIC_URL = (process.env.CHAT_PUBLIC_URL || 'https://agenticreddie.reddie.id').replace(/\/+$/, '');
+// EPIC-035: with Resend set up, a form sign-up gets a verification email and
+// no session; the link opens a page that sets the password, then the login.
+// Without it, sign-up logs in at once (the EPIC-034 behaviour).
+const mailer = createMailer({
+  apiKey: process.env.CHAT_RESEND_API_KEY || '',
+  from: process.env.CHAT_MAIL_FROM || '',
+  url: process.env.CHAT_RESEND_URL || undefined
+});
+const SIGNUP_SENT = process.env.CHAT_SIGNUP_SENT_URL || 'https://reddie.id/?daftar=cek-email#section-contact';
+if (!/^https?:\/\/[^\s"'<>]+$/.test(SIGNUP_SENT)) configError('CHAT_SIGNUP_SENT_URL must be an http(s) URL');
+const googleSso = createGoogleSso({
+  clientId: process.env.CHAT_GOOGLE_SSO_CLIENT_ID || '',
+  clientSecret: process.env.CHAT_GOOGLE_SSO_CLIENT_SECRET || '',
+  redirectUri: PUBLIC_URL + '/auth/google/callback'
+});
+// The only API routes a trial account can reach.
+const TRIAL_ALLOW = [
+  /^\/api\/conversations(\/|$)/, /^\/api\/files\//, /^\/api\/agents\/[^/]+\/files(\/|$)/,
+  /^\/api\/dataroom\/folders(\/|$)/, /^\/api\/console\/summary$/, /^\/api\/console-agents(\/|$)/, /^\/api\/trial\//
+];
+let trialCtx = null;
+if (TRIAL_SIGNUP) {
+  const tMedia = process.env.CHAT_TRIAL_MEDIA_DIR || path.join(path.dirname(path.resolve(MEDIA_DIR)), 'media-trial');
+  fs.mkdirSync(tMedia, { recursive: true, mode: 0o770 });
+  const tFolders = createDataroomFolders({ db, mediaDir: tMedia, agents: [], workspace: 'trial', onEvent: auditEvent });
+  const tFiles = createAgentFiles({ db, mediaDir: tMedia, agents: [], hermesHome: process.env.CHAT_HERMES_HOME || path.join(os.homedir(), '.hermes') });
+  const tAgents = createConsoleAgents({
+    db, workspace: 'trial', perOwnerMax: TRIAL_MAX_AGENTS, folders: tFolders, onEvent: auditEvent,
+    hermes: process.env.CHAT_TRIAL_HERMES_DATA ? createHermesProfiles({ dataDir: process.env.CHAT_TRIAL_HERMES_DATA, template: CONSOLE_AGENT }) : null
+  });
+  trialCtx = {
+    mediaDir: tMedia, folders: tFolders, agentFiles: tFiles,
+    api: createApi({
+      db, gateway: createGateway({ url: process.env.CHAT_TRIAL_HERMES_URL || GATEWAY, key: HERMES_API_KEY }),
+      agents: [CONSOLE_AGENT], mediaDir: tMedia, agentFiles: tFiles, folders: tFolders, consoleAgents: tAgents,
+      workspace: 'trial', allow: TRIAL_ALLOW, trialAccounts
+    })
+  };
+}
+const teamCtx = { mediaDir: MEDIA_DIR, folders, agentFiles };
+// Sign-ups and Google sign-ins per address: enough for a person, not for a script.
+const signupLimiter = auth.createRateLimiter({ max: 10, windowMs: 60 * 60 * 1000 });
+
+function signupThrottled(req, res) {
+  const key = 'signup:' + clientIp(req);
+  if (signupLimiter.retryAfter(key)) {
+    req.resume();
+    res.writeHead(429, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end('Terlalu banyak pendaftaran dari alamat ini. Coba lagi nanti.');
+    return true;
+  }
+  signupLimiter.fail(key);
+  return false;
+}
+
+function startSession(req, res, user, location) {
+  setSessionCookie(req, res, auth.createSession(db, user.id, req.headers['user-agent']));
+  redirect(res, location);
+}
+
+// POST /signup — the reddie.id form (name, phone, email), after the landing
+// page has stored the lead. A taken email goes to the login page instead.
+// No session is made here: the visitor creates a password on /verify (opened
+// from the email, or straight away while email is off), then logs in.
+function handleSignup(req, res) {
+  if (signupThrottled(req, res)) return;
+  if (!trial.originAllowed(req.headers)) { req.resume(); return redirect(res, TRIAL_LANDING); }
+  readBody(req, 4096, async (body) => {
+    const q = new URLSearchParams(body);
+    try {
+      const verify = mailer.enabled();
+      const r = await trialAccounts.signUpForm({ name: q.get('name'), phone: q.get('phone'), email: q.get('email') }, { verify });
+      if (r.exists) return redirect(res, '/login?akun=ada&email=' + encodeURIComponent(r.email));
+      if (!verify) return redirect(res, '/verify?token=' + encodeURIComponent(r.verifyToken));
+      if (r.verifyToken) {
+        const mail = verificationEmail({ name: r.name, link: PUBLIC_URL + '/verify?token=' + encodeURIComponent(r.verifyToken) });
+        try { await mailer.send({ to: r.email, ...mail }); } catch (e) {
+          console.error('verification mail:', e.message);
+          auditEvent('trial_verify_mail_failed', r.user ? r.user.username : null, e.message.slice(0, 200));
+        }
+      }
+      redirect(res, SIGNUP_SENT);
+    } catch (e) {
+      if (!e.status) console.error('signup:', e.message);
+      redirect(res, TRIAL_LANDING);
+    }
+  });
+}
+
+// GET /verify?token= — the link in the verification email: a page that sets
+// the password. POST /verify {token, password} uses the link up.
+const VERIFY_PAGE = path.join(PUBLIC, 'verify.html');
+function handleVerifyPage(req, res, url) {
+  req.resume();
+  const t = trialAccounts.checkToken(url.searchParams.get('token') || '');
+  if (!t) return redirect(res, '/login?verifikasi=gagal');
+  fs.readFile(VERIFY_PAGE, 'utf8', (err, html) => {
+    if (err) { res.writeHead(500); res.end(); return; }
+    const email = JSON.stringify(t.email).replace(/</g, '\\u003c');
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+    res.end(html.replace('__EMAIL__', () => email));
+  });
+}
+const verifyLimiter = auth.createRateLimiter({ max: 20, windowMs: 15 * 60 * 1000 });
+function handleVerifySubmit(req, res) {
+  const key = 'verify:' + clientIp(req);
+  if (verifyLimiter.retryAfter(key)) { req.resume(); return sendJson(res, 429, { error: 'Terlalu banyak percobaan. Coba lagi nanti.' }); }
+  readBody(req, 4096, async (body) => {
+    let d = {};
+    try { d = JSON.parse(body) || {}; } catch (e) { /* treated as empty */ }
+    try {
+      const r = await trialAccounts.completeVerification(String(d.token || ''), d.password);
+      sendJson(res, 200, { ok: true, email: r.email });
+    } catch (e) {
+      if (e.status === 410) verifyLimiter.fail(key);
+      if (!e.status) console.error('verify:', e.message);
+      sendJson(res, e.status || 500, { error: e.status ? e.message : 'Gagal menyimpan password.' });
+    }
+  });
+}
+
+const G_STATE = 'g_state';
+function handleGoogleStart(req, res) {
+  req.resume();
+  if (!googleSso.enabled()) return redirect(res, TRIAL_LANDING);
+  if (signupThrottled(req, res)) return;
+  const state = crypto.randomBytes(16).toString('hex');
+  const secure = visitorScheme(req) === 'https';
+  res.setHeader('Set-Cookie', `${G_STATE}=${state}; Path=/auth/google; HttpOnly; SameSite=Lax; Max-Age=600` + (secure ? '; Secure' : ''));
+  redirect(res, googleSso.startUrl(state));
+}
+async function handleGoogleCallback(req, res, url) {
+  req.resume();
+  const state = url.searchParams.get('state') || '';
+  const saved = getCookie(req, G_STATE) || '';
+  const fail = (why) => { console.error('google sso:', why); redirect(res, '/login?google=gagal'); };
+  if (!googleSso.enabled()) return redirect(res, TRIAL_LANDING);
+  if (!state || state.length !== saved.length || !crypto.timingSafeEqual(Buffer.from(state), Buffer.from(saved))) return fail('state tidak cocok');
+  const code = url.searchParams.get('code');
+  if (!code) return fail(url.searchParams.get('error') || 'tanpa kode');
+  try {
+    const who = await googleSso.exchange(code);
+    const r = await trialAccounts.signInGoogle(who);
+    startSession(req, res, r.user, '/console#home');
+  } catch (e) { fail(e.message); }
 }
 
 // Keep only a basename, and only characters that are safe in a shell argument
@@ -390,7 +548,7 @@ function sendJson(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
-function handleUpload(req, res, user) {
+function handleUpload(req, res, user, ctx = teamCtx) {
   const { stem, ext } = sanitizeUploadName(req.headers['x-upload-name']);
   if (!ext || !ALLOWED_EXT.has(ext)) {
     req.resume();
@@ -400,11 +558,11 @@ function handleUpload(req, res, user) {
   // person inside it (EPIC-021).
   const agentId = String(req.headers['x-upload-agent'] || '').trim();
   // EPIC-032: any Data Room folder (team agent, console agent, or custom).
-  if (!folders.has(agentId)) {
+  if (!ctx.folders.has(agentId, user)) {
     req.resume();
     return sendJson(res, 400, { error: 'Folder tujuan lampiran tidak dikenal' });
   }
-  const targetDir = media.userDir(MEDIA_DIR, agentId, user);
+  const targetDir = media.userDir(ctx.mediaDir, agentId, user);
   const declared = Number(req.headers['content-length'] || 0);
   if (declared > MAX_UPLOAD_BYTES) {
     req.resume();
@@ -454,7 +612,7 @@ function handleUpload(req, res, user) {
     req.on('error', () => fail(400, 'Upload terputus'));
     out.on('error', (err) => fail(500, 'Gagal menyimpan file: ' + err.message));
     const finish = (size) => {
-      try { agentFiles.record(fileName, { agentId, userId: user.id, source: 'upload' }); } catch (e) { console.error('agent files:', e.message); }
+      try { ctx.agentFiles.record(fileName, { agentId, userId: user.id, source: 'upload' }); } catch (e) { console.error('agent files:', e.message); }
       sendJson(res, 200, { name: fileName, path: dest, size });
     };
 
@@ -538,7 +696,7 @@ function setSessionCookie(req, res, token, maxAge = COOKIE_MAX_AGE) {
 }
 
 // Anonymous visitors may load these (the login page shows the logo).
-const PUBLIC_PATHS = new Set(['/assets/hg-logo.png']);
+const PUBLIC_PATHS = new Set(['/assets/hg-logo.png', '/assets/login/reddie-logotype.webp', '/assets/login/reddie-character.webp']);
 const HOST_RE = /^[A-Za-z0-9.-]+(:\d{1,5})?$/;
 
 function readBody(req, limit, cb) {
@@ -551,7 +709,8 @@ function handleLogin(req, res) {
   readBody(req, 10 * 1024, async (body) => {
     let creds = {};
     try { creds = JSON.parse(body) || {}; } catch (e) { /* treated as empty */ }
-    const username = String(creds.username || '').trim().toLowerCase().slice(0, 64);
+    // EPIC-034: a trial account logs in with its email.
+    const username = trialAccounts.usernameForLogin(String(creds.username || '').trim().toLowerCase().slice(0, 200)).slice(0, 64);
     const ipKey = 'ip:' + clientIp(req);
     const userKey = 'user:' + username;
 
@@ -660,6 +819,21 @@ const server = http.createServer((req, res) => {
   if (TRIAL_PUBLIC && urlNoQuery === '/trial/start' && req.method === 'POST') { handleTrialStart(req, res); return; }
   if (TRIAL_PUBLIC && urlNoQuery === '/trial' && req.method === 'GET') { handleTrialPage(req, res, user); return; }
 
+  // Public: trial sign-up and Google sign-in (EPIC-034).
+  if (TRIAL_SIGNUP && urlNoQuery === '/signup' && req.method === 'POST') { handleSignup(req, res); return; }
+  if (TRIAL_SIGNUP && urlNoQuery === '/verify' && req.method === 'GET') { handleVerifyPage(req, res, reqUrl); return; }
+  if (TRIAL_SIGNUP && urlNoQuery === '/verify' && req.method === 'POST') { handleVerifySubmit(req, res); return; }
+  if (urlNoQuery === '/auth/google/enabled' && req.method === 'GET') {
+    req.resume();
+    const origin = req.headers.origin;
+    const cors = origin && TRIAL_ORIGINS.has(origin) ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors });
+    res.end(JSON.stringify({ enabled: TRIAL_SIGNUP && googleSso.enabled(), url: PUBLIC_URL + '/auth/google/start' }));
+    return;
+  }
+  if (TRIAL_SIGNUP && urlNoQuery === '/auth/google/start' && req.method === 'GET') { handleGoogleStart(req, res); return; }
+  if (TRIAL_SIGNUP && urlNoQuery === '/auth/google/callback' && req.method === 'GET') { handleGoogleCallback(req, res, reqUrl); return; }
+
   // Integrations (EPIC-013): /api/v1/ uses an API key, not a login session.
   if (urlNoQuery.startsWith('/api/v1/')) { api.handleV1(req, res, reqUrl); return; }
 
@@ -673,6 +847,45 @@ const server = http.createServer((req, res) => {
     }
     res.writeHead(302, { Location: '/login', 'Cache-Control': 'no-store' });
     res.end();
+    return;
+  }
+
+  // EPIC-034: a trial account lives in /console and its own API, nothing else.
+  if (trialAccounts.isTrial(user) && !(urlNoQuery === '/api/profile/password' && req.method === 'POST')) {
+    if (!trialCtx) {
+      req.resume();
+      res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end('Akun trial sedang tidak aktif.');
+      return;
+    }
+    if (urlNoQuery === '/console' && req.method === 'GET') { handleConsolePage(req, res, user, true); return; }
+    if (urlNoQuery === '/upload' && req.method === 'POST') { handleUpload(req, res, user, trialCtx); return; }
+    if (urlNoQuery === '/api/me' && req.method === 'GET') {
+      req.resume();
+      sendJson(res, 200, { username: user.username, displayName: user.displayName, role: 'trial' });
+      return;
+    }
+    // The wizard's first password. Setting it ends every session, this one
+    // included: the visitor then logs in with email and the new password, and
+    // the wizard carries on at the agent step (owner's decision, EPIC-035).
+    if (urlNoQuery === '/api/trial/password' && req.method === 'POST') {
+      readBody(req, 1024, async (raw) => {
+        let body = {};
+        try { body = JSON.parse(raw || '{}'); } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+        try {
+          await trialAccounts.setFirstPassword(user, body.password);
+          setSessionCookie(req, res, '', 0);
+          sendJson(res, 200, { ok: true, email: trialAccounts.row(user.id).email, login: true });
+        } catch (e) { sendJson(res, e.status || 500, { error: e.status ? e.message : 'internal error' }); }
+      });
+      return;
+    }
+    if (urlNoQuery.startsWith('/api/')) {
+      if (!trialCtx.api.handle(req, res, user, reqUrl)) { req.resume(); sendJson(res, 404, { error: 'not found' }); }
+      return;
+    }
+    req.resume();
+    redirect(res, '/console');
     return;
   }
 

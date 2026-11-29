@@ -27,6 +27,7 @@ function lschChip(r){
   return '<span class="hint">Belum pernah</span>';
 }
 function liveSchedulePage(){
+  if(TRIAL.role==='trial')return `<div class="page-h"><div><h2>Schedule & Automation</h2><p>Tugas yang dijalankan agent pada jadwalnya.</p></div></div><div class="card" style="display:flex;gap:16px;align-items:center;padding:28px"><div class="ico-box amber" style="width:52px;height:52px;border-radius:16px">${ic('clock')}</div><div style="flex:1"><b style="font-size:16px">Segera untuk akun trial</b><p class="hint" style="margin-top:4px">Jadwal untuk agent milikmu sedang disiapkan.</p></div></div>`;
   const rows=LSCH.rows;
   const tiles=[['cal','Jadwal aktif',rows.filter(r=>r.enabled).length,'red'],['clock','Total jadwal',rows.length,'blue'],['check','Berhasil terakhir',rows.filter(r=>lschState(r)==='done').length,'green'],['x','Gagal terakhir',rows.filter(r=>lschState(r)==='error').length,'amber']];
   const body=!LSCH.loaded?'<tr><td colspan="7" class="empty">Memuat jadwal…</td></tr>'
@@ -90,4 +91,4 @@ function lschBind(){
       closeModal();toast('Jadwal dibuat');lschReload();
     }};
 }
-function liveScheduleAfter(){lschBind();lschReload()}
+function liveScheduleAfter(){if(TRIAL.role==='trial')return;lschBind();lschReload()}

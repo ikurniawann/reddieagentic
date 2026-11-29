@@ -12,6 +12,7 @@ services:
     env_file: .env
     depends_on:
       - hermes
+      - hermes-trial
     environment:
       TZ: Asia/Jakarta
       # Di dalam container server harus bind ke semua interface; yang membatasi
@@ -25,6 +26,13 @@ services:
       # profil agent dari halaman Multi Agent (EPIC-030). Aplikasi menulis
       # profil baru dan memanggil gateway.sock di sini.
       CHAT_HERMES_DATA: /app/data/hermes
+      # Akun trial dari reddie.id (EPIC-034): ruang kerja sendiri di Hermes
+      # terpisah yang hanya melihat file trial.
+      CHAT_TRIAL_SIGNUP: "on"
+      CHAT_TRIAL_HERMES_URL: http://hermes-trial:8642
+      CHAT_TRIAL_HERMES_DATA: /app/data/hermes-trial
+      CHAT_TRIAL_MEDIA_DIR: /app/data/media-trial
+      CHAT_PUBLIC_URL: https://agenticreddie.reddie.id
     ports:
       - "127.0.0.1:4010:4010"
     volumes:
@@ -69,6 +77,48 @@ services:
       # Path yang SAMA dengan di container app, supaya path lampiran yang
       # dikirim aplikasi langsung bisa dibuka agent.
       - ./data/media:/app/data/media
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: "2.0"
+          pids: 512
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      # Sebelum hermes-setup.sh dijalankan API server belum menyala, jadi yang
+      # dicek adalah proses gateway. Sesudahnya /health ikut dicek.
+      test: ["CMD-SHELL", "pgrep -f 'gateway run' >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  # Hermes untuk akun trial (EPIC-034). Sama dengan `hermes`, tapi datanya
+  # ./data/hermes-trial dan hanya folder file trial yang terpasang: agent
+  # trial tidak bisa membaca file tim.
+  hermes-trial:
+    image: nousresearch/hermes-agent:v0.23.5
+    restart: unless-stopped
+    command: gateway run
+    environment:
+      TZ: Asia/Jakarta
+      HERMES_UID: "1000"
+      HERMES_GID: "1000"
+      # Agent boleh menulis di datanya sendiri dan di folder file Data Room
+      # (EPIC-029, keputusan owner: baca dan tulis). Di luar dua folder ini
+      # tool file Hermes menolak menulis.
+      HERMES_WRITE_SAFE_ROOT: /opt/data:/app/data/media-trial
+    volumes:
+      - ./data/hermes-trial:/opt/data
+      # Path yang SAMA dengan di container app, supaya path lampiran yang
+      # dikirim aplikasi langsung bisa dibuka agent.
+      - ./data/media-trial:/app/data/media-trial
     security_opt:
       - no-new-privileges:true
     deploy:
