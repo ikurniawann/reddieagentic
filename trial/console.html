@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reddie — AI Agent Console</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --z:.8; --vh:calc(100vh / var(--z));
+  --bg:#f6f6f7; --surface:#ffffff; --surface-2:#f3f3f5; --line:#ececef; --line-2:#e2e2e6;
+  --text:#121214; --muted:#6b6b74; --muted-2:#9a9aa3;
+  --red:#c62d22; --red-2:#e0443a; --red-soft:#fdecea; --red-glow:rgba(198,45,34,.35);
+  --sb:#141414; --sb-2:#1f1f20; --sb-3:#2a2a2c; --sb-text:#e9e9ea; --sb-muted:#9b9ba0;
+  --green:#16a34a; --green-soft:#e7f6ec; --amber:#d97706; --amber-soft:#fdf3e2; --blue:#2563eb; --blue-soft:#e8effd;
+  --shadow:0 1px 2px rgba(16,16,20,.04),0 8px 24px rgba(16,16,20,.06);
+  --shadow-lg:0 20px 60px rgba(16,16,20,.18);
+  --r:18px; --r-lg:24px;
+}
+html[data-theme="dark"]{
+  --bg:#0d0d0e; --surface:#171718; --surface-2:#1f1f21; --line:#262628; --line-2:#303033;
+  --text:#f1f1f2; --muted:#a0a0a8; --muted-2:#6e6e76; --red-soft:#2b1513;
+  --green-soft:#11261a; --amber-soft:#2a1f0e; --blue-soft:#121c30;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+  --sb:#070707; --sb-2:#151516; --sb-3:#202022;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{zoom:var(--z)}
+html,body{height:100%}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;-webkit-font-smoothing:antialiased;overflow:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(900px 420px at 92% -8%,rgba(198,45,34,.10),transparent 60%),radial-gradient(600px 400px at 100% 40%,rgba(198,45,34,.04),transparent 60%);z-index:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* ============ LAYOUT ============ */
+.app{position:relative;z-index:1;display:flex;height:var(--vh);padding:16px;gap:16px}
+.sb{width:268px;flex-shrink:0;background:var(--sb);border-radius:26px;color:var(--sb-text);display:flex;flex-direction:column;padding:22px 16px 14px;transition:width .25s ease;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.18)}
+.sb-scroll{flex:1;overflow-y:auto;overflow-x:hidden;margin:0 -6px;padding:0 6px;scrollbar-width:none}
+.sb-scroll::-webkit-scrollbar{display:none}
+.brand{display:flex;align-items:center;gap:10px;padding:0 6px}
+.brand .mas{width:40px;height:40px;flex-shrink:0}
+.brand b{font-size:23px;font-weight:800;letter-spacing:-.5px}
+.brand-sub{font-size:12px;color:var(--sb-muted);padding:6px 8px 0;white-space:nowrap}
+.seg{display:flex;background:var(--sb-2);border-radius:999px;padding:4px;margin:16px 0 14px}
+.seg button{flex:1;padding:9px 0;border-radius:999px;font-weight:600;font-size:13.5px;color:var(--sb-muted);white-space:nowrap}
+.seg button.on{background:#fff;color:#111}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;color:var(--sb-text);font-weight:500;font-size:14px;width:100%;text-align:left;margin-bottom:2px;white-space:nowrap;transition:background .15s}
+.nav-item:hover{background:var(--sb-2)}
+.nav-item>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.nav-item .chev{margin-left:auto;opacity:.45;width:16px;height:16px}
+.nav-item.on{background:var(--red);color:#fff;box-shadow:0 8px 22px var(--red-glow)}
+.nav-item.on .chev{opacity:.8}
+.nav-item .badge{margin-left:auto;font-size:10.5px;font-weight:700;background:var(--sb-3);color:var(--sb-text);padding:2px 7px;border-radius:999px}
+.nav-item.on .badge{background:rgba(255,255,255,.22)}
+.nav-label{font-size:11px;letter-spacing:1.1px;font-weight:700;color:var(--sb-muted);padding:20px 12px 8px;white-space:nowrap}
+.nav-sep{height:1px;background:var(--sb-3);margin:0 12px 8px}
+.sb-card{background:var(--sb-2);border-radius:16px;padding:12px 14px;margin-top:10px;display:flex;align-items:center;gap:10px;cursor:pointer}
+.sb-card small{display:block;font-size:10.5px;letter-spacing:1px;font-weight:700;color:var(--sb-muted);margin-bottom:5px}
+.sb-card b{font-size:14.5px;font-weight:600;display:block}
+.sb-card span{font-size:12px;color:var(--sb-muted);display:flex;align-items:center;gap:6px;margin-top:2px}
+.sb-card .mas{width:34px;height:34px;flex-shrink:0}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;box-shadow:0 0 0 3px rgba(22,163,74,.18)}
+.dot.off{background:#71717a;box-shadow:none}.dot.warn{background:var(--amber);box-shadow:0 0 0 3px rgba(217,119,6,.18)}
+.sb-up{margin-top:12px;display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;cursor:pointer;color:#fff;background:linear-gradient(135deg,#c62d22,#7a1610);box-shadow:0 8px 22px rgba(198,45,34,.35);position:relative;overflow:hidden;transition:transform .15s}
+.sb-up:hover{transform:translateY(-1px)}
+.sb-up::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.12)}
+.sb-up-ic{width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.18);display:grid;place-items:center;flex-shrink:0}
+.sb-up-t{flex:1;min-width:0}.sb-up-t b{display:block;font-size:13.5px;font-weight:700;white-space:nowrap}.sb-up-t span{display:block;font-size:11px;opacity:.8;line-height:1.35;margin-top:2px}
+.sb.mini .sb-up{justify-content:center;padding:10px 0}.sb.mini .sb-up-t,.sb.mini .sb-up>svg{display:none}
+.erp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 18px}
+.erp-grid div{display:flex;gap:8px;align-items:center;background:var(--surface-2);border-radius:12px;padding:10px;font-size:12.5px;font-weight:600}
+.erp-grid svg{color:var(--red);width:16px;height:16px}
+.collapse{display:flex;align-items:center;gap:10px;color:var(--sb-text);font-size:13.5px;padding:14px 12px 4px;white-space:nowrap}
+.collapse svg{width:18px;height:18px}
+.sb.mini{width:84px}
+.sb.mini .brand b,.sb.mini .brand-sub,.sb.mini .seg,.sb.mini .nav-item span,.sb.mini .nav-item .chev,.sb.mini .nav-item .badge,.sb.mini .nav-label,.sb.mini .sb-card div,.sb.mini .sb-card>svg,.sb.mini .collapse span{display:none}
+.sb.mini .nav-item{justify-content:center;padding:12px 0}
+.sb.mini .nav-sep{margin:14px 8px}
+.sb.mini .sb-card{justify-content:center;padding:10px 0}
+.sb.mini .collapse{justify-content:center}
+.sb.mini .brand{justify-content:center;padding:0}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.tb{display:flex;align-items:center;gap:20px;padding:6px 4px 18px}
+.tb-title h1{font-size:20px;font-weight:700;letter-spacing:-.3px;white-space:nowrap}
+.tb-title p{font-size:13px;color:var(--muted);margin-top:2px;white-space:nowrap}
+.search{flex:1;max-width:620px;display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:999px;padding:0 10px 0 18px;height:50px;box-shadow:var(--shadow);position:relative;margin-left:20px}
+.search input{flex:1;border:0;outline:0;background:none;font-size:15px}
+.search input::placeholder{color:var(--muted)}
+.search kbd{font-size:11px;font-family:inherit;border:1px solid var(--line-2);border-radius:8px;padding:3px 7px;color:var(--muted)}
+.search-res{position:absolute;top:58px;left:0;right:0;background:var(--surface);border-radius:18px;box-shadow:var(--shadow-lg);padding:8px;display:none;z-index:40}
+.search-res.show{display:block}
+.search-res button{display:flex;gap:12px;align-items:center;width:100%;padding:10px 12px;border-radius:12px;text-align:left}
+.search-res button:hover,.search-res button.hl{background:var(--surface-2)}
+.tb-icons{margin-left:auto;display:flex;align-items:center;gap:10px}
+.ib{width:48px;height:48px;border-radius:50%;background:var(--surface);display:grid;place-items:center;box-shadow:var(--shadow);position:relative;font-weight:700;font-size:13px}
+.ib:hover{color:var(--red)}
+.ib.plain{background:none;box-shadow:none}
+.ib .pip{position:absolute;top:11px;right:12px;width:8px;height:8px;border-radius:50%;background:var(--red);border:2px solid var(--bg)}
+.user{flex-shrink:0;display:flex;align-items:center;gap:12px;background:var(--surface);padding:6px 18px 6px 6px;border-radius:999px;box-shadow:var(--shadow);cursor:pointer}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:600}
+.user b{font-size:14.5px;font-weight:600;display:block;white-space:nowrap}
+.user small{font-size:12px;color:var(--muted)}
+.dropdown{position:absolute;background:var(--surface);border-radius:18px;box-shadow:var(--shadow-lg);padding:8px;z-index:60;min-width:300px;display:none}
+.dropdown.show{display:block}
+.content{flex:1;overflow-y:auto;padding:0 4px 24px;scroll-behavior:smooth}
+.content::-webkit-scrollbar{width:8px}.content::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:8px}
+
+/* ============ COMPONENTS ============ */
+.card{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:22px;min-width:0}
+.card-h{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.card-h h3{font-size:15.5px;font-weight:700;letter-spacing:-.2px}
+.card-h p{font-size:12.5px;color:var(--muted);margin-top:2px}
+.card-h .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g-main{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+.page-h{display:flex;align-items:flex-end;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.page-h h2{font-size:24px;font-weight:800;letter-spacing:-.6px}
+.page-h p{color:var(--muted);margin-top:4px;font-size:13.5px}
+.page-h .r{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border-radius:999px;font-weight:600;font-size:13.5px;white-space:nowrap;transition:transform .1s,box-shadow .15s,background .15s}
+.btn:active{transform:scale(.97)}
+.btn svg{width:17px;height:17px}
+.btn-red{background:var(--red);color:#fff;box-shadow:0 8px 20px var(--red-glow)}
+.btn-red:hover{background:var(--red-2)}
+.btn-dark{background:var(--sb);color:#fff}
+html[data-theme="dark"] .btn-dark{background:#fff;color:#111}
+.btn-ghost{background:var(--surface);box-shadow:var(--shadow)}
+.btn-line{border:1px solid var(--line-2);background:transparent}
+.btn-line:hover{background:var(--surface-2)}
+.btn-sm{height:34px;padding:0 13px;font-size:12.5px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.chip.green{background:var(--green-soft);color:var(--green)}.chip.red{background:var(--red-soft);color:var(--red)}.chip.amber{background:var(--amber-soft);color:var(--amber)}.chip.blue{background:var(--blue-soft);color:var(--blue)}
+.chip .dot{width:6px;height:6px;box-shadow:none}
+.tabs{display:inline-flex;background:var(--surface);border-radius:999px;padding:4px;box-shadow:var(--shadow)}
+.tabs button{padding:8px 16px;border-radius:999px;font-weight:600;font-size:13px;color:var(--muted);white-space:nowrap}
+.tabs button.on{background:var(--sb);color:#fff}
+html[data-theme="dark"] .tabs button.on{background:#fff;color:#111}
+.field{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
+.field label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.inp{height:46px;border-radius:14px;border:1px solid var(--line-2);background:var(--surface);padding:0 14px;outline:0;font-size:14px;width:100%;transition:border .15s,box-shadow .15s}
+textarea.inp{height:auto;padding:12px 14px;resize:vertical;min-height:84px;line-height:1.5}
+.inp:focus{border-color:var(--red);box-shadow:0 0 0 4px var(--red-soft)}
+.inp-wrap{position:relative;display:flex;align-items:center}
+.inp-wrap .inp{padding-right:48px}
+.inp-wrap button{position:absolute;right:8px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--muted)}
+.inp-wrap button:hover{background:var(--surface-2)}
+.hint{font-size:12px;color:var(--muted-2);line-height:1.5}
+.sw{position:relative;width:42px;height:24px;flex-shrink:0;display:inline-block}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:var(--line-2);border-radius:999px;transition:.2s;cursor:pointer}
+.sw span::after{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw input:checked+span{background:var(--red)}
+.sw input:checked+span::after{transform:translateX(18px)}
+.row{display:flex;align-items:center;gap:12px}
+.list-row{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
+.list-row:last-child{border-bottom:0}
+.list-row .t{flex:1;min-width:0}
+.list-row .t b{font-size:14px;font-weight:600;display:block}
+.list-row .t small{font-size:12.5px;color:var(--muted);display:block;margin-top:2px;line-height:1.45}
+.ico-box{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--surface-2);flex-shrink:0}
+.ico-box.red{background:var(--red-soft);color:var(--red)}.ico-box.green{background:var(--green-soft);color:var(--green)}.ico-box.blue{background:var(--blue-soft);color:var(--blue)}.ico-box.amber{background:var(--amber-soft);color:var(--amber)}.ico-box.dark{background:var(--sb);color:#fff}
+.stat{display:flex;flex-direction:column;gap:12px}
+.stat .top{display:flex;align-items:center;justify-content:space-between}
+.stat .v{font-size:28px;font-weight:800;letter-spacing:-.8px}
+.stat .l{font-size:12.5px;color:var(--muted);font-weight:500}
+.delta{font-size:11.5px;font-weight:700;color:var(--green)}
+.delta.dn{color:var(--red)}
+table{width:100%;border-collapse:collapse}
+th{font-size:11.5px;font-weight:700;color:var(--muted-2);text-transform:uppercase;letter-spacing:.7px;text-align:left;padding:0 12px 12px}
+td{padding:13px 12px;border-top:1px solid var(--line);font-size:13.5px;vertical-align:middle}
+tr:hover td{background:var(--surface-2)}
+.tbl-wrap{overflow-x:auto;margin:0 -12px}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.bar-chart{display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:10px}
+.bar-chart .b{flex:1;background:var(--surface-2);border-radius:8px 8px 4px 4px;position:relative;min-height:6px;transition:height .6s cubic-bezier(.2,.8,.2,1)}
+.bar-chart .b.hl{background:var(--red)}
+.bar-chart .b:hover::after{content:attr(data-v);position:absolute;top:-24px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:700;background:var(--sb);color:#fff;padding:2px 6px;border-radius:6px;white-space:nowrap}
+.bar-x{display:flex;gap:6px;margin-top:8px}.bar-x span{flex:1;text-align:center;font-size:10.5px;color:var(--muted-2)}
+.meter{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--red);border-radius:99px;transition:width .8s ease}
+.meter.green i{background:var(--green)}.meter.dark i{background:var(--sb)}
+html[data-theme="dark"] .meter.dark i{background:#d4d4d8}
+.term{background:#0c0c0d;color:#d4d4d8;border-radius:16px;padding:16px 18px;font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.75;overflow:auto}
+.term .ok{color:#4ade80}.term .wr{color:#fbbf24}.term .mu{color:#71717a}.term .rd{color:#f87171}.term .bl{color:#60a5fa}
+.cmd{display:flex;align-items:center;gap:10px;background:#0c0c0d;color:#e4e4e7;border-radius:14px;padding:12px 12px 12px 16px;font-family:'JetBrains Mono',monospace;font-size:12.5px}
+.cmd code{flex:1;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.cmd code::-webkit-scrollbar{display:none}
+.cmd .p{color:#f87171}
+.cmd button{color:#a1a1aa;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex-shrink:0}
+.cmd button:hover{background:#27272a;color:#fff}
+
+/* ============ HERO ============ */
+.hero{background:var(--sb);color:#fff;border-radius:var(--r-lg);padding:28px;position:relative;overflow:hidden;display:flex;gap:24px;align-items:center}
+.hero::after{content:"";position:absolute;right:-80px;top:-120px;width:420px;height:420px;background:radial-gradient(circle,rgba(198,45,34,.55),transparent 65%)}
+.hero .mas{width:108px;height:108px;flex-shrink:0;position:relative;z-index:1;animation:bob 3.5s ease-in-out infinite}
+.hero h2{font-size:26px;font-weight:800;letter-spacing:-.7px;position:relative;z-index:1}
+.hero p{color:#b5b5ba;margin-top:6px;max-width:560px;line-height:1.55;position:relative;z-index:1}
+.hero .pills{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;position:relative;z-index:1}
+.hero .pill{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08);padding:7px 12px;border-radius:999px;font-size:12.5px;font-weight:500}
+.hero .act{margin-left:auto;position:relative;z-index:1;display:flex;flex-direction:column;gap:10px}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+/* ============ CHAT ============ */
+.chat{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;height:calc(var(--vh) - 150px);min-height:520px}
+.chat-list{display:flex;flex-direction:column;padding:16px;overflow:hidden}
+.chat-list .scroll{overflow-y:auto;flex:1;margin:0 -6px;padding:0 6px}
+.conv{display:flex;gap:11px;align-items:center;padding:11px;border-radius:14px;cursor:pointer;width:100%;text-align:left}
+.conv:hover{background:var(--surface-2)}
+.conv.on{background:var(--red-soft)}
+.conv .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;font-weight:700;color:#fff;font-size:13px;position:relative}
+.conv .av .ch{position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--surface)}
+.conv .av .ch svg{width:10px;height:10px;stroke:#fff;stroke-width:2.4}
+.conv .t{flex:1;min-width:0}
+.conv .t b{font-size:13.5px;font-weight:600;display:flex;justify-content:space-between;gap:6px}
+.conv .t b em{font-style:normal;font-size:11px;color:var(--muted-2);font-weight:500}
+.conv .t small{font-size:12.5px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.chat-main{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.chat-head{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.chat-head .mas{width:42px;height:42px}
+.msgs{flex:1;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:72%;display:flex;flex-direction:column;gap:6px}
+.msg .bub{padding:12px 16px;border-radius:18px;line-height:1.55;font-size:14px;white-space:pre-wrap}
+.msg.ai .bub{background:var(--surface-2);border-top-left-radius:6px}
+.msg.me{align-self:flex-end;align-items:flex-end}
+.msg.me .bub{background:var(--red);color:#fff;border-top-right-radius:6px}
+.msg .meta{font-size:11px;color:var(--muted-2)}
+.tool{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-family:'JetBrains Mono',monospace;background:var(--surface);border:1px dashed var(--line-2);padding:6px 10px;border-radius:10px;color:var(--muted)}
+.tool svg{width:14px;height:14px;color:var(--green)}
+.typing{display:flex;gap:4px;padding:16px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted-2);animation:ty 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes ty{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+.composer{padding:14px 16px;border-top:1px solid var(--line)}
+.quick{display:flex;gap:8px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none}
+.quick button{font-size:12.5px;padding:7px 12px;border-radius:999px;border:1px solid var(--line-2);white-space:nowrap;color:var(--muted)}
+.quick button:hover{border-color:var(--red);color:var(--red)}
+.composer .box{display:flex;align-items:center;gap:8px;background:var(--surface-2);border-radius:999px;padding:6px 6px 6px 18px}
+.composer input{flex:1;border:0;background:none;outline:0;font-size:14.5px;height:40px}
+.send{width:42px;height:42px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center}
+
+/* ============ AGENTS ============ */
+.agent-card{position:relative;overflow:hidden}
+.agent-card .mas{width:64px;height:64px}
+.agent-card .role{font-size:12.5px;color:var(--muted)}
+.agent-card .kv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.agent-card .kv div{background:var(--surface-2);border-radius:12px;padding:9px 11px}
+.agent-card .kv small{font-size:10.5px;color:var(--muted-2);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+.agent-card .kv b{font-size:12.5px;font-weight:600;display:block;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agent-card .stripe{position:absolute;top:0;left:0;right:0;height:4px}
+.flow{display:flex;align-items:center;gap:0;overflow-x:auto;padding:8px 0}
+.flow-node{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:110px;text-align:center}
+.flow-node .mas{width:52px;height:52px}
+.flow-node b{font-size:13px}.flow-node small{font-size:11.5px;color:var(--muted)}
+.flow-line{flex:1;min-width:30px;height:2px;background:repeating-linear-gradient(90deg,var(--red) 0 6px,transparent 6px 12px);background-size:24px 2px;animation:flow 1s linear infinite;margin-bottom:34px}
+@keyframes flow{to{background-position:24px 0}}
+.flow-hub{display:flex;flex-direction:column;gap:10px}
+.flow-hub .flow-node{flex-direction:row;min-width:auto;text-align:left;background:var(--surface-2);padding:8px 14px 8px 8px;border-radius:14px}
+.flow-hub .flow-node .mas{width:36px;height:36px}
+
+/* ============ OFFICE ============ */
+.office{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.room{background:var(--surface);border-radius:22px;box-shadow:var(--shadow);padding:16px;position:relative;min-height:220px;overflow:hidden}
+.room::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:22px 22px;opacity:.55;pointer-events:none}
+.room>*{position:relative}
+.room-h{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.room-h b{font-size:13.5px}
+.room-h .chip{margin-left:auto}
+.desks{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;padding-top:6px}
+.desk{display:flex;flex-direction:column;align-items:center;gap:4px;width:118px;cursor:pointer}
+.desk .bubble{background:var(--sb);color:#fff;font-size:11px;padding:6px 9px;border-radius:10px;max-width:118px;text-align:center;line-height:1.35;position:relative;min-height:28px;display:flex;align-items:center}
+.desk .bubble::after{content:"";position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--sb);border-bottom:0}
+html[data-theme="dark"] .desk .bubble{background:#2a2a2c}
+html[data-theme="dark"] .desk .bubble::after{border-top-color:#2a2a2c}
+.desk .mas{width:54px;height:54px;animation:bob 3s ease-in-out infinite}
+.desk.idle .mas{animation:none;opacity:.65}
+.desk .tbl{width:92px;height:14px;border-radius:6px;background:var(--line-2);margin-top:-6px;position:relative}
+.desk .tbl::after{content:"";position:absolute;left:30px;top:-10px;width:32px;height:12px;border-radius:3px 3px 0 0;background:#3f3f46}
+.desk b{font-size:12.5px;margin-top:4px}
+.desk small{font-size:11px;color:var(--muted)}
+.feed{display:flex;flex-direction:column;gap:2px;max-height:470px;overflow-y:auto}
+.feed-it{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);animation:fin .4s ease}
+.feed-it .mas{width:30px;height:30px;flex-shrink:0}
+.feed-it p{font-size:12.5px;line-height:1.45}
+.feed-it small{font-size:11px;color:var(--muted-2)}
+@keyframes fin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+/* ============ OFFICE 3D ============ */
+.g-office{grid-template-columns:minmax(0,2.6fr) minmax(260px,1fr)}
+.o3d{padding:0;position:relative;overflow:hidden;height:calc(var(--vh) - 215px);min-height:520px}
+#o3d{position:absolute;inset:0}#o3d canvas{display:block;cursor:grab;touch-action:none}
+.o-load{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;background:var(--surface);z-index:3;transition:opacity .5s;text-align:center;padding:20px}
+.o-load .mas{width:72px;height:72px;animation:bob 2s ease-in-out infinite}.o-load.hide{opacity:0;pointer-events:none}
+.o-hud{position:absolute;top:14px;left:14px;right:14px;display:flex;gap:8px;flex-wrap:wrap;z-index:2;pointer-events:none}
+.o-hud button{pointer-events:auto;display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.88);backdrop-filter:blur(8px);padding:4px 12px 4px 4px;border-radius:999px;font-size:12.5px;font-weight:600;box-shadow:var(--shadow);color:#111}
+.o-hud button:hover{background:#fff}.o-hud button.on{background:var(--red);color:#fff}
+.o-hud .mas{width:26px;height:26px}
+.o-info{position:absolute;left:14px;bottom:14px;z-index:2;background:rgba(18,18,20,.9);backdrop-filter:blur(10px);color:#fff;border-radius:20px;padding:14px;width:290px;display:none;box-shadow:var(--shadow-lg)}
+.o-info.show{display:block;animation:fin .3s}
+.o-tip{position:absolute;right:14px;bottom:14px;z-index:1;font-size:11.5px;color:#fff;background:rgba(0,0,0,.45);padding:6px 11px;border-radius:999px;display:flex;gap:6px;align-items:center}
+/* ============ DATA ROOM ============ */
+.drop{border:2px dashed var(--line-2);border-radius:20px;padding:26px;text-align:center;color:var(--muted);transition:.15s;cursor:pointer}
+.drop.over,.drop:hover{border-color:var(--red);background:var(--red-soft);color:var(--red)}
+.drop svg{width:28px;height:28px;margin-bottom:8px}
+.folder-chips{display:flex;gap:8px;flex-wrap:wrap}
+.folder-chips button{display:flex;gap:7px;align-items:center;padding:8px 13px;border-radius:12px;background:var(--surface-2);font-size:12.5px;font-weight:600}
+.folder-chips button.on{background:var(--sb);color:#fff}
+html[data-theme="dark"] .folder-chips button.on{background:#fff;color:#111}
+.folder-chips svg{width:15px;height:15px}
+.ftype{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:10px;font-weight:800;color:#fff;flex-shrink:0}
+
+/* ============ QR ============ */
+.qr{width:200px;height:200px;background:#fff;border-radius:18px;padding:12px;box-shadow:var(--shadow);position:relative}
+.qr svg{width:100%;height:100%}
+.qr .logo{position:absolute;inset:0;margin:auto;width:42px;height:42px;background:#fff;border-radius:12px;display:grid;place-items:center}
+.qr.scanning::after{content:"";position:absolute;left:12px;right:12px;height:3px;background:var(--red);box-shadow:0 0 12px var(--red);animation:scan 1.6s ease-in-out infinite;top:12px}
+@keyframes scan{50%{top:calc(100% - 15px)}}
+
+/* ============ WIZARD ============ */
+.wz{position:fixed;left:0;top:0;width:calc(100vw / var(--z));height:var(--vh);z-index:100;background:rgba(10,10,11,.55);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:20px}
+.wz.show{display:flex}
+.wz-box{width:min(1080px,100%);height:min(720px,100%);background:var(--surface);border-radius:30px;display:grid;grid-template-columns:300px minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.4);animation:pop .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{opacity:0;transform:scale(.96) translateY(10px)}to{opacity:1;transform:none}}
+.wz-rail{background:var(--sb);color:#fff;padding:28px 22px;display:flex;flex-direction:column;position:relative;overflow-x:hidden;overflow-y:auto;min-height:0}
+.wz-rail::after{content:"";position:absolute;left:-100px;bottom:-140px;width:380px;height:380px;background:radial-gradient(circle,rgba(198,45,34,.45),transparent 65%);pointer-events:none}
+.wz-steps{margin-top:30px;display:flex;flex-direction:column;gap:4px;position:relative;z-index:1}
+.wz-step{display:flex;gap:14px;align-items:center;padding:10px 8px;border-radius:14px;color:#8b8b92}
+.wz-step .n{width:34px;height:34px;border-radius:50%;border:1.5px solid #3a3a3d;display:grid;place-items:center;font-weight:700;font-size:13px;flex-shrink:0}
+.wz-step b{font-size:14px;font-weight:600;display:block;color:inherit}
+.wz-step small{font-size:11.5px;color:#76767c}
+.wz-step.on{color:#fff;background:rgba(255,255,255,.06)}
+.wz-step.on .n{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 0 0 5px rgba(198,45,34,.25)}
+.wz-step.done{color:#d4d4d8}
+.wz-step.done .n{background:#fff;border-color:#fff;color:#111}
+.wz-main{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.wz-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:34px 40px 20px}
+.wz-body h2{font-size:26px;font-weight:800;letter-spacing:-.7px}
+.wz-body .sub{color:var(--muted);margin:6px 0 24px;line-height:1.55;max-width:600px}
+.wz-foot{display:flex;align-items:center;gap:10px;padding:18px 40px;border-top:1px solid var(--line)}
+.wz-foot .prog{flex:1;height:6px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin-right:14px;max-width:260px}
+.wz-foot .prog i{display:block;height:100%;background:var(--red);transition:width .4s}
+.opt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:18px}
+.opt{border:1.5px solid var(--line-2);border-radius:16px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:6px;transition:.15s;position:relative}
+.opt:hover{border-color:var(--muted-2)}
+.opt.on{border-color:var(--red);background:var(--red-soft)}
+.opt.on::after{content:"✓";position:absolute;top:10px;right:12px;width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;font-size:11px;display:grid;place-items:center;font-weight:800}
+.opt b{font-size:14px}.opt small{font-size:12px;color:var(--muted);line-height:1.4}
+.opt .lg{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#fff;font-size:13px;margin-bottom:4px}
+.colors{display:flex;gap:10px}
+.colors button{width:36px;height:36px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 1.5px var(--line-2)}
+.colors button.on{box-shadow:0 0 0 2.5px var(--text)}
+.ch-card{border:1.5px solid var(--line-2);border-radius:20px;padding:18px;transition:.15s}
+.ch-card.on{border-color:var(--red)}
+.ok-box{display:flex;align-items:center;gap:10px;background:var(--green-soft);color:var(--green);padding:12px 14px;border-radius:14px;font-weight:600;font-size:13px}
+.err-box{display:flex;align-items:center;gap:10px;background:var(--red-soft);color:var(--red);padding:12px 14px;border-radius:14px;font-weight:600;font-size:13px}
+.preview-agent{display:flex;gap:16px;align-items:center;background:var(--surface-2);border-radius:20px;padding:18px;margin-top:6px}
+.preview-agent .mas{width:70px;height:70px}
+.sum-row{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.sum-row:last-child{border:0}
+.sum-row .t{flex:1}.sum-row .t small{color:var(--muted);font-size:12.5px;display:block}
+
+/* ============ MODAL / TOAST ============ */
+.modal{position:fixed;left:0;top:0;width:calc(100vw / var(--z));height:var(--vh);z-index:120;background:rgba(10,10,11,.5);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px}
+.modal.show{display:flex}
+.modal-box{background:var(--surface);border-radius:26px;width:min(520px,100%);max-height:calc(var(--vh) * .9);overflow:auto;padding:26px;animation:pop .3s ease;box-shadow:var(--shadow-lg)}
+.modal-box h3{font-size:19px;font-weight:800;letter-spacing:-.4px;margin-bottom:4px}
+.modal-box .sub{color:var(--muted);font-size:13px;margin-bottom:20px}
+.modal-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--sb);color:#fff;padding:12px 18px;border-radius:999px;font-weight:600;font-size:13.5px;display:flex;align-items:center;gap:10px;opacity:0;pointer-events:none;transition:.25s;z-index:200;box-shadow:var(--shadow-lg)}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.toast svg{color:#4ade80;width:18px;height:18px}
+
+/* ============ MOBILE ============ */
+.bnav{display:none}
+.scrim{display:none}
+@media (max-width:1280px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.office{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1100px){.g-main,.g-office{grid-template-columns:1fr}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.tb-icons .ib.hide-md{display:none}.user div{display:none}.user{padding:6px}}
+@media (max-width:900px){
+  body{overflow:auto}
+  .app{padding:0;height:auto;min-height:var(--vh)}
+  .sb{position:fixed;left:12px;top:12px;bottom:12px;z-index:90;transform:translateX(-110%);transition:transform .3s ease}
+  .sb.open{transform:none}
+  .sb.mini{width:256px}
+  .scrim.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:80}
+  .main{padding:14px 14px 96px}
+  .tb{padding:2px 0 14px;gap:10px;flex-wrap:wrap}
+  .search{order:3;max-width:none;flex-basis:100%;margin-left:0;height:46px}
+  .tb-icons .ib{width:42px;height:42px}
+  .tb-icons .ib.hide-sm{display:none}
+  .content{overflow:visible;padding:0}
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .g4.keep{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .office{grid-template-columns:1fr}
+  .g-office{grid-template-columns:1fr}
+  .o3d{height:calc(var(--vh) * .62);min-height:380px}
+  .o-tip{display:none}
+  .chat{grid-template-columns:1fr;height:auto}
+  .chat-list{max-height:260px}
+  .chat-main{height:calc(var(--vh) * .7)}
+  .msg{max-width:88%}
+  .hero{flex-direction:column;align-items:flex-start;padding:22px}
+  .hero .act{margin-left:0;flex-direction:row;flex-wrap:wrap}
+  .hero .mas{width:80px;height:80px}
+  .page-h h2{font-size:21px}
+  .card{padding:18px;border-radius:20px}
+  .bnav{display:flex;position:fixed;left:12px;right:12px;bottom:12px;background:var(--sb);border-radius:24px;padding:8px;z-index:70;justify-content:space-around;box-shadow:0 12px 40px rgba(0,0,0,.3);padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  .bnav button{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--sb-muted);font-size:10.5px;font-weight:600;padding:7px 10px;border-radius:16px;flex:1}
+  .bnav button.on{background:var(--red);color:#fff}
+  .wz{padding:0}
+  .wz-box{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:100%;border-radius:0}
+  .wz-main{min-height:0}
+  .wz-rail{padding:18px 18px 12px}
+  .wz-rail .rail-desc,.wz-rail .rail-foot{display:none!important}
+  .wz-steps{flex-direction:row;margin-top:14px;overflow-x:auto;gap:6px}
+  .wz-step{padding:6px}
+  .wz-step div{display:none}
+  .wz-step.on div{display:block}
+  .wz-body{padding:22px 20px}
+  .wz-foot{padding:14px 20px}
+  .wz-foot .prog{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sb" id="sb">
+    <div class="brand"><span class="mas" id="sbMas"></span><b>Reddie</b></div>
+    <div class="brand-sub">AI Agent Console · by WIT</div>
+    <div class="seg" id="seg">
+      <button class="on" data-seg="agent">Agent</button>
+      <button data-seg="setup">Setup</button>
+    </div>
+    <div class="sb-scroll" id="nav"></div>
+    <div class="sb-up" data-upgrade="1" role="button">
+      <div class="sb-up-ic"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
+      <div class="sb-up-t"><b>Upgrade ke Reddie ERP</b><span>POS, Inventory, Finance, HR & agent tanpa batas</span></div>
+      <svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="m9 6 6 6-6 6"/></svg>
+    </div>
+    <div class="sb-card" id="agentSwitch">
+      <span class="mas" id="sbAgentMas"></span>
+      <div style="flex:1;min-width:0"><small>AGENT AKTIF</small><b id="sbAgentName">Reddie</b><span id="sbAgentStat"><i class="dot"></i>Online · PC Lokal</span></div>
+      <svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px;color:var(--sb-muted)"><path d="m8 9 4-4 4 4M8 15l4 4 4-4"/></svg>
+    </div>
+    <button class="collapse" id="collapseBtn"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 10l-2 2 2 2"/></svg><span>Ciutkan</span></button>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <header class="tb">
+      <button class="ib plain" id="menuBtn" style="display:none"></button>
+      <div class="tb-title"><h1 id="pgTitle">Beranda</h1><p id="pgSub">Reddie · Sab, 28 Nov</p></div>
+      <div class="search">
+        <svg class="i" viewBox="0 0 24 24" style="color:var(--muted)"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="searchInp" placeholder="Mau mengerjakan apa?" autocomplete="off">
+        <kbd>⌘K</kbd>
+        <div class="search-res" id="searchRes"></div>
+      </div>
+      <div class="tb-icons">
+        <button class="ib hide-sm" title="Jalankan Setup Wizard" id="wizBtn"></button>
+        <button class="ib hide-md hide-sm" title="Dokumentasi" data-toast="Dokumentasi Reddie segera tersedia"></button>
+        <button class="ib hide-md hide-sm" title="Bantuan" data-toast="Tim WIT siap membantu: support@wit.id"></button>
+        <button class="ib" title="Tema" id="themeBtn"></button>
+        <button class="ib hide-sm" title="Bahasa" id="langBtn">ID</button>
+        <button class="ib plain" title="Notifikasi" id="bellBtn"></button>
+        <div class="user" id="userBtn"><div class="avatar" id="tbAvatar">T</div><div><b id="tbName">Tamu</b><small>Trial · Reddie</small></div></div>
+      </div>
+      <div class="dropdown" id="notifDd"></div>
+    </header>
+    <section class="content" id="content"></section>
+  </div>
+</div>
+
+<nav class="bnav" id="bnav"></nav>
+<div class="wz" id="wz"></div>
+<div class="modal" id="modal"><div class="modal-box" id="modalBox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= TRIAL VISITOR (filled by the server) ================= */
+const TRIAL=Object.assign({name:'Tamu'},window.__TRIAL||{});
+TRIAL.first=String(TRIAL.name).split(/\s+/)[0]||'Tamu';
+TRIAL.initial=TRIAL.first.charAt(0).toUpperCase();
+
+/* ================= ICONS ================= */
+const P={
+home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>',
+users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+office:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/>',
+wa:'<path d="M3.5 20.5l1.3-4A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 8.5c0 3.6 2.9 6.5 6.5 6.5l1-1.6-2.2-1-1 .9a4.2 4.2 0 0 1-2.1-2.1l.9-1-1-2.2z"/>',
+pie:'<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
+tg:'<path d="M21.5 4 2.5 11.3l6 2.2L19 6.5l-8.2 8.4.4 5.6 3.2-3.8 4.6 3.3z"/>',
+doc:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+monitor:'<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+book:'<path d="M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2zM22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z"/>',
+help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 .5c0 1.5-2.5 2-2.5 3.5M12 17h.01"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+bell:'<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>',
+wand:'<path d="m15 4 5 5L9 20l-5-5zM12 7l5 5M5 3v3M3.5 4.5h3M19 15v3M17.5 16.5h3"/>',
+chevR:'<path d="m9 6 6 6-6 6"/>',chevL:'<path d="m15 6-6 6 6 6"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="M5 12.5 10 17 19 7"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',
+copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
+key:'<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/>',
+cpu:'<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+term:'<path d="m4 17 6-5-6-5M12 19h8"/>',
+shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+play:'<path d="M7 4v16l13-8z"/>',pause:'<path d="M7 4h3v16H7zM14 4h3v16h-3z"/>',
+refresh:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>',
+upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',download:'<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>',
+trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+zap:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+link:'<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+bot:'<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/>',
+gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 1z"/>',
+spark:'<path d="M12 3l2 5.5L19.5 10 14 12l-2 6-2-6-5.5-2L10 8.5z"/><path d="M19 17v4M17 19h4"/>',
+globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+power:'<path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/>',
+eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+eyeoff:'<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.9M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+clip:'<path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/>',
+activity:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+wifi:'<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/>',
+hdd:'<rect x="3" y="13" width="18" height="7" rx="2"/><path d="M5 13 7.5 5h9L19 13M7 16.5h.01M11 16.5h.01"/>',
+logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+filter:'<path d="M3 5h18l-7 8v6l-4 2v-8z"/>'
+};
+const ic=(n,s)=>`<svg class="i" viewBox="0 0 24 24"${s?` style="width:${s}px;height:${s}px"`:''}>${P[n]||''}</svg>`;
+
+/* ================= MASCOT (logo asli Reddie, di-tint per warna agent) ================= */
+const LOGO='data:image/png;base64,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';
+function hexHsl(hex){const n=parseInt(hex.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}return{h,s,l}}
+function tint(color){if(!color||color.toLowerCase()==='#c62d22')return 'none';const {h,s,l}=hexHsl(color);if(s<.15)return 'grayscale(1) brightness(.5) contrast(1.2)';let f='hue-rotate('+Math.round(h-2)+'deg)';if(h>30&&h<75)f+=' brightness(1.45) saturate(1.3)';else if(h>150&&h<200)f+=' brightness(1.1)';return f}
+function mascot(color='#c62d22',mood='happy'){const f=tint(color)+(mood==='sleep'?' grayscale(.8) opacity(.7)':'');return `<img src="${LOGO}" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain;display:block;filter:${f.trim()==='none'?'none':f.replace('none','').trim()}">`}
+
+/* ================= STATE ================= */
+const KEY='reddie_agent_console_v1';
+const COLORS=['#c62d22','#2563eb','#d4a017','#16a34a','#7c3aed','#0d9488','#db2777','#27272a'];
+const defaultState=()=>({
+  setupDone:false, theme:'light', mini:false,
+  agent:{name:'Reddie',role:'Executive Assistant',persona:'Ramah, ringkas, proaktif. Bahasa Indonesia santai tapi profesional.',color:'#c62d22'},
+  brain:{provider:'anthropic',model:'claude-sonnet-4-5',keyMask:'',ok:false},
+  local:{os:'mac',connected:false,host:'',code:''},
+  wa:{enabled:true,connected:false,number:'',autoReply:true,whitelist:true,groups:false,workHours:false,prefix:'',contacts:['Tim WIT','Bu Rina (Finance)','Pak Dedi (Ops)']},
+  tg:{enabled:true,connected:false,bot:'',tokenMask:'',mode:'polling',privacy:true,users:['@irfanarsandi'],commands:[['start','Mulai ngobrol dengan agent'],['tugas','Buat tugas baru'],['ringkas','Ringkas chat hari ini'],['status','Cek status PC & agent']]},
+  agents:[
+    {id:1,name:'Reddie',role:'Orchestrator · Executive Assistant',color:'#c62d22',model:'Claude Sonnet',channel:'WA + Telegram',on:true,tasks:128},
+    {id:2,name:'Primmie',role:'Research Specialist',color:'#2563eb',model:'Claude Sonnet',channel:'Internal',on:true,tasks:64},
+    {id:3,name:'Analytie',role:'Data Analyst',color:'#16a34a',model:'GPT-4.1',channel:'Internal',on:true,tasks:41},
+    {id:4,name:'Fintie',role:'Finance Advisor',color:'#0d9488',model:'Claude Haiku',channel:'Telegram',on:true,tasks:37},
+    {id:5,name:'Supportie',role:'Customer Support',color:'#db2777',model:'Claude Haiku',channel:'WhatsApp',on:false,tasks:212},
+    {id:6,name:'Codee',role:'Developer Assistant',color:'#7c3aed',model:'Claude Sonnet',channel:'PC Lokal',on:true,tasks:19}
+  ],
+  schedules:[
+    {id:1,name:'Briefing pagi',agent:'Reddie',when:'Setiap hari · 07:00',out:'WhatsApp',on:true,next:'Besok 07:00'},
+    {id:2,name:'Ringkasan chat WA harian',agent:'Reddie',when:'Setiap hari · 21:00',out:'Telegram',on:true,next:'Hari ini 21:00'},
+    {id:3,name:'Backup folder Proyek ke Data Room',agent:'Codee',when:'Setiap Jumat · 18:00',out:'PC Lokal',on:true,next:'Jum, 4 Des 18:00'},
+    {id:4,name:'Laporan cashflow mingguan',agent:'Fintie',when:'Setiap Senin · 08:30',out:'Telegram',on:false,next:'—'},
+    {id:5,name:'Riset tren AI & kompetitor',agent:'Primmie',when:'Setiap Rabu · 10:00',out:'Data Room',on:true,next:'Rab, 2 Des 10:00'}
+  ],
+  autos:[
+    {id:1,trig:'Pesan WA berisi "invoice"',act:'Fintie baca lampiran → catat ke sheet → balas konfirmasi',on:true,runs:23},
+    {id:2,trig:'File baru di ~/Downloads/*.pdf',act:'Pindahkan ke Data Room → indeks untuk knowledge',on:true,runs:58},
+    {id:3,trig:'Perintah /status di Telegram',act:'Kirim status CPU, RAM & service PC lokal',on:true,runs:14},
+    {id:4,trig:'Chat WA tidak dibalas > 30 menit',act:'Supportie kirim balasan sementara + notifikasi ke Telegram',on:false,runs:0}
+  ],
+  files:[
+    {n:'SOP Operasional WIT 2026.pdf',t:'PDF',s:'2.4 MB',src:'PC Lokal',f:'SOP',idx:'Terindeks',d:'26 Nov'},
+    {n:'Pricelist Layanan Q4.xlsx',t:'XLS',s:'380 KB',src:'Upload',f:'Keuangan',idx:'Terindeks',d:'25 Nov'},
+    {n:'Proposal Smart Agriculture.pptx',t:'PPT',s:'8.1 MB',src:'PC Lokal',f:'Proyek',idx:'Terindeks',d:'24 Nov'},
+    {n:'Invoice INV-2611-034.pdf',t:'PDF',s:'210 KB',src:'WhatsApp',f:'Keuangan',idx:'Terindeks',d:'26 Nov'},
+    {n:'Notulen rapat klien UBS.docx',t:'DOC',s:'96 KB',src:'Telegram',f:'Proyek',idx:'Memproses',d:'27 Nov'},
+    {n:'Brand guideline Reddie.pdf',t:'PDF',s:'5.6 MB',src:'Upload',f:'Brand',idx:'Terindeks',d:'20 Nov'},
+    {n:'Kontak klien.csv',t:'CSV',s:'44 KB',src:'PC Lokal',f:'CRM',idx:'Terindeks',d:'18 Nov'}
+  ],
+  msgs:{}
+});
+let S;
+try{S=Object.assign(defaultState(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=defaultState()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let page='home';
+let timers=[];
+const clearTimers=()=>{timers.forEach(t=>clearInterval(t));timers=[]};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ================= NAV ================= */
+const NAV=[
+  {sec:'agent',label:'CORE MENU : AGENT',items:[
+    {id:'chat',t:'Chat Agent',i:'chat'},
+    {id:'multi',t:'Multi Agent',i:'users'},
+    {id:'schedule',t:'Schedule & Automation',i:'clock'},
+    {id:'data',t:'Data Room',i:'folder'},
+    {id:'office',t:'Digital Virtual Office',i:'office'}]},
+  {sec:'setup',label:'CORE MENU : SETUP',items:[
+    {id:'wa',t:'WA Integrations',i:'wa'},
+    {id:'wasum',t:'WA Summary',i:'pie'},
+    {id:'tg',t:'Telegram Integrations',i:'tg'},
+    {id:'tgsum',t:'Telegram Summary',i:'doc'},
+    {id:'local',t:'Local Connection',i:'monitor'}]}
+];
+const ALL=[{id:'home',t:'Beranda',i:'home'},...NAV.flatMap(s=>s.items)];
+const SUBS={home:'Ringkasan agent hari ini',chat:'Ngobrol & beri tugas ke agent',multi:'Kelola tim agent & orkestrasi',schedule:'Jadwal rutin & aturan otomatis',data:'Knowledge & file kerja agent',office:'Pantau agent bekerja secara live',wa:'Hubungkan WhatsApp untuk chat',wasum:'Ringkasan percakapan WhatsApp',tg:'Hubungkan bot Telegram',tgsum:'Ringkasan percakapan Telegram',local:'Runtime agent di PC lokal'};
+
+function renderNav(){
+  const st=it=>{
+    if(it.id==='wa') return S.wa.connected?'':'<span class="badge">!</span>';
+    if(it.id==='tg') return S.tg.connected?'':'<span class="badge">!</span>';
+    if(it.id==='local') return S.local.connected?'':'<span class="badge">!</span>';
+    return `<svg class="i chev" viewBox="0 0 24 24">${P.chevR}</svg>`;
+  };
+  $('#nav').innerHTML=`<button class="nav-item ${page==='home'?'on':''}" data-go="home" title="Beranda">${ic('home')}<span>Beranda</span></button>`+
+  NAV.map(s=>`<div class="nav-label">${s.label}</div><div class="nav-sep"></div>`+s.items.map(it=>`<button class="nav-item ${page===it.id?'on':''}" data-go="${it.id}" title="${it.t}">${ic(it.i)}<span>${it.t}</span>${st(it)}</button>`).join('')).join('');
+  const sec=NAV.find(s=>s.items.some(i=>i.id===page));
+  document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',sec?b.dataset.seg===sec.sec:b.dataset.seg==='agent'));
+  $('#bnav').innerHTML=[['home','home','Beranda'],['chat','chat','Chat'],['office','office','Office'],['local','monitor','PC']].map(([id,i,t])=>`<button class="${page===id?'on':''}" data-go="${id}">${ic(i,20)}${t}</button>`).join('')+`<button data-menu="1">${ic('menu',20)}Menu</button>`;
+  $('#sbMas').innerHTML=mascot(S.agent.color);
+  $('#sbAgentMas').innerHTML=mascot(S.agent.color);
+  $('#sbAgentName').textContent=S.agent.name;
+  $('#sbAgentStat').innerHTML=S.local.connected?'<i class="dot"></i>Online · PC Lokal':'<i class="dot off"></i>Belum terhubung';
+  $('#sb').classList.toggle('mini',!!S.mini);
+  $('#collapseBtn span').textContent=S.mini?'Perluas':'Ciutkan';
+}
+
+function go(p){
+  page=p; clearTimers(); if(OFF){try{OFF.dispose&&OFF.dispose()}catch(e){} OFF=null}
+  const it=ALL.find(x=>x.id===p)||ALL[0];
+  $('#pgTitle').textContent=it.t;
+  $('#pgSub').textContent=S.agent.name+' · '+today();
+  renderNav();
+  const fn=PAGES[p]||PAGES.home;
+  $('#content').innerHTML=fn();
+  $('#content').scrollTop=0;
+  AFTER[p]&&AFTER[p]();
+  $('#sb').classList.remove('open');$('#scrim').classList.remove('show');
+  try{history.replaceState(null,'','#'+p)}catch(e){}
+}
+function today(){const d=new Date();return d.toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short'})}
+
+/* ================= HELPERS ================= */
+function toast(t){const el=$('#toast');el.innerHTML=ic('check')+esc(t);el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2400)}
+function modal(html){$('#modalBox').innerHTML=html;$('#modal').classList.add('show')}
+function closeModal(){$('#modal').classList.remove('show')}
+function sw(on,attr=''){return `<label class="sw"><input type="checkbox" ${on?'checked':''} ${attr}><span></span></label>`}
+function connChip(ok,a='Terhubung',b='Belum terhubung'){return ok?`<span class="chip green"><i class="dot"></i>${a}</span>`:`<span class="chip amber"><i class="dot warn"></i>${b}</span>`}
+function copyText(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Disalin ke clipboard')).catch(()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove();toast('Disalin ke clipboard')})}
+function mask(k){if(!k)return '';return k.slice(0,6)+'••••••••'+k.slice(-4)}
+function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function pairCode(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='RD-';for(let i=0;i<4;i++)s+=c[rnd(0,c.length-1)];return s}
+function qrSvg(seed){
+  let x=seed||7;const r=()=>{x=(x*9301+49297)%233280;return x/233280};
+  const n=25;let s='';
+  const finder=(cx,cy)=>`<rect x="${cx}" y="${cy}" width="7" height="7" fill="#111"/><rect x="${cx+1}" y="${cy+1}" width="5" height="5" fill="#fff"/><rect x="${cx+2}" y="${cy+2}" width="3" height="3" fill="#111"/>`;
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+    const inF=(i<8&&j<8)||(i<8&&j>n-9)||(i>n-9&&j<8);const mid=(i>9&&i<15&&j>9&&j<15);
+    if(!inF&&!mid&&r()>.52)s+=`<rect x="${j}" y="${i}" width="1" height="1" fill="#111"/>`}
+  return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges">${s}${finder(0,0)}${finder(n-7,0)}${finder(0,n-7)}</svg>`;
+}
+const PROV={
+  anthropic:{n:'Anthropic Claude',c:'#c96442',l:'A',models:['claude-sonnet-4-5','claude-opus-4-1','claude-haiku-4-5'],ph:'sk-ant-api03-…'},
+  openai:{n:'OpenAI',c:'#111',l:'O',models:['gpt-4.1','gpt-4.1-mini','o4-mini'],ph:'sk-proj-…'},
+  gemini:{n:'Google Gemini',c:'#2563eb',l:'G',models:['gemini-2.5-pro','gemini-2.5-flash'],ph:'AIza…'},
+  openrouter:{n:'OpenRouter',c:'#6d28d9',l:'R',models:['auto (best route)','anthropic/claude-sonnet','meta/llama-4'],ph:'sk-or-v1-…'},
+  ollama:{n:'Ollama (Lokal)',c:'#27272a',l:'L',models:['llama3.1:8b','qwen2.5:14b','gemma3:12b'],ph:''}
+};
+const OS={mac:{n:'macOS',cmd:'curl -fsSL https://get.reddie.wit.id/install.sh | sh -s -- --pair ',sh:'zsh'},win:{n:'Windows',cmd:'iwr -useb https://get.reddie.wit.id/install.ps1 | iex; reddie pair ',sh:'PowerShell'},linux:{n:'Linux',cmd:'curl -fsSL https://get.reddie.wit.id/install.sh | sh -s -- --pair ',sh:'bash'}};
+
+/* ================= PAGES ================= */
+const PAGES={};const AFTER={};
+
+PAGES.home=()=>{
+  const a=S.agent;
+  const steps=[
+    ['Identitas agent',!!a.name,'wizard'],['AI Brain & API Token',S.brain.ok,'wizard'],['Install di PC lokal',S.local.connected,'local'],['WhatsApp terhubung',S.wa.connected,'wa'],['Telegram terhubung',S.tg.connected,'tg']];
+  const done=steps.filter(s=>s[1]).length;
+  return `
+  <div class="hero">
+    <div class="mas">${mascot(a.color)}</div>
+    <div>
+      <h2>Halo ${esc(TRIAL.first)}, ${esc(a.name)} siap kerja 👋</h2>
+      <p>${esc(a.role)} kamu berjalan di PC lokal dan bisa diajak ngobrol lewat WhatsApp & Telegram. Beri tugas, atur jadwal, atau pantau tim agent dari sini.</p>
+      <div class="pills">
+        <span class="pill"><i class="dot ${S.local.connected?'':'off'}"></i>PC ${S.local.connected?esc(S.local.host):'belum terhubung'}</span>
+        <span class="pill"><i class="dot ${S.wa.connected?'':'off'}"></i>WhatsApp</span>
+        <span class="pill"><i class="dot ${S.tg.connected?'':'off'}"></i>Telegram</span>
+        <span class="pill">${ic('spark',14)}${esc(PROV[S.brain.provider].n)} · ${esc(S.brain.model)}</span>
+      </div>
+    </div>
+    <div class="act">
+      <button class="btn btn-red" data-go="chat">${ic('chat')}Chat dengan ${esc(a.name)}</button>
+      <button class="btn" style="background:rgba(255,255,255,.1);color:#fff" data-wizard="1">${ic('wand')}Setup Wizard</button>
+    </div>
+  </div>
+  <div class="grid g4 keep" style="margin-top:16px">
+    ${[['chat','Pesan diproses hari ini','248','+12%','red'],['check','Tugas selesai','37','+8','green'],['zap','Automasi berjalan',S.autos.filter(x=>x.on).length+' aktif','58 run','blue'],['activity','Uptime PC lokal',S.local.connected?'99.8%':'—','7 hari','amber']].map(([i,l,v,d,c])=>`
+    <div class="card stat"><div class="top"><div class="ico-box ${c}">${ic(i)}</div><span class="delta">${d}</span></div><div><div class="v">${v}</div><div class="l">${l}</div></div></div>`).join('')}
+  </div>
+  <div class="grid g-main" style="margin-top:16px">
+    <div class="card">
+      <div class="card-h"><div><h3>Aktivitas terbaru</h3><p>Apa yang dikerjakan agent kamu</p></div><div class="r"><button class="btn btn-line btn-sm" data-go="office">Lihat Office ${ic('arrow',14)}</button></div></div>
+      ${[['wa','green','Membalas 6 chat WhatsApp','Termasuk konfirmasi jadwal meeting dengan Pak Dedi','2 mnt'],['folder','blue','Mengindeks 3 file baru ke Data Room','Notulen rapat klien UBS.docx sedang diproses','14 mnt'],['term','dark','Menjalankan perintah di PC lokal','Kompres folder ~/Proyek/Kotak Kayu → zip 120MB','32 mnt'],['tg','blue','Kirim ringkasan ke Telegram','Ringkasan 42 chat WA kemarin, 5 action item','09:00'],['clock','amber','Briefing pagi terkirim','Agenda hari ini, cuaca Bandung, 3 tugas prioritas','07:00']].map(([i,c,t,s,w])=>`
+      <div class="list-row"><div class="ico-box ${c}">${ic(i,18)}</div><div class="t"><b>${t}</b><small>${s}</small></div><span class="hint">${w}</span></div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="card-h"><div><h3>Status setup</h3><p>${done} dari ${steps.length} langkah selesai</p></div></div>
+      <div class="meter" style="margin-bottom:12px"><i style="width:${done/steps.length*100}%"></i></div>
+      ${steps.map(([t,ok,g])=>`<div class="list-row"><div class="ico-box ${ok?'green':''}">${ic(ok?'check':'clock',18)}</div><div class="t"><b>${t}</b><small>${ok?'Selesai':'Belum selesai'}</small></div>${ok?'':`<button class="btn btn-line btn-sm" ${g==='wizard'?'data-wizard="1"':`data-go="${g}"`}>Atur</button>`}</div>`).join('')}
+    </div>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+    ${[['Kirim pesan WA','“Kirim pesan ke Bu Rina: invoice sudah dikirim”','wa','chat'],['Cari file di PC','“Cari file proposal agriculture di laptop”','search','chat'],['Buat jadwal','“Ingatkan aku tiap Senin jam 8 review cashflow”','cal','schedule']].map(([t,s,i,g])=>`
+    <button class="card" style="text-align:left;display:flex;gap:14px;align-items:center" data-go="${g}" data-prompt="${esc(s.replace(/[“”]/g,''))}"><div class="ico-box red">${ic(i)}</div><div style="flex:1"><b style="font-size:14px">${t}</b><p class="hint" style="margin-top:3px">${s}</p></div>${ic('chevR',18)}</button>`).join('')}
+  </div>`;
+};
+
+/* ---------- CHAT ---------- */
+let curConv='console';
+const CONVS=[
+  {id:'console',n:'Console',sub:'Chat langsung dengan agent',ch:'web',c:'#c62d22'},
+  {id:'wa-rina',n:'Bu Rina (Finance)',sub:'Oke pak, invoicenya saya cek dulu',ch:'wa',c:'#0d9488',t:'10:42'},
+  {id:'wa-tim',n:'Tim WIT',sub:'@Reddie tolong rangkum diskusi ini',ch:'wa',c:'#2563eb',t:'09:15'},
+  {id:'tg-irfan',n:TRIAL.first+' (Telegram)',sub:'/status',ch:'tg',c:'#7c3aed',t:'Kemarin'},
+  {id:'wa-dedi',n:'Pak Dedi (Ops)',sub:'Jadwal kirim barang besok jam berapa?',ch:'wa',c:'#d97706',t:'Kemarin'}
+];
+const SEED={
+  console:[{me:0,t:'Halo {user}! Aku {name}. Aku sudah terhubung ke PC lokal kamu dan siap bantu kerja. Mau mulai dari mana?',w:'08:00'}],
+  'wa-rina':[{me:1,t:'Pak, invoice INV-2611-034 sudah dikirim ke klien belum ya?',w:'10:38'},{me:0,t:'Sudah Bu Rina 🙏 Terkirim kemarin 16:20 via email ke finance@klien. File-nya juga saya simpan di Data Room › Keuangan.',w:'10:39',tools:['data_room.search("INV-2611-034")','gmail.sent_check']},{me:1,t:'Oke pak, invoicenya saya cek dulu',w:'10:42'}],
+  'wa-tim':[{me:1,t:'@Reddie tolong rangkum diskusi ini',w:'09:15'},{me:0,t:'Ringkasan diskusi Tim WIT (52 pesan):\n• Deadline demo Omnimora digeser ke Kamis\n• Desain Kotak Kayu revisi warna logo\n• Perlu cek ulang RAB app kontraktor\n\nAction item sudah aku masukkan ke Schedule.',w:'09:16',tools:['wa.read_group(limit=52)','schedule.create(x3)']}],
+  'tg-irfan':[{me:1,t:'/status',w:'Kemarin'},{me:0,t:'🖥 IRFAN-MBP · online\nCPU 23% · RAM 61% · Disk 412GB free\nHermes runtime ✓ · OpenClaw gateway ✓\nWA ✓ · Telegram ✓',w:'Kemarin',tools:['local.system_info']}],
+  'wa-dedi':[{me:1,t:'Jadwal kirim barang besok jam berapa?',w:'Kemarin'},{me:0,t:'Besok jam 09.30 Pak, dari gudang Cimahi. Saya sudah kirim pengingat ke driver.',w:'Kemarin',tools:['calendar.find("kirim barang")']}]
+};
+function convMsgs(id){if(!S.msgs[id])S.msgs[id]=JSON.parse(JSON.stringify(SEED[id]||[]));return S.msgs[id]}
+const chIcon={web:['spark','#c62d22'],wa:['wa','#16a34a'],tg:['tg','#2563eb']};
+PAGES.chat=()=>{
+  const c=CONVS.find(x=>x.id===curConv);
+  return `<div class="chat">
+    <div class="card chat-list">
+      <div class="row" style="margin-bottom:12px"><h3 style="font-size:15.5px">Percakapan</h3><span class="chip red" style="margin-left:auto">${CONVS.length}</span></div>
+      <div class="tabs" style="margin-bottom:10px;width:100%" id="convTabs">${[['all','Semua'],['wa','WA'],['tg','Telegram']].map(([k,t],i)=>`<button class="${i?'':'on'}" data-ct="${k}" style="flex:1">${t}</button>`).join('')}</div>
+      <div class="scroll" id="convList">${convListHtml('all')}</div>
+    </div>
+    <div class="card chat-main">
+      <div class="chat-head">
+        <span class="mas">${mascot(S.agent.color)}</span>
+        <div style="flex:1;min-width:0"><b style="font-size:15px">${c.id==='console'?esc(S.agent.name):esc(c.n)}</b><div class="hint" style="display:flex;align-items:center;gap:6px"><i class="dot"></i>${c.ch==='web'?'Console · '+esc(S.brain.model):c.ch==='wa'?'WhatsApp · dibalas oleh '+esc(S.agent.name):'Telegram · @'+esc(S.tg.bot||'reddie_bot')}</div></div>
+        <span class="chip">${ic(chIcon[c.ch][0],13)}${c.ch==='web'?'Console':c.ch==='wa'?'WhatsApp':'Telegram'}</span>
+        <button class="btn btn-line btn-sm" id="clearChat">${ic('refresh',14)}Reset</button>
+      </div>
+      <div class="msgs" id="msgs"></div>
+      <div class="composer">
+        <div class="quick">${['Cek status PC aku','Cari file proposal di laptop','Kirim WA ke Bu Rina: invoice sudah dikirim','Ringkas chat WA hari ini','Buat jadwal briefing tiap pagi'].map(q=>`<button data-q="${esc(q)}">${q}</button>`).join('')}</div>
+        <div class="box"><button class="hint" title="Lampiran">${ic('clip',18)}</button><input id="chatInp" placeholder="Tulis pesan untuk ${esc(S.agent.name)}…"><button class="hint" title="Suara" style="margin-right:4px">${ic('mic',18)}</button><button class="send" id="sendBtn">${ic('send',18)}</button></div>
+      </div>
+    </div>
+  </div>`;
+};
+function convListHtml(f){
+  return CONVS.filter(c=>f==='all'||c.ch===f||(c.ch==='web'&&f==='all')).map(c=>`<button class="conv ${c.id===curConv?'on':''}" data-conv="${c.id}">
+    <span class="av" style="background:${c.c}">${c.ch==='web'?`<span style="width:40px;height:40px">${mascot(S.agent.color)}</span>`:esc(c.n[0])}<span class="ch" style="background:${chIcon[c.ch][1]}">${ic(chIcon[c.ch][0])}</span></span>
+    <span class="t"><b>${c.id==='console'?esc(S.agent.name)+' Console':esc(c.n)}<em>${c.t||''}</em></b><small>${esc(c.sub)}</small></span></button>`).join('');
+}
+function renderMsgs(){
+  const el=$('#msgs');if(!el)return;
+  el.innerHTML=convMsgs(curConv).map(m=>`<div class="msg ${m.me?'me':'ai'}">
+    ${m.tools?`<div style="display:flex;gap:6px;flex-wrap:wrap">${m.tools.map(t=>`<span class="tool">${ic('check')}${esc(t)}</span>`).join('')}</div>`:''}
+    <div class="bub">${esc(m.t.replace('{name}',S.agent.name).replace('{user}',TRIAL.first))}${m.up?`<button class="btn btn-red btn-sm" data-upgrade="1" style="margin-top:12px;display:flex">${ic('zap',14)}Upgrade ke Reddie ERP</button>`:''}</div><span class="meta">${m.me?'Kamu':esc(S.agent.name)} · ${m.w}</span></div>`).join('');
+  el.scrollTop=el.scrollHeight;
+}
+function aiReply(q){
+  const l=q.toLowerCase();const host=S.local.host||'PC-LOKAL';
+  if(/status|pc|cpu/.test(l))return{t:`🖥 ${host} online\nCPU ${rnd(12,40)}% · RAM ${rnd(45,70)}% · Disk 412 GB tersedia\nHermes runtime ✓ aktif · OpenClaw gateway ✓ aktif\nWhatsApp ${S.wa.connected?'✓':'✗'} · Telegram ${S.tg.connected?'✓':'✗'}`,tools:['local.system_info','services.health']};
+  if(/file|cari|folder|proposal/.test(l))return{t:'Ketemu 3 file yang cocok di laptop kamu:\n1. ~/Documents/WIT/Proposal Smart Agriculture.pptx (8.1 MB)\n2. ~/Downloads/proposal-agri-v2.pdf (2.2 MB)\n3. ~/Desktop/Proposal Kotak Kayu.docx\n\nMau aku kirim salah satunya ke WhatsApp atau simpan ke Data Room?',tools:['local.fs.search("proposal")','openclaw.fs.stat']};
+  if(/wa|whatsapp|kirim/.test(l))return S.wa.connected?{t:'Pesan terkirim ke Bu Rina (Finance) via WhatsApp ✓\n"Bu Rina, invoice sudah dikirim ya 🙏"',tools:['contacts.find("Rina")','whatsapp.send']}:{t:'WhatsApp belum terhubung. Buka Setup › WA Integrations untuk scan QR dulu ya.',tools:[]};
+  if(/ringkas|rangkum|summary/.test(l))return{t:'Ringkasan WhatsApp hari ini (148 pesan, 23 chat):\n• 4 klien tanya status proyek — sudah dijawab\n• 2 invoice masuk, dicatat Fintie\n• 1 komplain pengiriman dari Pak Dedi → perlu follow up\n\nDetail lengkap ada di WA Summary.',tools:['wa.read_chats(today)','summarize']};
+  if(/jadwal|ingat|schedule|briefing/.test(l))return{t:'Jadwal baru dibuat ✓\n"Briefing pagi" · setiap hari 07:00 · output ke WhatsApp.\nBisa diubah di Schedule & Automation.',tools:['schedule.create']};
+  return{t:`Siap! Aku kerjakan: "${q}". Aku akan kabari hasilnya di sini dan lewat ${S.wa.connected?'WhatsApp':'Console'} kalau sudah selesai.`,tools:['planner.create_task']};
+}
+const UPGRADE_AT=5;
+function sendChat(q){
+  q=(q||'').trim();if(!q)return;
+  const conv=curConv;const now=new Date().toTimeString().slice(0,5);
+  convMsgs(conv).push({me:1,t:q,w:now});
+  S.chatCount=(S.chatCount||0)+1;const n=S.chatCount;
+  save();renderMsgs();
+  const el=$('#msgs');const ty=document.createElement('div');ty.className='msg ai';ty.innerHTML='<div class="bub typing"><i></i><i></i><i></i></div>';el.appendChild(ty);el.scrollTop=el.scrollHeight;
+  setTimeout(()=>{
+    let m;
+    if(n>=UPGRADE_AT){m={me:0,up:1,t:'Nampaknya Anda harus upgrade ke Reddie ERP untuk membuat sesuatu 🚀\n\nPaket gratis hanya untuk mencoba. Dengan Reddie ERP, '+S.agent.name+' bisa membuat dokumen, invoice, laporan, dan menjalankan tugas penuh di PC & WhatsApp kamu.'}}
+    else{const r=aiReply(q);m={me:0,t:r.t,tools:r.tools.length?r.tools:undefined}}
+    m.w=new Date().toTimeString().slice(0,5);convMsgs(conv).push(m);save();if(page==='chat'&&curConv===conv)renderMsgs()},900+rnd(0,700));
+}
+AFTER.chat=()=>{
+  renderMsgs();
+  const inp=$('#chatInp');
+  if(window._pendingPrompt){inp.value=window._pendingPrompt;window._pendingPrompt=null;inp.focus()}
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){sendChat(inp.value);inp.value=''}});
+  $('#sendBtn').onclick=()=>{sendChat(inp.value);inp.value=''};
+  $('#clearChat').onclick=()=>{delete S.msgs[curConv];S.chatCount=0;save();renderMsgs();toast('Percakapan direset')};
+};
+
+/* ---------- MULTI AGENT ---------- */
+PAGES.multi=()=>{
+  const on=S.agents.filter(a=>a.on);const orch=S.agents[0];
+  return `<div class="page-h"><div><h2>Multi Agent</h2><p>${S.agents.length} agent · ${on.length} aktif. ${esc(orch.name)} jadi orchestrator yang membagi tugas.</p></div><div class="r"><button class="btn btn-red" id="addAgent">${ic('plus')}Tambah Agent</button></div></div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-h"><div><h3>Alur orkestrasi</h3><p>Pesan masuk → orchestrator → agent spesialis → kembali ke kamu</p></div><div class="r"><span class="chip green"><i class="dot"></i>Live</span></div></div>
+    <div class="flow">
+      <div class="flow-node"><div class="ico-box dark" style="width:52px;height:52px;border-radius:16px">${ic('wa')}</div><b>Input</b><small>WA · Telegram · Console</small></div>
+      <div class="flow-line"></div>
+      <div class="flow-node"><span class="mas">${mascot(orch.color)}</span><b>${esc(orch.name)}</b><small>Orchestrator</small></div>
+      <div class="flow-line"></div>
+      <div class="flow-hub">${on.slice(1).map(a=>`<div class="flow-node"><span class="mas">${mascot(a.color)}</span><div><b>${esc(a.name)}</b><br><small>${esc(a.role)}</small></div></div>`).join('')||'<span class="hint">Belum ada agent spesialis aktif</span>'}</div>
+      <div class="flow-line"></div>
+      <div class="flow-node"><div class="ico-box red" style="width:52px;height:52px;border-radius:16px">${ic('monitor')}</div><b>Eksekusi</b><small>PC lokal · Data Room</small></div>
+    </div>
+  </div>
+  <div class="grid g3">${S.agents.map(a=>`
+    <div class="card agent-card"><div class="stripe" style="background:${a.color}"></div>
+      <div class="row"><span class="mas">${mascot(a.color,a.on?'happy':'sleep')}</span><div style="flex:1;min-width:0"><b style="font-size:16px">${esc(a.name)}</b><div class="role">${esc(a.role)}</div></div>${sw(a.on,`data-agent-tg="${a.id}"`)}</div>
+      <div class="kv"><div><small>Model</small><b>${esc(a.model)}</b></div><div><small>Channel</small><b>${esc(a.channel)}</b></div><div><small>Tugas</small><b>${a.tasks} selesai</b></div><div><small>Status</small><b style="color:${a.on?'var(--green)':'var(--muted)'}">${a.on?'Aktif':'Istirahat'}</b></div></div>
+      <div class="row"><button class="btn btn-line btn-sm" data-go="chat" style="flex:1;justify-content:center">${ic('chat',14)}Chat</button><button class="btn btn-line btn-sm" data-edit-agent="${a.id}" style="flex:1;justify-content:center">${ic('gear',14)}Atur</button></div>
+    </div>`).join('')}</div>`;
+};
+AFTER.multi=()=>{
+  document.querySelectorAll('[data-agent-tg]').forEach(el=>el.onchange=()=>{const a=S.agents.find(x=>x.id==el.dataset.agentTg);a.on=el.checked;save();go('multi');toast(a.name+(a.on?' diaktifkan':' diistirahatkan'))});
+  $('#addAgent').onclick=()=>agentModal();
+  document.querySelectorAll('[data-edit-agent]').forEach(b=>b.onclick=()=>agentModal(S.agents.find(x=>x.id==b.dataset.editAgent)));
+};
+function agentModal(a){
+  const ed=!!a;a=a||{name:'',role:'',color:COLORS[rnd(1,7)],model:'Claude Sonnet',channel:'Internal'};
+  modal(`<h3>${ed?'Atur agent':'Tambah agent baru'}</h3><p class="sub">Agent spesialis akan menerima tugas dari orchestrator.</p>
+  <div class="field"><label>Nama agent</label><input class="inp" id="mA_n" value="${esc(a.name)}" placeholder="mis. Marketie"></div>
+  <div class="field"><label>Peran / keahlian</label><input class="inp" id="mA_r" value="${esc(a.role)}" placeholder="mis. Social Media Specialist"></div>
+  <div class="grid g2"><div class="field"><label>Model</label><select class="inp" id="mA_m">${['Claude Sonnet','Claude Haiku','Claude Opus','GPT-4.1','Gemini 2.5','Llama (Lokal)'].map(m=>`<option ${m===a.model?'selected':''}>${m}</option>`).join('')}</select></div>
+  <div class="field"><label>Channel</label><select class="inp" id="mA_c">${['Internal','WhatsApp','Telegram','WA + Telegram','PC Lokal'].map(m=>`<option ${m===a.channel?'selected':''}>${m}</option>`).join('')}</select></div></div>
+  <div class="field"><label>Warna</label><div class="colors" id="mA_col">${COLORS.map(c=>`<button style="background:${c}" class="${c===a.color?'on':''}" data-c="${c}"></button>`).join('')}</div></div>
+  <div class="modal-foot">${ed&&a.id!==1?`<button class="btn btn-line" id="mA_del" style="margin-right:auto;color:var(--red)">${ic('trash',15)}Hapus</button>`:''}<button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="mA_save">${ed?'Simpan':'Tambah'}</button></div>`);
+  let col=a.color;
+  document.querySelectorAll('#mA_col button').forEach(b=>b.onclick=()=>{col=b.dataset.c;document.querySelectorAll('#mA_col button').forEach(x=>x.classList.toggle('on',x===b))});
+  $('#mA_save').onclick=()=>{const n=$('#mA_n').value.trim();if(!n){$('#mA_n').focus();return}
+    const d={name:n,role:$('#mA_r').value.trim()||'Assistant',model:$('#mA_m').value,channel:$('#mA_c').value,color:col};
+    if(ed)Object.assign(a,d);else S.agents.push(Object.assign({id:Date.now(),on:true,tasks:0},d));
+    if(ed&&a.id===1){S.agent.name=n;S.agent.color=col}
+    save();closeModal();go('multi');toast(ed?'Agent disimpan':n+' ditambahkan')};
+  const del=$('#mA_del');if(del)del.onclick=()=>{S.agents=S.agents.filter(x=>x.id!==a.id);save();closeModal();go('multi');toast('Agent dihapus')};
+}
+
+/* ---------- SCHEDULE ---------- */
+PAGES.schedule=()=>`<div class="page-h"><div><h2>Schedule & Automation</h2><p>Tugas terjadwal dan aturan "jika-maka" yang dijalankan agent otomatis.</p></div><div class="r"><button class="btn btn-ghost" id="addAuto">${ic('zap')}Aturan baru</button><button class="btn btn-red" id="addSch">${ic('plus')}Jadwal baru</button></div></div>
+  <div class="grid g4 keep" style="margin-bottom:16px">${[['cal','Jadwal aktif',S.schedules.filter(s=>s.on).length,'red'],['zap','Aturan aktif',S.autos.filter(s=>s.on).length,'blue'],['check','Run minggu ini','184','green'],['x','Gagal','2','amber']].map(([i,l,v,c])=>`<div class="card stat"><div class="top"><div class="ico-box ${c}">${ic(i)}</div></div><div><div class="v">${v}</div><div class="l">${l}</div></div></div>`).join('')}</div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-h"><div><h3>Jadwal</h3><p>Dijalankan otomatis oleh runtime di PC lokal</p></div></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Nama</th><th>Agent</th><th>Waktu</th><th>Output</th><th>Berikutnya</th><th>Aktif</th><th></th></tr></thead><tbody>
+    ${S.schedules.map(s=>{const a=S.agents.find(x=>x.name===s.agent)||S.agents[0];return `<tr><td><b>${esc(s.name)}</b></td><td><div class="row" style="gap:8px"><span style="width:26px;height:26px;display:block">${mascot(a.color)}</span>${esc(s.agent)}</div></td><td>${esc(s.when)}</td><td><span class="chip">${esc(s.out)}</span></td><td class="hint">${s.on?esc(s.next):'—'}</td><td>${sw(s.on,`data-sch="${s.id}"`)}</td><td style="text-align:right;white-space:nowrap"><button class="btn btn-line btn-sm" data-run="${s.id}">${ic('play',13)}Jalankan</button> <button class="btn btn-line btn-sm" data-delsch="${s.id}" title="Hapus">${ic('trash',13)}</button></td></tr>`}).join('')}
+    </tbody></table></div>
+  </div>
+  <div class="card"><div class="card-h"><div><h3>Aturan otomatis</h3><p>Trigger dari WhatsApp, Telegram, atau file di PC lokal</p></div></div>
+    <div class="grid g2">${S.autos.map(a=>`<div style="border:1px solid var(--line-2);border-radius:18px;padding:16px">
+      <div class="row" style="margin-bottom:12px"><span class="chip ${a.on?'green':''}">${a.on?'Aktif':'Nonaktif'}</span><span class="hint">${a.runs} kali berjalan</span><span style="margin-left:auto">${sw(a.on,`data-auto="${a.id}"`)}</span></div>
+      <div class="row" style="align-items:flex-start"><div class="ico-box amber">${ic('zap',18)}</div><div><small class="hint">JIKA</small><b style="display:block;font-size:13.5px">${esc(a.trig)}</b></div></div>
+      <div style="width:2px;height:14px;background:var(--line-2);margin:4px 0 4px 20px"></div>
+      <div class="row" style="align-items:flex-start"><div class="ico-box red">${ic('bot',18)}</div><div><small class="hint">MAKA</small><b style="display:block;font-size:13.5px">${esc(a.act)}</b></div></div>
+    </div>`).join('')}</div>
+  </div>`;
+AFTER.schedule=()=>{
+  document.querySelectorAll('[data-sch]').forEach(el=>el.onchange=()=>{const s=S.schedules.find(x=>x.id==el.dataset.sch);s.on=el.checked;if(s.on&&s.next==='—')s.next='Sesuai jadwal';save();go('schedule')});
+  document.querySelectorAll('[data-auto]').forEach(el=>el.onchange=()=>{S.autos.find(x=>x.id==el.dataset.auto).on=el.checked;save();go('schedule')});
+  document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>{b.innerHTML=ic('refresh',13)+'Berjalan…';setTimeout(()=>{b.innerHTML=ic('check',13)+'Selesai';toast('"'+S.schedules.find(x=>x.id==b.dataset.run).name+'" dijalankan')},1200)});
+  document.querySelectorAll('[data-delsch]').forEach(b=>b.onclick=()=>{S.schedules=S.schedules.filter(x=>x.id!=b.dataset.delsch);save();go('schedule');toast('Jadwal dihapus')});
+  $('#addSch').onclick=()=>{modal(`<h3>Jadwal baru</h3><p class="sub">Agent akan menjalankan tugas ini secara rutin.</p>
+    <div class="field"><label>Tugas</label><textarea class="inp" id="mS_n" placeholder="mis. Kirim rekap penjualan harian ke grup Tim WIT"></textarea></div>
+    <div class="grid g2"><div class="field"><label>Frekuensi</label><select class="inp" id="mS_f"><option>Setiap hari</option><option>Setiap Senin</option><option>Setiap Jumat</option><option>Setiap jam</option><option>Sekali</option></select></div><div class="field"><label>Jam</label><input class="inp" type="time" id="mS_t" value="08:00"></div></div>
+    <div class="grid g2"><div class="field"><label>Agent</label><select class="inp" id="mS_a">${S.agents.map(a=>`<option>${esc(a.name)}</option>`).join('')}</select></div><div class="field"><label>Kirim hasil ke</label><select class="inp" id="mS_o"><option>WhatsApp</option><option>Telegram</option><option>Data Room</option><option>PC Lokal</option></select></div></div>
+    <div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="mS_save">Simpan jadwal</button></div>`);
+    $('#mS_save').onclick=()=>{const n=$('#mS_n').value.trim();if(!n){$('#mS_n').focus();return}const w=$('#mS_f').value+' · '+$('#mS_t').value;S.schedules.unshift({id:Date.now(),name:n,agent:$('#mS_a').value,when:w,out:$('#mS_o').value,on:true,next:w});save();closeModal();go('schedule');toast('Jadwal dibuat')}};
+  $('#addAuto').onclick=()=>{modal(`<h3>Aturan otomatis baru</h3><p class="sub">Tentukan pemicu dan aksi yang dijalankan agent.</p>
+    <div class="field"><label>Jika (trigger)</label><select class="inp" id="mR_s"><option>Pesan WA berisi kata kunci</option><option>Perintah di Telegram</option><option>File baru di folder PC</option><option>Email masuk dari klien</option></select></div>
+    <div class="field"><label>Detail trigger</label><input class="inp" id="mR_d" placeholder='mis. "PO" atau ~/Downloads/*.xlsx'></div>
+    <div class="field"><label>Maka (aksi agent)</label><textarea class="inp" id="mR_a" placeholder="mis. Simpan ke Data Room lalu kirim ringkasan ke Telegram"></textarea></div>
+    <div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="mR_save">Simpan aturan</button></div>`);
+    $('#mR_save').onclick=()=>{const a=$('#mR_a').value.trim();if(!a){$('#mR_a').focus();return}S.autos.unshift({id:Date.now(),trig:$('#mR_s').value+($('#mR_d').value?' — '+$('#mR_d').value:''),act:a,on:true,runs:0});save();closeModal();go('schedule');toast('Aturan dibuat')}};
+};
+
+/* ---------- DATA ROOM ---------- */
+let dataFolder='Semua';
+const FT={PDF:'#dc2626',XLS:'#16a34a',CSV:'#16a34a',PPT:'#ea580c',DOC:'#2563eb',IMG:'#7c3aed',TXT:'#52525b'};
+PAGES.data=()=>{
+  const folders=['Semua',...new Set(S.files.map(f=>f.f))];
+  const list=S.files.filter(f=>dataFolder==='Semua'||f.f===dataFolder);
+  return `<div class="page-h"><div><h2>Data Room</h2><p>Knowledge base & file kerja yang bisa diakses agent. File dari PC lokal, WA & Telegram otomatis masuk ke sini.</p></div><div class="r"><button class="btn btn-ghost" id="syncBtn">${ic('refresh')}Sinkron PC</button><button class="btn btn-red" id="upBtn">${ic('upload')}Upload</button></div></div>
+  <div class="grid g-main" style="margin-bottom:16px">
+    <div class="card"><div class="drop" id="drop">${ic('upload')}<div><b>Tarik & lepas file ke sini</b></div><div class="hint" style="margin-top:4px">PDF, DOCX, XLSX, CSV, gambar · maks 50 MB per file. Agent akan mengindeksnya otomatis.</div></div><input type="file" id="fileInp" multiple hidden></div>
+    <div class="card"><div class="card-h"><div><h3>Penyimpanan</h3><p>Data Room · terenkripsi di PC lokal</p></div></div>
+      <div class="row" style="justify-content:space-between;margin-bottom:8px"><b style="font-size:22px">18.4 GB</b><span class="hint">dari 50 GB</span></div>
+      <div class="meter"><i style="width:37%"></i></div>
+      <div class="grid g3" style="margin-top:16px;gap:8px">${[['File',S.files.length+1240],['Terindeks','98%'],['Folder PC','4']].map(([l,v])=>`<div style="background:var(--surface-2);border-radius:12px;padding:10px"><small class="hint">${l}</small><b style="display:block;font-size:15px">${v}</b></div>`).join('')}</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h" style="flex-wrap:wrap"><div class="folder-chips">${folders.map(f=>`<button class="${f===dataFolder?'on':''}" data-folder="${esc(f)}">${ic('folder')}${esc(f)}</button>`).join('')}</div></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Nama file</th><th>Folder</th><th>Sumber</th><th>Ukuran</th><th>Status</th><th>Diubah</th><th></th></tr></thead><tbody>
+    ${list.map((f,i)=>`<tr><td><div class="row"><span class="ftype" style="background:${FT[f.t]||'#52525b'}">${f.t}</span><b style="font-weight:600">${esc(f.n)}</b></div></td><td>${esc(f.f)}</td><td><span class="chip">${ic(f.src==='WhatsApp'?'wa':f.src==='Telegram'?'tg':f.src==='PC Lokal'?'monitor':'upload',12)}${esc(f.src)}</span></td><td class="hint">${f.s}</td><td><span class="chip ${f.idx==='Terindeks'?'green':'amber'}">${esc(f.idx)}</span></td><td class="hint">${f.d}</td><td style="text-align:right"><button class="btn btn-line btn-sm" data-ask="${esc(f.n)}">${ic('chat',13)}Tanya agent</button></td></tr>`).join('')||`<tr><td colspan="7" class="empty">Folder kosong</td></tr>`}
+    </tbody></table></div>
+  </div>`;
+};
+AFTER.data=()=>{
+  document.querySelectorAll('[data-folder]').forEach(b=>b.onclick=()=>{dataFolder=b.dataset.folder;go('data')});
+  const inp=$('#fileInp'),drop=$('#drop');
+  const add=files=>{[...files].forEach(f=>{const ext=(f.name.split('.').pop()||'').toUpperCase();const t=ext.startsWith('XLS')?'XLS':ext.startsWith('DOC')?'DOC':ext.startsWith('PPT')?'PPT':['PNG','JPG','JPEG','WEBP'].includes(ext)?'IMG':['PDF','CSV'].includes(ext)?ext:'TXT';S.files.unshift({n:f.name,t,s:f.size>1e6?(f.size/1e6).toFixed(1)+' MB':Math.max(1,Math.round(f.size/1e3))+' KB',src:'Upload',f:dataFolder==='Semua'?'Upload':dataFolder,idx:'Memproses',d:'Hari ini'})});save();go('data');toast(files.length+' file ditambahkan, sedang diindeks');setTimeout(()=>{S.files.forEach(x=>{if(x.idx==='Memproses'&&x.d==='Hari ini')x.idx='Terindeks'});save();if(page==='data')go('data')},3000)};
+  $('#upBtn').onclick=()=>inp.click();drop.onclick=()=>inp.click();
+  inp.onchange=()=>inp.files.length&&add(inp.files);
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');
+  drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');e.dataTransfer.files.length&&add(e.dataTransfer.files)};
+  $('#syncBtn').onclick=()=>{if(!S.local.connected){toast('Hubungkan PC lokal dulu');return}toast('Sinkronisasi folder PC dimulai…')};
+  document.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>{curConv='console';window._pendingPrompt='Ringkas isi file "'+b.dataset.ask+'"';go('chat')});
+};
+
+/* ---------- VIRTUAL OFFICE (three.js) ---------- */
+const TASKS=['Membalas chat WA','Menyusun laporan','Riset kompetitor','Mengindeks dokumen','Cek invoice masuk','Menulis kode script','Menjawab tiket CS','Merangkum rapat','Analisa penjualan','Menyiapkan briefing','Membaca email klien','Update jadwal tim'];
+const MEET_LINES=['Setuju 👍','Aku ambil bagian riset','Data sudah siap','Draft invoice beres','Nanti aku cek kodenya','Klien minta revisi','Deadline Kamis ya','Aku follow up via WA'];
+const MEET_TOPICS=['Prioritas minggu ini','Bagi tugas proposal','Review laporan bulanan','Follow up klien'];
+let OFF=null;
+PAGES.office=()=>`<div class="page-h"><div><h2>Digital Virtual Office</h2><p>Kantor 3D tempat agent kamu bekerja secara real-time. Drag untuk memutar, scroll untuk zoom, klik agent untuk detail.</p></div><div class="r"><span class="chip green" style="height:42px;padding:0 16px"><i class="dot"></i>${S.agents.filter(a=>a.on).length} agent di kantor</span><button class="btn btn-ghost" id="rotBtn">${ic('refresh')}Putar otomatis</button><button class="btn btn-ghost" id="camBtn">${ic('eye')}Reset kamera</button><button class="btn btn-red" id="meetBtn">${ic('users')}Mulai rapat agent</button></div></div>
+<div class="grid g-office">
+  <div class="card o3d"><div id="o3d"></div>
+    <div class="o-load" id="oLoad"><span class="mas">${mascot(S.agent.color)}</span><b>Menyiapkan kantor 3D…</b><span class="hint">Memuat three.js</span></div>
+    <div class="o-hud">${S.agents.map((a,i)=>`<button data-focus="${i}"><span class="mas">${mascot(a.color,a.on?'':'sleep')}</span>${esc(a.name)}</button>`).join('')}</div>
+    <div class="o-info" id="oInfo"></div>
+    <div class="o-tip">${ic('help',14)}Drag putar · Scroll zoom · Klik kanan geser · Klik agent</div>
+  </div>
+  <div class="card"><div class="card-h"><div><h3>Live activity</h3><p>Diperbarui otomatis</p></div><div class="r"><span class="chip red"><i class="dot" style="background:var(--red);box-shadow:none"></i>LIVE</span></div></div><div class="feed" id="feed"></div></div>
+</div>`;
+AFTER.office=()=>{
+  const feed=$('#feed');
+  const pushFeed=(a,t)=>{if(!feed.isConnected)return;const d=document.createElement('div');d.className='feed-it';d.innerHTML=`<span class="mas">${mascot(a.color)}</span><div><p><b>${esc(a.name)}</b> ${esc(t.charAt(0).toLowerCase()+t.slice(1))}</p><small>${new Date().toTimeString().slice(0,8)}</small></div>`;feed.prepend(d);while(feed.children.length>30)feed.lastChild.remove()};
+  initOffice(pushFeed).catch(e=>{console.error(e);const l=$('#oLoad');if(l)l.innerHTML=`<b>Gagal menyiapkan kantor 3D</b><span class="hint">${esc(e.message)}</span><button class="btn btn-red btn-sm" onclick="go('office')">Coba lagi</button>`});
+};
+function loadImg(src){return new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src})}
+
+async function initOffice(pushFeed){
+  let THREE,OrbitControls;
+  try{THREE=await import('three');({OrbitControls}=await import('three/addons/controls/OrbitControls.js'))}
+  catch(e){const l=$('#oLoad');if(l)l.innerHTML=`<div class="ico-box amber">${ic('wifi')}</div><b>Gagal memuat three.js</b><span class="hint">Kantor 3D butuh koneksi internet untuk memuat library.</span><button class="btn btn-red btn-sm" onclick="go('office')">Coba lagi</button>`;return}
+  if(page!=='office'||!$('#o3d'))return;
+  const logoImg=await loadImg(LOGO);
+  if(page!=='office'||!$('#o3d'))return;
+  const host=$('#o3d');const dark=S.theme==='dark';
+  const ctx={timers:[],raf:0};OFF=ctx;
+  const renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setSize(host.clientWidth,host.clientHeight);
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=dark?.95:1.05;
+  host.appendChild(renderer.domElement);
+  const scene=new THREE.Scene();
+  const bg=new THREE.Color(dark?0x111215:0xeceef2);scene.background=bg;scene.fog=new THREE.Fog(bg,70,130);
+  const camera=new THREE.PerspectiveCamera(36,host.clientWidth/host.clientHeight,.1,250);
+  const CAM0=new THREE.Vector3(19,17.5,21),TGT0=new THREE.Vector3(-2,0,-2.5);
+  camera.position.copy(CAM0);
+  const controls=new OrbitControls(camera,renderer.domElement);
+  controls.target.copy(TGT0);Object.assign(controls,{enableDamping:true,dampingFactor:.08,maxPolarAngle:1.36,minDistance:7,maxDistance:80,autoRotateSpeed:.7});
+
+  /* lights */
+  scene.add(new THREE.HemisphereLight(0xffffff,dark?0x1d1d26:0xb8a690,dark?.35:.8));
+  const sun=new THREE.DirectionalLight(dark?0x9fb4ff:0xfff1e0,dark?.55:1.8);sun.position.set(-16,28,18);sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-27,right:27,top:24,bottom:-24,near:1,far:90});sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun);
+
+  /* helpers */
+  const MC={};const mat=(c,o={})=>{const k=c+JSON.stringify(o);return MC[k]||(MC[k]=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.75,metalness:0},o)))};
+  const add=(geo,m,x,y,z,p=scene,sh=true)=>{const me=new THREE.Mesh(geo,m);me.position.set(x,y,z);me.castShadow=sh;me.receiveShadow=true;p.add(me);return me};
+  const M=c=>typeof c==='object'?c:mat(c);
+  const box=(w,h,d,c,x,y,z,p,sh)=>add(new THREE.BoxGeometry(w,h,d),M(c),x,y,z,p,sh);
+  const cyl=(rt,rb,h,c,x,y,z,p,seg=24)=>add(new THREE.CylinderGeometry(rt,rb,h,seg),M(c),x,y,z,p);
+  const ctex=(w,h,draw)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d');draw(c,w,h);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;t._c=c;t._cv=cv;return t};
+  const rr=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+  const headCache={};
+  const headTex=(color,sleep)=>{const k=color+sleep;if(headCache[k])return headCache[k];return headCache[k]=ctex(256,268,(c,w,h)=>{const f=tint(color);c.filter=(f==='none'?'':f)+(sleep?' grayscale(.85) brightness(.75)':'')||'none';c.drawImage(logoImg,0,0,w,h)})};
+  const labelTex=(name,color)=>ctex(256,64,(c,w,h)=>{c.font='700 30px Plus Jakarta Sans, sans-serif';const tw=Math.min(w-8,c.measureText(name).width+50);const x=(w-tw)/2;rr(c,x,6,tw,52,26);c.fillStyle='rgba(18,18,20,.88)';c.fill();c.fillStyle=color;c.beginPath();c.arc(x+24,32,8,0,7);c.fill();c.fillStyle='#fff';c.textBaseline='middle';c.fillText(name,x+40,33)});
+  const bubbleTex=(text)=>ctex(512,120,(c,w,h)=>{c.font='600 30px Plus Jakarta Sans, sans-serif';let t=text;while(c.measureText(t).width>w-60&&t.length>4)t=t.slice(0,-2);if(t!==text)t=t.slice(0,-1)+'…';const tw=c.measureText(t).width+44;const x=(w-tw)/2;rr(c,x,8,tw,74,20);c.fillStyle='#ffffff';c.shadowColor='rgba(0,0,0,.25)';c.shadowBlur=10;c.fill();c.shadowBlur=0;c.beginPath();c.moveTo(w/2-12,80);c.lineTo(w/2,100);c.lineTo(w/2+12,80);c.fill();c.fillStyle='#141414';c.textBaseline='middle';c.fillText(t,x+22,46)});
+
+  /* floor & room shell */
+  const floorTex=ctex(512,512,(c,w,h)=>{c.fillStyle=dark?'#2e251e':'#cfa77c';c.fillRect(0,0,w,h);for(let i=0;i<8;i++)for(let j=-1;j<5;j++){const off=(i%2)*64;c.fillStyle=`hsl(${28+Math.random()*6},${dark?22:42}%,${(dark?17:62)+Math.random()*9}%)`;c.fillRect(j*128+off+2,i*64+2,124,60)}});
+  floorTex.wrapS=floorTex.wrapT=THREE.RepeatWrapping;floorTex.repeat.set(5,3.7);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(38,28),new THREE.MeshStandardMaterial({map:floorTex,roughness:.85}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+  box(38.8,.7,28.8,dark?'#1b1b1f':'#2a2a2e',0,-.36,0,scene,false);
+  const wallC=dark?'#2a2a2e':'#f4f1ec';
+  box(38.8,5.2,.4,wallC,0,2.6,-14.2);box(.4,5.2,28.8,wallC,-19.2,2.6,0);
+  box(38.8,.25,.42,'#c62d22',0,.12,-13.99,scene,false);box(.42,.25,28.8,'#c62d22',-18.99,.12,0,scene,false);
+  // windows
+  const glassSky=new THREE.MeshStandardMaterial({color:dark?0x0f1a33:0xcfe9ff,emissive:dark?0x1b2b55:0x9fd2ff,emissiveIntensity:dark?.7:.45,roughness:.1});
+  [-5,0.5,6].forEach(x=>{box(4.6,2.8,.06,glassSky,x,2.9,-13.97,scene,false);box(4.8,.12,.14,'#3f3f46',x,4.35,-13.95);box(4.8,.12,.14,'#3f3f46',x,1.45,-13.95);[-2.35,0,2.35].forEach(dx=>box(.1,2.9,.14,'#3f3f46',x+dx,2.9,-13.95))});
+  // logo sign
+  const signTex=ctex(512,512,(c,w,h)=>{c.fillStyle='#141414';rr(c,0,0,w,h,40);c.fill();c.drawImage(logoImg,136,60,240,251);c.fillStyle='#fff';c.font='800 74px Plus Jakarta Sans, sans-serif';c.textAlign='center';c.fillText('Reddie',w/2,400);c.fillStyle='#e0443a';c.font='600 30px Plus Jakarta Sans, sans-serif';c.fillText('AI AGENT · WIT',w/2,450)});
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6),new THREE.MeshBasicMaterial({map:signTex,toneMapped:false}));sign.position.set(-13,3.55,-13.98);scene.add(sign);
+  // bookshelf
+  const shelf=new THREE.Group();shelf.position.set(-13,0,-13.55);scene.add(shelf);
+  box(3.4,2.1,.6,dark?'#3b3b40':'#e8e2d8',0,1.05,0,shelf);
+  [0.45,1.05,1.65].forEach(y=>{box(3.2,.04,.5,'#bfb6a8',0,y-.25,.04,shelf);let x=-1.5;while(x<1.4){const bw=.1+Math.random()*.12,bh=.3+Math.random()*.15;box(bw,bh,.32,COLORS[rnd(0,7)],x+bw/2,y-.23+bh/2,.08,shelf);x+=bw+.02}});
+
+  /* desks */
+  const deskWood=mat(dark?'#4c3a2d':'#ece2d4',{roughness:.6}),metal=mat('#2b2b2e',{roughness:.4,metalness:.5}),chairM=mat('#1d1d20',{roughness:.55});
+  const screens=[];
+  function drawScreen(c,w,h,color,off,idle){c.fillStyle=idle?'#0b0b0c':'#0f1115';c.fillRect(0,0,w,h);if(idle){c.fillStyle='#27272a';c.font='600 20px monospace';c.fillText('zzz',w/2-18,h/2+6);return}c.fillStyle=color;c.fillRect(0,0,w,14);c.fillStyle='rgba(255,255,255,.7)';c.fillRect(8,4,30,6);
+    for(let i=0;i<9;i++){const seed=(i+off)*9301%233;const ind=(seed%4)*12;const ln=40+seed%120;c.fillStyle=['#60a5fa','#4ade80','#f472b6','#facc15','#e4e4e7'][(seed>>2)%5];c.globalAlpha=.85;c.fillRect(12+ind,22+i*14,ln,6);c.globalAlpha=1}}
+  function desk(x,z,rot,color,big){
+    const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);
+    const w=big?2.9:2.1,d=big?1.35:1.1;
+    box(w,.08,d,deskWood,0,.76,0,g);
+    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>box(.06,.76,.06,metal,a*(w/2-.1),.38,b*(d/2-.1),g));
+    if(big)box(w-.2,.6,.04,deskWood,0,.45,-d/2+.08,g);
+    box(.07,.34,.07,metal,0,.97,-.3,g);box(.32,.03,.22,metal,0,.81,-.3,g);
+    box(1.05,.64,.05,'#18181b',0,1.4,-.34,g);
+    const scr=ctex(256,150,(c,w2,h2)=>drawScreen(c,w2,h2,color,rnd(0,99),!color));
+    const sm=new THREE.Mesh(new THREE.PlaneGeometry(.98,.57),new THREE.MeshBasicMaterial({map:scr,toneMapped:false}));sm.position.set(0,1.4,-.312);g.add(sm);
+    box(.64,.025,.2,mat('#d4d4d8'),0,.81,.12,g);box(.1,.02,.14,mat('#d4d4d8'),.48,.81,.14,g);
+    if(color)cyl(.055,.048,.12,color,-.7,.86,.05,g,14);
+    if(big){box(.55,.03,.38,mat('#a1a1aa',{metalness:.6,roughness:.3}),.95,.8,-.05,g);cyl(.12,.1,.25,'#e7e2da',-1.1,.92,-.35,g,14);add(new THREE.IcosahedronGeometry(.22,0),mat('#3f8f4f',{flatShading:true}),-1.1,1.18,-.35,g)}
+    const ch=new THREE.Group();ch.position.set(0,0,.95);g.add(ch);
+    box(.62,.1,.6,chairM,0,.5,0,ch);box(.62,.7,.09,chairM,0,.9,.3,ch);cyl(.035,.035,.42,metal,0,.25,0,ch,8);cyl(.32,.32,.04,metal,0,.05,0,ch,5);
+    g.updateMatrixWorld(true);
+    const wp=v=>g.localToWorld(v);
+    return {g,scr,color,seat:wp(new THREE.Vector3(0,0,.95)),stand:wp(new THREE.Vector3(0,0,1.75))};
+  }
+  const AZ=3.6;// main aisle z
+  const seats=[];
+  const execD=desk(-13,-9.5,0,S.agents[0]?S.agents[0].color:'#c62d22',true);
+  seats.push({d:execD,exit:[execD.stand.clone(),new THREE.Vector3(-13,0,AZ)]});
+  const podX=[-8,-3.5,1];
+  podX.forEach(x=>{box(2.1,.55,.05,mat(dark?'#3f3f46':'#d6d3cd'),x,1.08,-2,scene)});
+  podX.forEach(x=>seats.push({x,row:'A'}));podX.forEach(x=>seats.push({x,row:'B'}));
+  for(let i=1;i<seats.length;i++){const s=seats[i];const a=S.agents[i];const col=a?a.color:null;
+    if(s.row==='A'){s.d=desk(s.x,-1.35,0,col);s.exit=[s.d.stand.clone(),new THREE.Vector3(s.x,0,AZ)]}
+    else{s.d=desk(s.x,-2.65,Math.PI,col);s.exit=[s.d.stand.clone(),new THREE.Vector3(s.x+2.25,0,s.d.stand.z),new THREE.Vector3(s.x+2.25,0,AZ)]}}
+  // pendant lamps
+  const lampM=new THREE.MeshStandardMaterial({color:0x1f1f22,emissive:0xffd9a0,emissiveIntensity:dark?1.4:.5});
+  podX.forEach(x=>{cyl(.01,.01,2.4,'#27272a',x,5.0,-2,scene,4);add(new THREE.ConeGeometry(.45,.4,24,1,true),mat('#1f1f22',{side:THREE.DoubleSide}),x,3.75,-2);add(new THREE.SphereGeometry(.14,12,8),lampM,x,3.6,-2,scene,false)});
+  [[-5.75,-2],[ -1.25,-2]].forEach(([x,z])=>{const pl=new THREE.PointLight(0xffd29a,dark?14:5,9,1.6);pl.position.set(x,3.4,z);scene.add(pl)});
+  if(dark){const pl=new THREE.PointLight(0xffd29a,10,10,1.6);pl.position.set(-13,3.2,-8);scene.add(pl)}
+
+  /* meeting room */
+  const MC0=new THREE.Vector3(13,0,-9.2);
+  add(new THREE.PlaneGeometry(10,9.8),mat(dark?'#23262e':'#dfe3ea'),13,.012,-9.1,scene,false).rotation.x=-Math.PI/2;
+  const glassM=new THREE.MeshStandardMaterial({color:0xcfe8ff,transparent:true,opacity:.18,roughness:.05,metalness:.2,depthWrite:false});
+  box(.06,3.2,7.8,glassM,8.03,1.6,-10.1,scene,false);box(10,3.2,.06,glassM,13,1.6,-4.2,scene,false);
+  box(.1,.1,7.9,'#3f3f46',8.03,3.2,-10.1);box(10,.1,.1,'#3f3f46',13,3.2,-4.2);box(.1,3.2,.1,'#3f3f46',8.03,1.6,-6.2);box(.1,3.2,.1,'#3f3f46',8.03,1.6,-4.2);box(.1,3.2,.1,'#3f3f46',18,1.6,-4.2);
+  cyl(2.0,2.0,.08,mat(dark?'#d4d4d8':'#fafafa',{roughness:.3}),MC0.x,.78,MC0.z,scene,48);cyl(.25,.5,.74,metal,MC0.x,.37,MC0.z,scene,16);
+  const meetSeats=[];
+  for(let k=0;k<8;k++){const th=k/8*Math.PI*2+Math.PI/8;const px=MC0.x+Math.cos(th)*2.65,pz=MC0.z+Math.sin(th)*2.65;
+    const ch=new THREE.Group();ch.position.set(px,0,pz);ch.rotation.y=-th-Math.PI/2;scene.add(ch);
+    box(.6,.1,.58,mat('#c62d22',{roughness:.5}),0,.5,0,ch);box(.6,.62,.08,mat('#c62d22',{roughness:.5}),0,.86,.29,ch);cyl(.035,.035,.42,metal,0,.25,0,ch,8);cyl(.3,.3,.04,metal,0,.05,0,ch,5);
+    meetSeats.push({p:new THREE.Vector3(px,0,pz),th})}
+  box(3.4,1.95,.08,'#111',13,2.5,-13.95);
+  const tvTex=ctex(512,288,(c,w,h)=>drawTv(c,w,h,null));
+  const tv=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.8),new THREE.MeshBasicMaterial({map:tvTex,toneMapped:false}));tv.position.set(13,2.5,-13.9);scene.add(tv);
+  function drawTv(c,w,h,topic){c.fillStyle='#141414';c.fillRect(0,0,w,h);c.drawImage(logoImg,24,24,58,61);c.fillStyle='#fff';c.font='800 34px Plus Jakarta Sans, sans-serif';c.fillText(topic?'Rapat Agent':'Ruang Rapat',100,66);c.fillStyle=topic?'#4ade80':'#a1a1aa';c.font='600 24px Plus Jakarta Sans, sans-serif';c.fillText(topic?'● LIVE  ·  '+topic:'Tidak ada rapat',30,150);c.fillStyle='#c62d22';c.fillRect(30,190,topic?w-60:120,8)}
+  const setTv=t=>{drawTv(tvTex._c,512,288,t);tvTex.needsUpdate=true};
+
+  /* lounge */
+  add(new THREE.CircleGeometry(3.4,48),mat(dark?'#3a2a2a':'#e7d3c3'),14,.013,8.3,scene,false).rotation.x=-Math.PI/2;
+  const sofaM=mat(dark?'#52525b':'#3f3f46',{roughness:.9});
+  box(4.2,.46,1.1,sofaM,14,.33,10.7);box(4.2,.85,.28,sofaM,14,.62,11.2);box(.3,.6,1.1,sofaM,11.95,.45,10.7);
+  box(1.1,.46,2.8,sofaM,16.6,.33,8.3);box(.28,.85,2.8,sofaM,17.1,.62,8.3);
+  [[13,10.6],[14.4,10.6]].forEach(([x,z])=>box(.5,.42,.16,mat('#c62d22'),x,.75,z+.35));
+  cyl(.8,.8,.07,deskWood,13.8,.48,8.2,scene,32);cyl(.06,.06,.45,metal,13.8,.24,8.2,scene,8);
+  cyl(.1,.09,.18,'#fafafa',13.6,.6,8.1,scene,12);
+  // pantry
+  box(1.1,.95,5.2,dark?'#3b3b40':'#e7e5e4',-18.4,.48,6.6);box(1.2,.06,5.3,deskWood,-18.4,.98,6.6);
+  box(.5,.6,.45,'#18181b',-18.45,1.31,5.4);add(new THREE.SphereGeometry(.04,8,6),new THREE.MeshBasicMaterial({color:0xff3b30}),-18.18,1.45,5.4,scene,false);
+  cyl(.06,.05,.12,'#fafafa',-18.2,1.07,5.9,scene,12);box(.9,2.1,.9,'#f5f5f4',-18.35,1.05,10.1);box(.03,.6,.04,'#a1a1aa',-17.88,1.4,9.8);
+  // server rack (local runtime)
+  const rack=new THREE.Group();rack.position.set(-18.3,0,-3.2);scene.add(rack);box(1.1,2.3,.9,'#18181b',0,1.15,0,rack);
+  const leds=[];for(let r=0;r<7;r++){box(1.0,.2,.04,'#27272a',.0,.35+r*.28,.46,rack,false);const l=add(new THREE.BoxGeometry(.06,.05,.02),new THREE.MeshBasicMaterial({color:r%3?0x4ade80:0x60a5fa}),.38,.35+r*.28,.49,rack,false);leds.push(l)}
+  const rackTag=new THREE.Sprite(new THREE.SpriteMaterial({map:ctex(512,80,(c,w,h)=>{rr(c,40,6,w-80,68,34);c.fillStyle='rgba(18,18,20,.88)';c.fill();c.fillStyle='#4ade80';c.beginPath();c.arc(84,40,9,0,7);c.fill();c.fillStyle='#fff';c.font='700 30px Plus Jakarta Sans, sans-serif';c.textBaseline='middle';c.fillText('Hermes · OpenClaw',108,42)}),depthTest:false,transparent:true}));
+  rackTag.scale.set(2.6,.41,1);rackTag.position.set(-18.3,2.8,-3.2);rackTag.renderOrder=9;scene.add(rackTag);
+  // whiteboard
+  box(.06,1.5,3.2,'#fafafa',-18.97,2.2,.8);box(.08,1.6,3.3,'#a1a1aa',-19.0,2.2,.8);
+  const wbTex=ctex(320,150,(c,w,h)=>{c.fillStyle='#fafafa';c.fillRect(0,0,w,h);c.strokeStyle='#c62d22';c.lineWidth=4;c.strokeRect(20,20,90,50);c.strokeStyle='#2563eb';c.strokeRect(190,80,100,50);c.beginPath();c.moveTo(110,45);c.lineTo(190,105);c.stroke();c.fillStyle='#111';c.font='600 18px sans-serif';c.fillText('Q4 Plan',30,52);c.fillText('Launch',205,112)});
+  const wb=new THREE.Mesh(new THREE.PlaneGeometry(3.1,1.4),new THREE.MeshBasicMaterial({map:wbTex}));wb.position.set(-18.93,2.2,.8);wb.rotation.y=Math.PI/2;scene.add(wb);
+  // plants
+  const leaf=mat('#3f8f4f',{flatShading:true,roughness:.8}),leaf2=mat('#2f7a41',{flatShading:true,roughness:.8});
+  [[-17.6,-12.6],[7,-12.9],[-17.6,12.6],[18,2.6],[5,2.4],[-10.8,2.4],[-10.6,-6.4],[18,12.8],[7,12.8]].forEach(([x,z],i)=>{cyl(.36,.28,.6,'#e7e2da',x,.3,z,scene,16);
+    for(let k=0;k<4;k++)add(new THREE.IcosahedronGeometry(.3+Math.random()*.15,0),k%2?leaf:leaf2,x+(Math.random()-.5)*.4,.85+k*.22,z+(Math.random()-.5)*.4)});
+
+  /* agents */
+  let sel=null,tween=null;
+  const agents=[];const pickables=[];
+  const loungeSpots=[[12.8,10.55],[15.2,10.55],[16.55,7.6],[16.55,9.0]];
+  S.agents.forEach((a,i)=>{
+    const g=new THREE.Group();scene.add(g);
+    const body=add(new THREE.CapsuleGeometry(.3,.42,6,16),mat(a.color,{roughness:.4}),0,.95,0,g);
+    add(new THREE.SphereGeometry(.08,10,8),new THREE.MeshBasicMaterial({color:0xffffff}),0,1.05,.29,g,false);
+    const head=new THREE.Sprite(new THREE.SpriteMaterial({map:headTex(a.color,!a.on),transparent:true}));head.scale.set(.98,1.03,1);g.add(head);
+    const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTex(a.name,a.color),transparent:true,depthTest:false}));tag.scale.set(1.6,.4,1);tag.renderOrder=10;g.add(tag);
+    const bub=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthTest:false}));bub.scale.set(2.7,.63,1);bub.renderOrder=11;g.add(bub);
+    const seat=seats[i];
+    const ag={a,i,g,body,head,tag,bub,seat,state:'desk',path:[],wait:0,phase:Math.random()*6,pending:null,task:'',lift:0,meetIdx:-1};
+    if(seat){g.position.copy(seat.d.seat)}else{const ls=loungeSpots[(i-seats.length)%loungeSpots.length];g.position.set(ls[0],0,ls[1]);ag.state='lounge'}
+    body.userData.ag=ag;head.userData.ag=ag;pickables.push(body,head);
+    agents.push(ag);setBubble(ag,a.on?TASKS[rnd(0,TASKS.length-1)]:'💤 Istirahat');
+  });
+  function setBubble(ag,t){ag.task=t;if(ag.bub.material.map)ag.bub.material.map.dispose();ag.bub.material.map=bubbleTex(t);ag.bub.material.needsUpdate=true;if(sel===ag)showInfo(ag)}
+
+  /* routing */
+  const V=(x,z)=>new THREE.Vector3(x,0,z);
+  const coffeeSpots=[V(-17.2,5.6),V(-17.2,7.2),V(-17.2,8.6)];
+  const MEET_DOOR=[V(6.6,AZ),V(6.6,-5.2),V(9.4,-5.2)];
+  function leavePts(ag){
+    if(ag.state==='desk')return ag.seat.exit.map(v=>v.clone());
+    if(ag.state==='coffee')return [V(ag.g.position.x+1.2,ag.g.position.z),V(ag.g.position.x+1.2,AZ)];
+    if(ag.state==='meeting'){const th=meetSeats[ag.meetIdx].th;return [...arc(th,Math.atan2(-5.2-MC0.z,9.4-MC0.x)),...MEET_DOOR.slice().reverse()]}
+    return [V(ag.g.position.x,AZ)];
+  }
+  function arc(a0,a1){const pts=[];let d=a1-a0;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;const n=Math.max(1,Math.ceil(Math.abs(d)/.55));for(let k=0;k<=n;k++){const t=a0+d*k/n;pts.push(V(MC0.x+Math.cos(t)*3.5,MC0.z+Math.sin(t)*3.5))}return pts}
+  function enterPts(ag,dest){
+    if(dest==='desk')return [...ag.seat.exit.slice().reverse().map(v=>v.clone()),ag.seat.d.seat.clone()];
+    if(dest==='coffee'){const c=coffeeSpots[ag.i%3];return [V(c.x+1.2,AZ),V(c.x+1.2,c.z),c.clone()]}
+    if(dest==='meeting'){const s=meetSeats[ag.meetIdx];return [...MEET_DOOR.map(v=>v.clone()),...arc(Math.atan2(-5.2-MC0.z,9.4-MC0.x),s.th),s.p.clone()]}
+  }
+  function sendTo(ag,dest){
+    if(ag.path.length){ag.pending=dest;return}
+    if(ag.state===dest)return;
+    ag.path=[...leavePts(ag),...enterPts(ag,dest)];ag.dest=dest;ag.state='walking';ag.wait=0;
+  }
+  function arrive(ag){
+    ag.state=ag.dest;
+    if(ag.pending){const p=ag.pending;ag.pending=null;if(p!==ag.state){sendTo(ag,p);return}}
+    if(ag.state==='coffee'){ag.wait=4+Math.random()*3;setBubble(ag,'☕ Ngopi dulu')}
+    if(ag.state==='meeting'){setBubble(ag,MEET_LINES[rnd(0,MEET_LINES.length-1)])}
+    if(ag.state==='desk'){setBubble(ag,TASKS[rnd(0,TASKS.length-1)])}
+  }
+
+  /* selection & camera */
+  const info=$('#oInfo');
+  function showInfo(ag){if(!info)return;const st=ag.state==='walking'?'Berjalan':ag.state==='meeting'?'Rapat':ag.state==='coffee'?'Istirahat ngopi':ag.a.on?'Bekerja di meja':'Istirahat';
+    info.innerHTML=`<div class="row"><span style="width:44px;height:44px;display:block">${mascot(ag.a.color,ag.a.on?'':'sleep')}</span><div style="flex:1;min-width:0"><b style="font-size:15px">${esc(ag.a.name)}</b><div style="font-size:12px;color:#a1a1aa">${esc(ag.a.role)}</div></div><button id="oClose" style="color:#a1a1aa">${ic('x',16)}</button></div>
+    <div style="display:flex;gap:6px;margin:12px 0;flex-wrap:wrap"><span class="chip" style="background:rgba(255,255,255,.1);color:#fff"><i class="dot ${ag.a.on?'':'off'}"></i>${st}</span><span class="chip" style="background:rgba(255,255,255,.1);color:#fff">${esc(ag.a.model)}</span></div>
+    <div style="font-size:12.5px;color:#d4d4d8;margin-bottom:12px">Sedang: <b style="color:#fff">${esc(ag.task)}</b></div>
+    <div class="row"><button class="btn btn-red btn-sm" style="flex:1;justify-content:center" id="oChat">${ic('chat',14)}Chat</button><button class="btn btn-sm" style="flex:1;justify-content:center;background:rgba(255,255,255,.1);color:#fff" id="oFollow">${ic('eye',14)}Fokus</button></div>`;
+    info.classList.add('show');
+    $('#oClose').onclick=()=>select(null);$('#oChat').onclick=()=>{curConv='console';go('chat')};$('#oFollow').onclick=()=>focusOn(ag)}
+  function select(ag){sel=ag;document.querySelectorAll('[data-focus]').forEach(b=>b.classList.toggle('on',!!ag&&+b.dataset.focus===ag.i));if(ag){showInfo(ag);focusOn(ag)}else{info.classList.remove('show')}}
+  function camTo(pos,tgt){tween={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos,t1:tgt,k:0}}
+  function focusOn(ag){const p=ag.g.position.clone();camTo(p.clone().add(new THREE.Vector3(6.5,6,7.5)),p.clone().setY(1))}
+  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let down=null;
+  const el=renderer.domElement;
+  el.addEventListener('pointerdown',e=>{down=[e.offsetX,e.offsetY];if(tween)tween=null});
+  el.addEventListener('pointerup',e=>{if(!down)return;const moved=Math.hypot(e.offsetX-down[0],e.offsetY-down[1]);down=null;if(moved>5)return;
+    ndc.set(e.offsetX/el.clientWidth*2-1,-(e.offsetY/el.clientHeight)*2+1);ray.setFromCamera(ndc,camera);const hit=ray.intersectObjects(pickables,false)[0];select(hit?hit.object.userData.ag:null)});
+  el.addEventListener('pointermove',e=>{if(down)return;ndc.set(e.offsetX/el.clientWidth*2-1,-(e.offsetY/el.clientHeight)*2+1);ray.setFromCamera(ndc,camera);el.style.cursor=ray.intersectObjects(pickables,false).length?'pointer':'grab'});
+  document.querySelectorAll('[data-focus]').forEach(b=>b.onclick=()=>select(agents[+b.dataset.focus]));
+  $('#camBtn').onclick=()=>{select(null);camTo(CAM0.clone(),TGT0.clone())};
+  const rotBtn=$('#rotBtn');rotBtn.onclick=()=>{controls.autoRotate=!controls.autoRotate;rotBtn.classList.toggle('btn-dark',controls.autoRotate);rotBtn.classList.toggle('btn-ghost',!controls.autoRotate)};
+
+  /* meeting */
+  let meeting=false,meetTimer=null;const meetBtn=$('#meetBtn');
+  function setMeeting(on){meeting=on;clearTimeout(meetTimer);
+    meetBtn.innerHTML=on?ic('check')+'Selesai rapat':ic('users')+'Mulai rapat agent';
+    const act=agents.filter(g=>g.a.on);
+    if(on){const topic=MEET_TOPICS[rnd(0,3)];setTv(topic);act.forEach((g,k)=>{g.meetIdx=k%8;sendTo(g,'meeting')});pushFeed(act[0]?act[0].a:S.agents[0],'Memulai rapat: '+topic);toast('Rapat agent dimulai');camTo(new THREE.Vector3(24,15,4),MC0.clone().setY(.8));meetTimer=setTimeout(()=>setMeeting(false),30000)}
+    else{setTv(null);act.forEach(g=>sendTo(g,g.seat?'desk':'lounge'))}}
+  meetBtn.onclick=()=>setMeeting(!meeting);
+
+  /* activity */
+  for(let k=0;k<6;k++){const on=agents.filter(g=>g.a.on);if(on.length){const g=on[rnd(0,on.length-1)];pushFeed(g.a,g.task)}}
+  ctx.timers.push(setInterval(()=>{const on=agents.filter(g=>g.a.on&&g.state==='desk');if(!on.length)return;const g=on[rnd(0,on.length-1)];const t=TASKS[rnd(0,TASKS.length-1)];setBubble(g,t);pushFeed(g.a,t)},2600));
+  ctx.timers.push(setInterval(()=>{if(meeting)return;const on=agents.filter(g=>g.a.on&&g.state==='desk'&&g.seat);if(on.length<2)return;const g=on[rnd(0,on.length-1)];sendTo(g,'coffee');pushFeed(g.a,'Istirahat sebentar ke pantry')},9000));
+  ctx.timers.push(setInterval(()=>{agents.forEach(g=>{if(!g.seat||!g.a.on)return;const s=g.seat.d.scr;drawScreen(s._c,256,150,g.a.color,(s._o=(s._o||0)+1),g.state!=='desk');s.needsUpdate=true})},600));
+
+  /* loop */
+  const ro=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()});ro.observe(host);
+  const clock=new THREE.Clock();
+  function loop(){ctx.raf=requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.1),t=clock.elapsedTime;
+    agents.forEach(ag=>{
+      const p=ag.g.position;
+      if(ag.path.length){const tgt=ag.path[0];const dx=tgt.x-p.x,dz=tgt.z-p.z;const d=Math.hypot(dx,dz);const sp=4.2*dt;
+        if(d<=sp){p.x=tgt.x;p.z=tgt.z;ag.path.shift();if(!ag.path.length)arrive(ag)}else{p.x+=dx/d*sp;p.z+=dz/d*sp;ag.g.rotation.y=Math.atan2(dx,dz)}}
+      else if(ag.state==='coffee'){ag.wait-=dt;if(ag.wait<=0)sendTo(ag,'desk')}
+      const walking=ag.path.length>0;ag.lift+=((walking||ag.state==='coffee'||ag.state==='lounge'?.18:0)-ag.lift)*Math.min(1,dt*8);
+      const bob=walking?Math.abs(Math.sin(t*9+ag.phase))*.07:ag.a.on?Math.sin(t*2+ag.phase)*.03:0;
+      ag.body.position.y=.95+ag.lift+bob*.6;
+      ag.head.position.y=1.74+ag.lift+bob;ag.tag.position.y=2.34+ag.lift+bob;ag.bub.position.y=2.86+ag.lift+bob;
+    });
+    leds.forEach((l,k)=>l.visible=Math.sin(t*6+k*1.7)>-.6);
+    if(tween){tween.k=Math.min(1,tween.k+dt*1.6);const e=1-Math.pow(1-tween.k,3);camera.position.lerpVectors(tween.p0,tween.p1,e);controls.target.lerpVectors(tween.t0,tween.t1,e);if(tween.k>=1)tween=null}
+    controls.update();renderer.render(scene,camera)}
+  loop();
+  const ld=$('#oLoad');if(ld)ld.classList.add('hide');
+  ctx.dispose=()=>{cancelAnimationFrame(ctx.raf);ctx.timers.forEach(clearInterval);clearTimeout(meetTimer);ro.disconnect();controls.dispose();
+    scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const m=o.material;if(m.map)m.map.dispose();m.dispose()}});renderer.dispose();try{renderer.forceContextLoss()}catch(e){}renderer.domElement.remove()};
+  window.__office={agents,camera,renderer,scene};
+}
+
+/* ---------- WA INTEGRATIONS ---------- */
+PAGES.wa=()=>{const w=S.wa;return `<div class="page-h"><div><h2>WhatsApp Integrations</h2><p>Hubungkan nomor WhatsApp agar ${esc(S.agent.name)} bisa membaca & membalas chat.</p></div><div class="r">${connChip(w.connected)}</div></div>
+  <div class="grid g-main">
+    <div>
+      <div class="card" style="margin-bottom:16px">${w.connected?`
+        <div class="row" style="gap:16px"><div class="ico-box green" style="width:56px;height:56px;border-radius:18px">${ic('wa',26)}</div><div style="flex:1"><b style="font-size:18px">${esc(w.number)}</b><div class="hint">Linked device · Reddie Bridge di ${esc(S.local.host||'PC lokal')} · sinkron terakhir ${new Date().toTimeString().slice(0,5)}</div></div><button class="btn btn-line btn-sm" id="waRe">${ic('refresh',14)}Pair ulang</button><button class="btn btn-line btn-sm" id="waOff" style="color:var(--red)">${ic('power',14)}Putuskan</button></div>
+        <div class="grid g3" style="margin-top:18px;gap:10px">${[['Chat terhubung','23'],['Pesan hari ini','148'],['Rata-rata balas','42 dtk']].map(([l,v])=>`<div style="background:var(--surface-2);border-radius:14px;padding:12px 14px"><small class="hint">${l}</small><b style="display:block;font-size:18px">${v}</b></div>`).join('')}</div>`
+        :waPairHtml('page')}
+      </div>
+      <div class="card"><div class="card-h"><div><h3>Perilaku agent di WhatsApp</h3><p>Atur kapan & ke siapa agent boleh membalas</p></div></div>
+        ${[['autoReply','Balas otomatis','Agent langsung membalas chat masuk tanpa menunggu persetujuan'],['whitelist','Hanya kontak whitelist','Agent hanya merespons kontak di daftar bawah'],['groups','Aktif di grup','Merespons di grup saat di-mention (@'+S.agent.name+')'],['workHours','Hanya jam kerja','Balas otomatis 08.00–18.00, di luar itu hanya dicatat']].map(([k,t,s])=>`<div class="list-row"><div class="t"><b>${t}</b><small>${esc(s)}</small></div>${sw(w[k],`data-wa="${k}"`)}</div>`).join('')}
+        <div class="field" style="margin-top:14px"><label>Prefix perintah (opsional)</label><input class="inp" id="waPrefix" value="${esc(w.prefix)}" placeholder="mis. /r — kosongkan untuk merespons semua pesan"></div>
+      </div>
+    </div>
+    <div class="card"><div class="card-h"><div><h3>Kontak whitelist</h3><p>${w.contacts.length} kontak diizinkan</p></div></div>
+      <div class="row" style="margin-bottom:8px"><input class="inp" id="waAdd" placeholder="Nama atau nomor"><button class="btn btn-red" id="waAddBtn" style="height:46px">${ic('plus')}</button></div>
+      ${w.contacts.map((c,i)=>`<div class="list-row"><div class="avatar" style="width:36px;height:36px;background:${COLORS[(i+1)%8]};font-size:13px">${esc(c[0])}</div><div class="t"><b>${esc(c)}</b></div><button class="hint" data-wadel="${i}">${ic('x',16)}</button></div>`).join('')}
+      <div class="hint" style="margin-top:14px;display:flex;gap:8px">${ic('lock',16)}Pesan diproses di PC lokal via Reddie Bridge. Hanya teks yang perlu dijawab yang dikirim ke AI provider.</div>
+    </div>
+  </div>`};
+function waPairHtml(ctx){
+  return `<div class="row" style="gap:24px;align-items:flex-start;flex-wrap:wrap">
+    <div class="qr" id="waQr">${qrSvg(rnd(1,9999))}<div class="logo">${ic('wa',26)}</div></div>
+    <div style="flex:1;min-width:220px">
+      <b style="font-size:16px">Scan QR dengan WhatsApp</b>
+      <ol style="margin:10px 0 16px 18px;color:var(--muted);line-height:1.9;font-size:13.5px"><li>Buka WhatsApp di HP</li><li>Ketuk ⋮ / Settings › <b>Perangkat tertaut</b></li><li>Ketuk <b>Tautkan perangkat</b> lalu scan QR ini</li></ol>
+      <div class="field"><label>Nomor WhatsApp</label><input class="inp" id="waNum" placeholder="+62 812 xxxx xxxx" value="${esc(S.wa.number)}"></div>
+      <div class="row"><button class="btn btn-red" id="waScan" data-ctx="${ctx}">${ic('check')}Simulasikan scan berhasil</button><button class="btn btn-line btn-sm" id="waNewQr">${ic('refresh',14)}QR baru</button></div>
+      <div id="waMsg" style="margin-top:12px"></div>
+    </div></div>`;
+}
+function bindWaPair(onDone){
+  const scan=$('#waScan');if(!scan)return;
+  $('#waNewQr').onclick=()=>{$('#waQr').innerHTML=qrSvg(rnd(1,9999))+`<div class="logo">${ic('wa',26)}</div>`};
+  scan.onclick=()=>{const n=$('#waNum').value.trim()||'+62 812 0000 1234';
+    $('#waQr').classList.add('scanning');scan.disabled=true;$('#waMsg').innerHTML='<span class="hint">Menunggu konfirmasi dari HP…</span>';
+    setTimeout(()=>{S.wa.connected=true;S.wa.number=n;save();onDone&&onDone()},2200)};
+}
+AFTER.wa=()=>{
+  bindWaPair(()=>{go('wa');toast('WhatsApp terhubung')});
+  document.querySelectorAll('[data-wa]').forEach(el=>el.onchange=()=>{S.wa[el.dataset.wa]=el.checked;save();toast('Pengaturan disimpan')});
+  $('#waPrefix').onchange=e=>{S.wa.prefix=e.target.value;save();toast('Prefix disimpan')};
+  const off=$('#waOff');if(off)off.onclick=()=>{S.wa.connected=false;save();go('wa');toast('WhatsApp diputuskan')};
+  const re=$('#waRe');if(re)re.onclick=()=>{S.wa.connected=false;save();go('wa')};
+  const addC=()=>{const v=$('#waAdd').value.trim();if(!v)return;S.wa.contacts.push(v);save();go('wa')};
+  $('#waAddBtn').onclick=addC;$('#waAdd').onkeydown=e=>e.key==='Enter'&&addC();
+  document.querySelectorAll('[data-wadel]').forEach(b=>b.onclick=()=>{S.wa.contacts.splice(+b.dataset.wadel,1);save();go('wa')});
+};
+
+/* ---------- SUMMARY (WA & TG) ---------- */
+let sumRange='Hari ini';
+function summaryPage(kind){
+  const isWA=kind==='wa';const ok=isWA?S.wa.connected:S.tg.connected;
+  const hrs=[8,9,10,11,12,13,14,15,16,17,18,19,20,21];
+  const mult=sumRange==='Hari ini'?1:sumRange==='7 hari'?6.4:27;
+  const vals=hrs.map((h,i)=>Math.round((isWA?[6,18,24,15,9,12,20,16,22,14,8,10,7,5]:[2,6,9,4,3,5,8,6,7,4,3,6,4,2])[i]*mult));
+  const max=Math.max(...vals);
+  const chats=isWA?[
+    ['Tim WIT','Grup',52,'Deadline demo Omnimora jadi Kamis; revisi logo Kotak Kayu; cek RAB app kontraktor.','Netral',['Siapkan demo Kamis','Kirim revisi logo']],
+    ['Bu Rina (Finance)','Pribadi',14,'Konfirmasi invoice INV-2611-034 sudah dikirim, menunggu pembayaran klien.','Positif',['Cek pembayaran Senin']],
+    ['Pak Dedi (Ops)','Pribadi',9,'Jadwal kirim barang 09.30 dari gudang Cimahi, ada keluhan keterlambatan minggu lalu.','Perlu perhatian',['Follow up driver']],
+    ['Klien Paskali','Pribadi',21,'Minta update konten sosial media Desember dan jadwal posting.','Positif',['Kirim kalender konten']]
+  ]:[
+    ['Irfan (Pribadi)','Bot DM',18,'Cek status PC 3x, minta ringkasan WA, buat 2 jadwal baru.','Netral',['—']],
+    ['Grup Dev WIT','Grup',34,'Diskusi bug login TinOS dan deploy staging Lahans; bot diminta rangkum PR.','Netral',['Review PR #42','Deploy staging Jumat']],
+    ['Channel Laporan','Channel',7,'Bot mengirim laporan cashflow dan ringkasan harian otomatis.','Positif',['—']]
+  ];
+  return `<div class="page-h"><div><h2>${isWA?'WhatsApp':'Telegram'} Summary</h2><p>Ringkasan percakapan yang dibuat otomatis oleh ${esc(S.agent.name)}.</p></div><div class="r"><div class="tabs" id="rangeTabs">${['Hari ini','7 hari','30 hari'].map(r=>`<button class="${r===sumRange?'on':''}" data-range="${r}">${r}</button>`).join('')}</div><button class="btn btn-ghost" id="expBtn">${ic('copy')}Salin ringkasan</button></div></div>
+  ${ok?'':`<div class="card" style="margin-bottom:16px;display:flex;align-items:center;gap:14px"><div class="ico-box amber">${ic('help')}</div><div style="flex:1"><b>${isWA?'WhatsApp':'Telegram'} belum terhubung</b><div class="hint">Data di bawah adalah contoh. Hubungkan untuk melihat ringkasan asli.</div></div><button class="btn btn-red btn-sm" data-go="${kind}">Hubungkan</button></div>`}
+  <div class="grid g4 keep" style="margin-bottom:16px">${(isWA?[['chat','Total pesan',Math.round(148*mult),'+18%'],['users','Chat aktif',Math.round(23*Math.min(mult,4)),'+3'],['bot','Dibalas agent',Math.round(96*mult),'65%'],['clock','Rata-rata balas','42 dtk','-8 dtk']]:[['chat','Total pesan',Math.round(59*mult),'+6%'],['term','Perintah bot',Math.round(21*mult),'+4'],['users','Pengguna',4,'—'],['clock','Rata-rata balas','3 dtk','—']]).map(([i,l,v,d])=>`<div class="card stat"><div class="top"><div class="ico-box ${isWA?'green':'blue'}">${ic(i)}</div><span class="delta">${d}</span></div><div><div class="v">${v}</div><div class="l">${l}</div></div></div>`).join('')}</div>
+  <div class="grid g-main" style="margin-bottom:16px">
+    <div class="card"><div class="card-h"><div><h3>Volume pesan per jam</h3><p>${sumRange}</p></div></div>
+      <div class="bar-chart">${vals.map(v=>`<div class="b ${v===max?'hl':''}" data-v="${v} pesan" style="height:${Math.max(4,v/max*100)}%"></div>`).join('')}</div>
+      <div class="bar-x">${hrs.map(h=>`<span>${h}</span>`).join('')}</div>
+    </div>
+    <div class="card" style="background:var(--sb);color:#fff"><div class="row" style="margin-bottom:12px"><span style="width:38px;height:38px;display:block">${mascot(S.agent.color)}</span><div><b>Ringkasan AI</b><div style="font-size:12px;color:#a1a1aa">dibuat ${new Date().toTimeString().slice(0,5)}</div></div></div>
+      <p style="line-height:1.65;color:#d4d4d8;font-size:13.5px" id="aiSum">${isWA?'Hari ini cukup ramai di jam 10.00 dan 16.00. Mayoritas pesan soal update proyek dan invoice. Ada <b style="color:#fff">1 keluhan</b> pengiriman dari Pak Dedi yang perlu ditindaklanjuti. 4 action item sudah dimasukkan ke Schedule.':'Bot paling sering dipakai untuk /status dan /ringkas. Grup Dev membahas bug login TinOS dan rencana deploy staging Jumat. Laporan otomatis terkirim tepat waktu.'}</p>
+      <div class="row" style="margin-top:16px;gap:8px;flex-wrap:wrap"><span class="chip" style="background:rgba(255,255,255,.1);color:#fff">😊 Positif 62%</span><span class="chip" style="background:rgba(255,255,255,.1);color:#fff">😐 Netral 31%</span><span class="chip" style="background:rgba(198,45,34,.35);color:#fff">⚠ Perhatian 7%</span></div>
+    </div>
+  </div>
+  <div class="card"><div class="card-h"><div><h3>Ringkasan per chat</h3><p>${chats.length} percakapan</p></div></div>
+    ${chats.map(([n,t,c,s,sen,acts],i)=>`<div class="list-row" style="align-items:flex-start"><div class="avatar" style="background:${COLORS[(i+2)%8]};flex-shrink:0">${esc(n[0])}</div><div class="t"><div class="row" style="gap:8px;flex-wrap:wrap"><b>${esc(n)}</b><span class="chip">${t}</span><span class="hint">${c} pesan</span><span class="chip ${sen==='Positif'?'green':sen==='Netral'?'':'amber'}" style="margin-left:auto">${sen}</span></div><small style="margin-top:6px">${esc(s)}</small>${acts[0]!=='—'?`<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${acts.map(a=>`<span class="chip red">${ic('check',11)}${esc(a)}</span>`).join('')}</div>`:''}</div></div>`).join('')}
+  </div>`;
+}
+PAGES.wasum=()=>summaryPage('wa');PAGES.tgsum=()=>summaryPage('tg');
+const sumAfter=()=>{document.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>{sumRange=b.dataset.range;go(page)});$('#expBtn').onclick=()=>copyText($('#aiSum').innerText)};
+AFTER.wasum=sumAfter;AFTER.tgsum=sumAfter;
+
+/* ---------- TELEGRAM ---------- */
+PAGES.tg=()=>{const t=S.tg;return `<div class="page-h"><div><h2>Telegram Integrations</h2><p>Hubungkan bot Telegram sebagai jalur chat & perintah ke agent.</p></div><div class="r">${connChip(t.connected)}</div></div>
+  <div class="grid g-main">
+    <div>
+      <div class="card" style="margin-bottom:16px">${t.connected?`
+        <div class="row" style="gap:16px"><div class="ico-box blue" style="width:56px;height:56px;border-radius:18px">${ic('tg',26)}</div><div style="flex:1"><b style="font-size:18px">@${esc(t.bot)}</b><div class="hint">Token ${esc(t.tokenMask)} · mode ${t.mode==='polling'?'long polling (via PC lokal)':'webhook'}</div></div><button class="btn btn-line btn-sm" id="tgOpen">${ic('link',14)}Buka bot</button><button class="btn btn-line btn-sm" id="tgOff" style="color:var(--red)">${ic('power',14)}Putuskan</button></div>`
+        :tgFormHtml()}
+      </div>
+      <div class="card"><div class="card-h"><div><h3>Daftar perintah bot</h3><p>Muncul di menu "/" Telegram</p></div><div class="r"><button class="btn btn-line btn-sm" id="cmdAdd">${ic('plus',14)}Tambah</button></div></div>
+        ${t.commands.map(([c,d],i)=>`<div class="list-row"><span class="chip blue mono">/${esc(c)}</span><div class="t"><small style="margin:0">${esc(d)}</small></div><button class="hint" data-cmddel="${i}">${ic('x',16)}</button></div>`).join('')}
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px"><div class="card-h"><div><h3>Pengaturan</h3></div></div>
+        <div class="field"><label>Mode koneksi</label><div class="tabs" style="width:100%">${[['polling','Long polling'],['webhook','Webhook']].map(([k,l])=>`<button style="flex:1" class="${t.mode===k?'on':''}" data-tgmode="${k}">${l}</button>`).join('')}</div><span class="hint">Long polling tidak butuh domain publik — cocok untuk PC lokal.</span></div>
+        <div class="list-row"><div class="t"><b>Privacy mode di grup</b><small>Bot hanya membaca pesan yang me-mention atau perintah</small></div>${sw(t.privacy,'id="tgPriv"')}</div>
+      </div>
+      <div class="card"><div class="card-h"><div><h3>Pengguna diizinkan</h3><p>Username atau user ID</p></div></div>
+        <div class="row" style="margin-bottom:8px"><input class="inp" id="tgUser" placeholder="@username atau 12345678"><button class="btn btn-red" id="tgUserAdd" style="height:46px">${ic('plus')}</button></div>
+        ${t.users.map((u,i)=>`<div class="list-row"><div class="ico-box blue" style="width:34px;height:34px">${ic('users',16)}</div><div class="t"><b>${esc(u)}</b></div><button class="hint" data-tgudel="${i}">${ic('x',16)}</button></div>`).join('')}
+      </div>
+    </div>
+  </div>`};
+function tgFormHtml(){return `<b style="font-size:16px">Hubungkan bot Telegram</b>
+  <ol style="margin:10px 0 16px 18px;color:var(--muted);line-height:1.9;font-size:13.5px"><li>Buka <b>@BotFather</b> di Telegram, kirim <span class="mono">/newbot</span></li><li>Beri nama & username bot (harus diakhiri <span class="mono">bot</span>)</li><li>Salin <b>HTTP API token</b> dan tempel di bawah</li></ol>
+  <div class="field"><label>Bot token</label><div class="inp-wrap"><input class="inp mono" id="tgTok" type="password" placeholder="123456789:AAH…"><button id="tgEye" type="button">${ic('eye',16)}</button></div></div>
+  <div class="field"><label>Username bot</label><input class="inp" id="tgBot" placeholder="mis. reddie_wit_bot" value="${esc((S.agent.name||'reddie').toLowerCase().replace(/[^a-z0-9]/g,''))}_bot"></div>
+  <button class="btn btn-red" id="tgVerify">${ic('check')}Verifikasi & hubungkan</button><div id="tgMsg" style="margin-top:12px"></div>`}
+function bindTgForm(onDone){
+  const v=$('#tgVerify');if(!v)return;
+  $('#tgEye').onclick=()=>{const i=$('#tgTok');i.type=i.type==='password'?'text':'password'};
+  v.onclick=()=>{const tok=$('#tgTok').value.trim();const bot=$('#tgBot').value.trim().replace(/^@/,'');
+    const tk=tok||'123456789:AAH-demo-token-reddie-0000';const bn=bot||'reddie_bot';
+    v.disabled=true;v.innerHTML=ic('refresh')+'Memverifikasi…';
+    setTimeout(()=>{S.tg.connected=true;S.tg.bot=bn;S.tg.tokenMask=mask(tk);save();onDone&&onDone()},1400)};
+}
+AFTER.tg=()=>{
+  bindTgForm(()=>{go('tg');toast('Bot Telegram terhubung')});
+  const off=$('#tgOff');if(off)off.onclick=()=>{S.tg.connected=false;save();go('tg');toast('Telegram diputuskan')};
+  const op=$('#tgOpen');if(op)op.onclick=()=>window.open('https://t.me/'+encodeURIComponent(S.tg.bot),'_blank');
+  document.querySelectorAll('[data-tgmode]').forEach(b=>b.onclick=()=>{S.tg.mode=b.dataset.tgmode;save();go('tg')});
+  $('#tgPriv').onchange=e=>{S.tg.privacy=e.target.checked;save();toast('Disimpan')};
+  const addU=()=>{const v=$('#tgUser').value.trim();if(!v)return;S.tg.users.push(v);save();go('tg')};
+  $('#tgUserAdd').onclick=addU;$('#tgUser').onkeydown=e=>e.key==='Enter'&&addU();
+  document.querySelectorAll('[data-tgudel]').forEach(b=>b.onclick=()=>{S.tg.users.splice(+b.dataset.tgudel,1);save();go('tg')});
+  document.querySelectorAll('[data-cmddel]').forEach(b=>b.onclick=()=>{S.tg.commands.splice(+b.dataset.cmddel,1);save();go('tg')});
+  $('#cmdAdd').onclick=()=>{modal(`<h3>Tambah perintah</h3><p class="sub">Perintah akan disinkronkan ke BotFather.</p><div class="field"><label>Perintah</label><input class="inp mono" id="mC_c" placeholder="laporan"></div><div class="field"><label>Deskripsi</label><input class="inp" id="mC_d" placeholder="Kirim laporan harian"></div><div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="mC_s">Tambah</button></div>`);
+    $('#mC_s').onclick=()=>{const c=$('#mC_c').value.trim().replace(/^\//,'').toLowerCase();if(!c)return;S.tg.commands.push([c,$('#mC_d').value.trim()||'-']);save();closeModal();go('tg');toast('Perintah ditambahkan')}};
+};
+
+/* ---------- LOCAL CONNECTION ---------- */
+PAGES.local=()=>{const L=S.local;
+  const svc=[['Reddie Bridge','Penghubung PC ↔ dashboard, WA & Telegram','v1.4.2','7420'],['Hermes Agent Runtime','Eksekusi agent, memory & tool calling','v0.9.1','7421'],['OpenClaw Gateway','Akses file, terminal, browser & aplikasi','v2026.11','18789'],['Ollama (opsional)','Model AI lokal','v0.12','11434']];
+  if(!L.connected) return `<div class="page-h"><div><h2>Local Connection</h2><p>Install runtime agent di PC supaya ${esc(S.agent.name)} bisa bekerja dengan file & aplikasi kamu.</p></div><div class="r">${connChip(false)}</div></div>
+    <div class="card" style="max-width:820px">${installHtml()}</div>`;
+  return `<div class="page-h"><div><h2>Local Connection</h2><p>Runtime agent berjalan di PC kamu. Semua instalasi Hermes & OpenClaw diurus otomatis.</p></div><div class="r">${connChip(true,'Online')}<button class="btn btn-ghost" id="reinst">${ic('refresh')}Update runtime</button></div></div>
+  <div class="grid g-main" style="margin-bottom:16px">
+    <div class="card"><div class="row" style="gap:16px;flex-wrap:wrap"><div class="ico-box dark" style="width:60px;height:60px;border-radius:18px">${ic('monitor',28)}</div><div style="flex:1"><b style="font-size:19px">${esc(L.host)}</b><div class="hint">${OS[L.os].n} · IP 192.168.1.24 · terhubung via tunnel terenkripsi · uptime 3h 12m</div></div><button class="btn btn-line btn-sm" id="locOff" style="color:var(--red)">${ic('power',14)}Putuskan</button></div>
+      <div class="grid g3" style="margin-top:20px;gap:14px">${[['CPU','cpu','cpu'],['RAM','ram','green'],['Disk','disk','dark']].map(([l,id,c])=>`<div><div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="hint">${l}</span><b id="m_${id}">—</b></div><div class="meter ${c}"><i id="b_${id}" style="width:0"></i></div></div>`).join('')}</div>
+    </div>
+    <div class="card"><div class="card-h"><div><h3>Pairing</h3><p>Kode untuk menghubungkan PC lain</p></div></div><div class="row"><b class="mono" style="font-size:24px;letter-spacing:2px">${esc(L.code||'RD-7K2Q')}</b><button class="btn btn-line btn-sm" style="margin-left:auto" id="cpCode">${ic('copy',14)}Salin</button></div><div class="hint" style="margin-top:10px">Kode berlaku 10 menit. Jalankan installer di PC lain untuk menambah perangkat.</div></div>
+  </div>
+  <div class="card" style="margin-bottom:16px"><div class="card-h"><div><h3>Service runtime</h3><p>Diinstall & dikelola otomatis — tidak perlu setup manual</p></div></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Service</th><th>Versi</th><th>Port</th><th>Status</th><th></th></tr></thead><tbody>
+    ${svc.map(([n,d,v,p],i)=>`<tr><td><div class="row"><div class="ico-box ${i===2?'red':i===1?'blue':i===3?'':'dark'}" style="width:36px;height:36px">${ic(i===0?'link':i===1?'bot':i===2?'term':'cpu',17)}</div><div><b>${n}</b><div class="hint">${d}</div></div></div></td><td class="mono" style="font-size:12.5px">${v}</td><td class="mono" style="font-size:12.5px">${p}</td><td>${i===3&&S.brain.provider!=='ollama'?'<span class="chip">Tidak dipakai</span>':'<span class="chip green"><i class="dot"></i>Berjalan</span>'}</td><td style="text-align:right"><button class="btn btn-line btn-sm" data-restart="${n}">${ic('refresh',13)}Restart</button></td></tr>`).join('')}
+    </tbody></table></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><div class="card-h"><div><h3>Izin akses agent</h3><p>Apa yang boleh dilakukan agent di PC ini</p></div></div>
+      ${[['File system','Baca & tulis di folder yang diizinkan',true,'folder'],['Terminal','Menjalankan perintah shell (dengan konfirmasi)',true,'term'],['Kontrol browser','Membuka & mengisi halaman web',true,'globe'],['Screen capture','Melihat layar untuk tugas aplikasi',false,'eye'],['Clipboard','Membaca & menyalin ke clipboard',false,'copy']].map(([t,s,o,i])=>`<div class="list-row"><div class="ico-box">${ic(i,18)}</div><div class="t"><b>${t}</b><small>${s}</small></div>${sw(o,'data-perm="1"')}</div>`).join('')}
+      <div class="field" style="margin-top:14px"><label>Folder yang diizinkan</label>${['~/Documents/WIT','~/Downloads','~/Desktop/Works by AI'].map(f=>`<div class="cmd" style="margin-bottom:6px;background:var(--surface-2);color:var(--text)"><code>${f}</code></div>`).join('')}</div>
+    </div>
+    <div class="card"><div class="card-h"><div><h3>Log runtime</h3><p>Live dari PC lokal</p></div><div class="r"><span class="chip red"><i class="dot" style="background:var(--red);box-shadow:none"></i>LIVE</span></div></div><div class="term" id="logTerm" style="height:390px"></div></div>
+  </div>`;
+};
+function installHtml(){
+  const L=S.local;if(!L.code)L.code=pairCode();
+  return `<div class="tabs" style="margin-bottom:16px" id="osTabs">${Object.entries(OS).map(([k,o])=>`<button class="${L.os===k?'on':''}" data-os="${k}">${o.n}</button>`).join('')}</div>
+  <div class="row" style="gap:14px;align-items:flex-start;margin-bottom:16px"><div class="ico-box red">${ic('term')}</div><div><b>1. Buka ${OS[L.os].sh} lalu jalankan perintah ini</b><div class="hint">Installer otomatis memasang Reddie Bridge, Hermes Agent runtime, dan OpenClaw gateway — tanpa konfigurasi manual.</div></div></div>
+  <div class="cmd"><span class="p">${L.os==='win'?'PS&gt;':'$'}</span><code id="instCmd">${esc(OS[L.os].cmd+L.code)}</code><button id="cpCmd" title="Salin">${ic('copy',16)}</button></div>
+  <div class="row" style="gap:14px;align-items:flex-start;margin:20px 0 12px"><div class="ico-box red">${ic('key')}</div><div><b>2. Kode pairing kamu</b><div class="hint">Sudah tertanam di perintah di atas. Berlaku 10 menit.</div></div><b class="mono" style="margin-left:auto;font-size:22px;letter-spacing:2px">${esc(L.code)}</b></div>
+  <div class="row" style="gap:14px;align-items:flex-start;margin:20px 0 12px"><div class="ico-box red">${ic('wifi')}</div><div><b>3. Tunggu PC terdeteksi</b><div class="hint">Status akan berubah otomatis setelah installer selesai.</div></div></div>
+  <div class="term" id="instLog" style="min-height:120px;max-height:240px"><span class="mu"># menunggu koneksi dari PC… (klik tombol di bawah untuk simulasi)</span></div>
+  <div class="meter" style="margin-top:12px"><i id="instBar" style="width:0"></i></div>
+  <div class="row" style="margin-top:14px"><button class="btn btn-red" id="instGo">${ic('play')}Saya sudah menjalankan perintah</button><span class="hint" id="instMsg"></span></div>`;
+}
+function bindInstall(onDone){
+  document.querySelectorAll('[data-os]').forEach(b=>b.onclick=()=>{S.local.os=b.dataset.os;save();onDone('rerender')});
+  const cp=$('#cpCmd');if(cp)cp.onclick=()=>copyText($('#instCmd').innerText);
+  const g=$('#instGo');if(!g)return;
+  g.onclick=()=>{g.disabled=true;const log=$('#instLog');log.innerHTML='';
+    const host=S.local.os==='mac'?'IRFAN-MBP':S.local.os==='win'?'IRFAN-PC':'irfan-ubuntu';
+    const lines=[
+      ['bl','› Reddie installer v1.4.2'],['mu','  mendeteksi sistem: '+OS[S.local.os].n+' · arm64 · 16 GB RAM'],['ok','✓ prasyarat OK'],
+      ['','› memasang Node.js runtime 22.x (sandboxed)…'],['ok','✓ node runtime siap'],
+      ['','› mengunduh Hermes Agent runtime…'],['ok','✓ hermes-agent v0.9.1 terpasang'],
+      ['','› mengunduh OpenClaw gateway…'],['ok','✓ openclaw gateway v2026.11 terpasang'],
+      ['','› mengonfigurasi tool: filesystem, terminal, browser…'],['ok','✓ 14 tool aktif'],
+      ['','› mendaftarkan service background (auto-start)…'],['ok','✓ service reddie-bridge aktif di :7420'],
+      ['','› pairing dengan kode '+S.local.code+'…'],['ok','✓ PC terhubung: '+host]];
+    let i=0;const tick=()=>{if(i>=lines.length){S.local.connected=true;S.local.host=host;save();$('#instMsg').innerHTML='<span style="color:var(--green);font-weight:700">PC terhubung!</span>';setTimeout(()=>onDone('done'),700);return}
+      const [c,t]=lines[i++];log.innerHTML+=`<div class="${c}">${esc(t)}</div>`;log.scrollTop=log.scrollHeight;$('#instBar').style.width=(i/lines.length*100)+'%';setTimeout(tick,c==='ok'?220:480)};tick()};
+}
+AFTER.local=()=>{
+  if(!S.local.connected){bindInstall(r=>{go('local');if(r==='done'){toast('PC lokal terhubung');renderNav()}});return}
+  const upd=()=>{const v={cpu:rnd(12,48),ram:rnd(52,72),disk:58};Object.entries(v).forEach(([k,x])=>{const m=$('#m_'+k),b=$('#b_'+k);if(m){m.textContent=x+'%';b.style.width=x+'%'}})};upd();timers.push(setInterval(upd,2000));
+  const term=$('#logTerm');const L=['[bridge] ws heartbeat ok','[hermes] task.started  "balas chat WA"','[openclaw] fs.read ~/Documents/WIT/SOP.pdf','[hermes] tool_call whatsapp.send → 200','[bridge] telegram poll: 0 updates','[hermes] memory.write  1 item','[openclaw] terminal: ls ~/Downloads (approved)','[scheduler] next: "Ringkasan chat WA harian" 21:00','[hermes] task.done  1.8s'];
+  const add=()=>{const l=L[rnd(0,L.length-1)];const c=l.includes('done')||l.includes('200')||l.includes('ok')?'ok':l.includes('openclaw')?'bl':l.includes('scheduler')?'wr':'';term.innerHTML+=`<div><span class="mu">${new Date().toTimeString().slice(0,8)}</span> <span class="${c}">${esc(l)}</span></div>`;while(term.children.length>60)term.firstChild.remove();term.scrollTop=term.scrollHeight};
+  for(let k=0;k<10;k++)add();timers.push(setInterval(add,1500));
+  $('#locOff').onclick=()=>{S.local.connected=false;S.local.code='';save();go('local');renderNav();toast('PC lokal diputuskan')};
+  $('#cpCode').onclick=()=>copyText(S.local.code);
+  $('#reinst').onclick=()=>toast('Runtime sudah versi terbaru');
+  document.querySelectorAll('[data-restart]').forEach(b=>b.onclick=()=>{b.innerHTML=ic('refresh',13)+'…';setTimeout(()=>{b.innerHTML=ic('check',13)+'OK';toast(b.dataset.restart+' di-restart')},1000)});
+  document.querySelectorAll('[data-perm]').forEach(el=>el.onchange=()=>toast('Izin diperbarui'));
+};
+
+/* ================= WIZARD ================= */
+let wzStep=0;let wzDraft;
+const WZ=[['Identitas Agent','Nama & kepribadian'],['AI Brain & Token','Model & API key'],['Install di PC','Hermes + OpenClaw'],['Channel Chat','WhatsApp / Telegram'],['Selesai','Review & aktifkan']];
+function openWizard(){wzStep=0;wzDraft={agent:Object.assign({},S.agent),brain:Object.assign({},S.brain),key:''};$('#wz').classList.add('show');renderWz()}
+function closeWizard(){$('#wz').classList.remove('show')}
+function renderWz(){
+  const d=wzDraft;
+  const body=[
+  ()=>`<h2>Kenalan dulu dengan agent kamu</h2><p class="sub">Beri nama, peran, dan gaya bicara. Ini yang akan dilihat orang saat ngobrol lewat WhatsApp atau Telegram.</p>
+    <div class="grid g2"><div class="field"><label>Nama agent *</label><input class="inp" id="w_name" value="${esc(d.agent.name)}" placeholder="mis. Reddie" maxlength="24"></div>
+    <div class="field"><label>Peran</label><select class="inp" id="w_role">${['Executive Assistant','Customer Support','Sales Assistant','Finance Assistant','Research Assistant','Developer Assistant'].map(r=>`<option ${r===d.agent.role?'selected':''}>${r}</option>`).join('')}</select></div></div>
+    <div class="field"><label>Kepribadian & instruksi</label><textarea class="inp" id="w_persona" rows="3">${esc(d.agent.persona)}</textarea><span class="hint">Contoh: "Selalu pakai bahasa Indonesia, panggil saya Pak Irfan, jangan kirim pesan ke klien tanpa konfirmasi."</span></div>
+    <div class="field"><label>Warna maskot</label><div class="colors" id="w_col">${COLORS.map(c=>`<button style="background:${c}" class="${c===d.agent.color?'on':''}" data-c="${c}"></button>`).join('')}</div></div>
+    <div class="preview-agent" id="w_prev"></div>`,
+  ()=>{const p=PROV[d.brain.provider];return `<h2>Pilih otak AI & masukkan API token</h2><p class="sub">Agent memakai model ini untuk berpikir. Token disimpan terenkripsi di PC lokal kamu, bukan di server.</p>
+    <div class="opt-grid">${Object.entries(PROV).map(([k,v])=>`<button class="opt ${k===d.brain.provider?'on':''}" data-prov="${k}"><span class="lg" style="background:${v.c}">${v.l}</span><b>${v.n}</b><small>${k==='ollama'?'Gratis, jalan di PC':'Butuh API key'}</small></button>`).join('')}</div>
+    <div class="grid g2"><div class="field"><label>Model</label><select class="inp" id="w_model">${p.models.map(m=>`<option ${m===d.brain.model?'selected':''}>${m}</option>`).join('')}</select></div>
+    ${d.brain.provider==='ollama'?`<div class="field"><label>Endpoint Ollama</label><input class="inp mono" value="http://localhost:11434" readonly></div>`:`<div class="field"><label>API token <span style="font-weight:500">(demo — boleh diisi apa saja / kosong)</span></label><div class="inp-wrap"><input class="inp mono" id="w_key" type="password" placeholder="${p.ph}" value="${esc(d.key)}"><button id="w_eye" type="button">${ic('eye',16)}</button></div></div>`}</div>
+    ${d.brain.keyMask&&!d.key&&d.brain.provider!=='ollama'?`<div class="hint" style="margin-bottom:10px">Token tersimpan: <span class="mono">${esc(d.brain.keyMask)}</span> — kosongkan untuk tetap memakai token ini.</div>`:''}
+    <div class="row"><button class="btn btn-dark" id="w_test">${ic('zap')}Tes koneksi</button><div id="w_testMsg" style="flex:1"></div></div>`},
+  ()=>`<h2>Install agent di PC lokal</h2><p class="sub">Satu perintah, semua beres. Proses install Hermes Agent runtime & OpenClaw gateway dijalankan otomatis di belakang layar.</p>
+    ${S.local.connected?`<div class="ok-box">${ic('check')}PC ${esc(S.local.host)} sudah terhubung. Kamu bisa lanjut.</div><button class="btn btn-line btn-sm" style="margin-top:12px" id="w_reinst">${ic('refresh',14)}Install di PC lain</button>`:installHtml()}`,
+  ()=>`<h2>Hubungkan WhatsApp atau Telegram</h2><p class="sub">Pilih channel untuk ngobrol & memberi tugas ke agent. Bisa salah satu atau keduanya — bisa juga diatur nanti.</p>
+    <div class="ch-card ${S.wa.connected?'on':''}" style="margin-bottom:14px"><div class="row" style="margin-bottom:${S.wa.connected?0:16}px"><div class="ico-box green">${ic('wa')}</div><div style="flex:1"><b>WhatsApp</b><div class="hint">Tautkan sebagai perangkat (seperti WhatsApp Web)</div></div>${connChip(S.wa.connected)}</div>${S.wa.connected?'':waPairHtml('wz')}</div>
+    <div class="ch-card ${S.tg.connected?'on':''}"><div class="row" style="margin-bottom:${S.tg.connected?0:16}px"><div class="ico-box blue">${ic('tg')}</div><div style="flex:1"><b>Telegram</b><div class="hint">Pakai bot dari @BotFather</div></div>${connChip(S.tg.connected)}</div>${S.tg.connected?'':tgFormHtml()}</div>`,
+  ()=>`<h2>Siap diaktifkan 🎉</h2><p class="sub">Cek lagi ringkasannya. Setelah aktif, ${esc(d.agent.name)} langsung bisa menerima pesan dan bekerja di PC kamu.</p>
+    <div class="preview-agent" style="margin-bottom:12px"><span class="mas">${mascot(d.agent.color)}</span><div><b style="font-size:20px">${esc(d.agent.name)}</b><div class="hint">${esc(d.agent.role)}</div><div class="hint" style="margin-top:4px;max-width:480px">${esc(d.agent.persona)}</div></div></div>
+    ${[['spark','AI Brain',PROV[d.brain.provider].n+' · '+d.brain.model,d.brain.ok],['monitor','PC lokal',S.local.connected?S.local.host+' · Hermes + OpenClaw aktif':'Belum terhubung',S.local.connected],['wa','WhatsApp',S.wa.connected?S.wa.number:'Lewati — bisa diatur nanti',S.wa.connected],['tg','Telegram',S.tg.connected?'@'+S.tg.bot:'Lewati — bisa diatur nanti',S.tg.connected]].map(([i,t,s,ok])=>`<div class="sum-row"><div class="ico-box ${ok?'green':'amber'}">${ic(i,18)}</div><div class="t"><b>${t}</b><small>${esc(s)}</small></div>${ok?`<span class="chip green">${ic('check',12)}OK</span>`:'<span class="chip amber">Opsional</span>'}</div>`).join('')}`
+  ][wzStep]();
+  $('#wz').innerHTML=`<div class="wz-box">
+    <div class="wz-rail">
+      <div class="row" style="position:relative;z-index:1"><span style="width:40px;height:40px;display:block">${mascot(d.agent.color)}</span><div><b style="font-size:19px;font-weight:800">Reddie Setup</b><div style="font-size:12px;color:#8b8b92">AI Agent Wizard</div></div></div>
+      <p class="rail-desc" style="color:#9b9ba0;font-size:13px;line-height:1.6;margin-top:18px;position:relative;z-index:1">5 langkah singkat untuk menyiapkan agent yang bekerja di PC kamu dan bisa diajak chat lewat WA & Telegram.</p>
+      <div class="wz-steps">${WZ.map(([t,s],i)=>`<div class="wz-step ${i===wzStep?'on':i<wzStep?'done':''}"><span class="n">${i<wzStep?ic('check',16):i+1}</span><div><b>${t}</b><small>${s}</small></div></div>`).join('')}</div>
+      <div class="rail-foot" style="margin-top:auto;position:relative;z-index:1;font-size:12px;color:#76767c;display:flex;gap:8px;align-items:center">${ic('lock',15)}Data & token tersimpan di perangkat kamu</div>
+    </div>
+    <div class="wz-main">
+      <div class="wz-body">${body}</div>
+      <div class="wz-foot">
+        <div class="prog"><i style="width:${(wzStep+1)/WZ.length*100}%"></i></div>
+        ${S.setupDone?`<button class="btn btn-line" id="w_close">Tutup</button>`:''}
+        <span style="flex:1"></span>
+        ${wzStep>0?`<button class="btn btn-line" id="w_back">${ic('chevL',16)}Kembali</button>`:''}
+        ${(wzStep===2||wzStep===3)?`<button class="btn btn-line" id="w_skip">Lewati</button>`:''}
+        <button class="btn btn-red" id="w_next">${wzStep===4?ic('power')+'Aktifkan Agent':'Lanjut'+ic('chevR',16)}</button>
+      </div>
+    </div></div>`;
+  bindWz();
+}
+function bindWz(){
+  const d=wzDraft;
+  const back=$('#w_back');if(back)back.onclick=()=>{collect();wzStep--;renderWz()};
+  const cl=$('#w_close');if(cl)cl.onclick=closeWizard;
+  const sk=$('#w_skip');if(sk)sk.onclick=()=>{wzStep++;renderWz()};
+  if(wzStep===0){
+    const prev=()=>{$('#w_prev').innerHTML=`<span class="mas">${mascot(d.agent.color)}</span><div><b style="font-size:18px">${esc($('#w_name').value||'Nama agent')}</b><div class="hint">${esc($('#w_role').value)} · siap bekerja</div><div class="bub" style="background:var(--surface);padding:10px 14px;border-radius:14px;margin-top:10px;font-size:13px">Halo! Aku ${esc($('#w_name').value||'agent kamu')}, ada yang bisa dibantu? 👋</div></div>`};
+    prev();$('#w_name').oninput=prev;$('#w_role').onchange=prev;
+    document.querySelectorAll('#w_col button').forEach(b=>b.onclick=()=>{d.agent.color=b.dataset.c;document.querySelectorAll('#w_col button').forEach(x=>x.classList.toggle('on',x===b));prev();document.querySelector('.wz-rail .row span').innerHTML=mascot(d.agent.color)});
+    $('#w_name').focus();
+  }
+  if(wzStep===1){
+    document.querySelectorAll('[data-prov]').forEach(b=>b.onclick=()=>{collect();const k=b.dataset.prov;if(k!==d.brain.provider){d.brain.provider=k;d.brain.model=PROV[k].models[0];d.brain.ok=false;d.brain.keyMask='';d.key=''}renderWz()});
+    const eye=$('#w_eye');if(eye)eye.onclick=()=>{const i=$('#w_key');i.type=i.type==='password'?'text':'password'};
+    const k=$('#w_key');if(k)k.oninput=()=>{d.brain.ok=false};
+    $('#w_test').onclick=()=>{collect();const msg=$('#w_testMsg');
+      msg.innerHTML='<span class="hint">Menghubungi '+esc(PROV[d.brain.provider].n)+'…</span>';
+      setTimeout(()=>{d.brain.ok=true;if(!d.key&&!d.brain.keyMask&&d.brain.provider!=='ollama')d.key='sk-demo-reddie-0000-1234';if(d.key)d.brain.keyMask=mask(d.key);msg.innerHTML=`<div class="ok-box">${ic('check',16)}Terhubung · ${esc(d.brain.model)} · latensi ${rnd(180,420)} ms</div>`},1100)};
+  }
+  if(wzStep===2){bindInstall(r=>{renderWz()});const ri=$('#w_reinst');if(ri)ri.onclick=()=>{S.local.connected=false;S.local.code='';save();renderWz()}}
+  if(wzStep===3){bindWaPair(()=>renderWz());bindTgForm(()=>renderWz())}
+  $('#w_next').onclick=()=>{
+    collect();
+    if(wzStep===0&&!d.agent.name.trim()){$('#w_name').focus();$('#w_name').style.borderColor='var(--red)';return}
+    if(wzStep===1&&!d.brain.ok){d.brain.ok=true;if(!d.key&&!d.brain.keyMask&&d.brain.provider!=='ollama')d.key='sk-demo-reddie-0000-1234';if(d.key)d.brain.keyMask=mask(d.key)}
+    if(wzStep===2&&!S.local.connected){$('#instMsg').innerHTML='<span style="color:var(--red)">Jalankan installer dulu, atau klik Lewati</span>';return}
+    if(wzStep<4){wzStep++;renderWz();return}
+    S.agent=d.agent;S.brain=Object.assign({},d.brain);S.agents[0].name=d.agent.name;S.agents[0].color=d.agent.color;S.setupDone=true;save();closeWizard();go('home');toast(d.agent.name+' aktif dan siap bekerja!');
+  };
+}
+function collect(){const d=wzDraft;
+  if(wzStep===0&&$('#w_name')){d.agent.name=$('#w_name').value.trim();d.agent.role=$('#w_role').value;d.agent.persona=$('#w_persona').value.trim()}
+  if(wzStep===1){if($('#w_model'))d.brain.model=$('#w_model').value;if($('#w_key'))d.key=$('#w_key').value.trim()}
+}
+
+function upgradeModal(){
+  modal(`<div class="row" style="margin-bottom:6px"><span style="width:52px;height:52px;display:block">${mascot('#c62d22')}</span><div><h3>Upgrade ke Reddie ERP</h3><p class="hint">Agent AI + sistem operasional bisnis dalam satu tempat</p></div></div>
+  <div class="erp-grid">${[['zap','Agent & chat tanpa batas'],['grid','Point of Sales'],['folder','Inventory & gudang'],['pie','Finance & invoice'],['users','HR & absensi'],['chat','CRM & WhatsApp blast'],['clock','Automasi tanpa batas'],['shield','Multi lokasi & role']].map(([i,t])=>`<div>${ic(i)}${t}</div>`).join('')}</div>
+  <div style="background:var(--sb);color:#fff;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px"><div style="flex:1"><div style="font-size:12px;color:#a1a1aa">Mulai dari</div><b style="font-size:20px">Hubungi tim WIT</b></div><span class="chip" style="background:var(--red);color:#fff">Trial 14 hari</span></div>
+  <div class="modal-foot" style="margin-top:16px"><button class="btn btn-line" data-close>Nanti saja</button><button class="btn btn-red" id="erpGo">${ic('zap')}Upgrade sekarang</button></div>`);
+  $('#erpGo').onclick=()=>{closeModal();window.open('https://rederp.reddie.id/register?utm_source=agenticreddie.reddie.id&utm_medium=trial-console&utm_campaign=free-trial','_blank','noopener')};
+}
+/* ================= GLOBAL EVENTS ================= */
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){if(g.dataset.prompt){curConv='console';window._pendingPrompt=g.dataset.prompt}go(g.dataset.go);return}
+  if(e.target.closest('[data-upgrade]')){upgradeModal();return}
+  if(e.target.closest('[data-wizard]')){openWizard();return}
+  if(e.target.closest('[data-close]')){closeModal();return}
+  if(e.target.closest('[data-menu]')){$('#sb').classList.add('open');$('#scrim').classList.add('show');return}
+  const t=e.target.closest('[data-toast]');if(t){toast(t.dataset.toast);return}
+  const cv=e.target.closest('[data-conv]');if(cv){curConv=cv.dataset.conv;go('chat');return}
+  const ct=e.target.closest('[data-ct]');if(ct){document.querySelectorAll('[data-ct]').forEach(b=>b.classList.toggle('on',b===ct));$('#convList').innerHTML=convListHtml(ct.dataset.ct);return}
+  const q=e.target.closest('[data-q]');if(q){if(curConv!=='console'){curConv='console';go('chat')}sendChat(q.dataset.q);return}
+  if(!e.target.closest('#notifDd')&&!e.target.closest('#bellBtn'))$('#notifDd').classList.remove('show');
+  if(!e.target.closest('.search'))$('#searchRes').classList.remove('show');
+});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+$('#scrim').onclick=()=>{$('#sb').classList.remove('open');$('#scrim').classList.remove('show')};
+document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>go(b.dataset.seg==='agent'?'chat':'wa'));
+$('#collapseBtn').onclick=()=>{S.mini=!S.mini;save();renderNav()};
+$('#agentSwitch').onclick=()=>{modal(`<h3>Ganti agent aktif</h3><p class="sub">Agent yang dipilih akan menjawab di Console.</p>${S.agents.map(a=>`<button class="list-row" style="width:100%;text-align:left" data-pick="${a.id}"><span style="width:40px;height:40px;display:block">${mascot(a.color,a.on?'happy':'sleep')}</span><div class="t"><b>${esc(a.name)}</b><small>${esc(a.role)}</small></div>${a.name===S.agent.name?'<span class="chip green">Aktif</span>':''}</button>`).join('')}<div class="modal-foot"><button class="btn btn-line" data-close>Tutup</button></div>`);
+  document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const a=S.agents.find(x=>x.id==b.dataset.pick);S.agent.name=a.name;S.agent.color=a.color;S.agent.role=a.role;save();closeModal();go(page);toast(a.name+' sekarang aktif')})};
+
+$('#wizBtn').innerHTML=ic('wand');$('#wizBtn').onclick=openWizard;
+document.querySelector('[title="Dokumentasi"]').innerHTML=ic('book');
+document.querySelector('[title="Bantuan"]').innerHTML=ic('help');
+$('#bellBtn').innerHTML=ic('bell')+'<span class="pip"></span>';
+$('#menuBtn').innerHTML=ic('menu');
+const applyTheme=()=>{document.documentElement.dataset.theme=S.theme;$('#themeBtn').innerHTML=ic(S.theme==='dark'?'moon':'sun')};
+$('#themeBtn').onclick=()=>{S.theme=S.theme==='dark'?'light':'dark';save();applyTheme();if(page==='office')go('office')};
+$('#langBtn').onclick=()=>toast('Bahasa Inggris segera hadir');
+$('#userBtn').onclick=()=>modal(`<div class="row" style="margin-bottom:18px"><div class="avatar" style="width:52px;height:52px;font-size:20px">${esc(TRIAL.initial)}</div><div><h3>${esc(TRIAL.name)}</h3><p class="hint">Trial · Reddie</p></div></div>
+  <button class="list-row" style="width:100%;text-align:left" data-wizard="1"><div class="ico-box red">${ic('wand',18)}</div><div class="t"><b>Jalankan ulang Setup Wizard</b><small>Ubah nama agent, token, atau channel</small></div></button>
+  <button class="list-row" style="width:100%;text-align:left" id="resetAll"><div class="ico-box">${ic('trash',18)}</div><div class="t"><b>Reset semua data demo</b><small>Hapus pengaturan tersimpan di browser ini</small></div></button>
+  <div class="modal-foot"><button class="btn btn-line" data-close>Tutup</button></div>`);
+document.addEventListener('click',e=>{if(e.target.closest('#resetAll')){try{localStorage.removeItem(KEY)}catch(_){}location.hash='';location.reload()}if(e.target.closest('[data-wizard]'))closeModal()});
+$('#bellBtn').onclick=e=>{const dd=$('#notifDd');const r=$('#bellBtn').getBoundingClientRect();dd.style.top=(r.bottom+8)+'px';dd.style.right=Math.max(12,innerWidth-r.right-60)+'px';
+  dd.innerHTML=`<div style="padding:8px 10px 4px"><b>Notifikasi</b></div>`+[['wa','green','Chat WA baru dari Bu Rina','2 mnt'],['zap','amber','Automasi "invoice" berjalan','14 mnt'],['monitor','blue','Runtime PC diperbarui ke v1.4.2','1 jam'],['tg','blue','Ringkasan harian terkirim ke Telegram','Kemarin']].map(([i,c,t,w])=>`<div class="list-row" style="padding:10px"><div class="ico-box ${c}" style="width:36px;height:36px">${ic(i,16)}</div><div class="t"><b style="font-size:13px">${t}</b><small>${w}</small></div></div>`).join('');
+  dd.classList.toggle('show')};
+
+/* search */
+let sIdx=0;
+const sInp=$('#searchInp');
+const sRender=()=>{const v=sInp.value.toLowerCase().trim();const r=$('#searchRes');const items=ALL.filter(x=>!v||x.t.toLowerCase().includes(v)||(SUBS[x.id]||'').toLowerCase().includes(v));
+  const extra=v?[{id:'__chat',t:`Tanya ${S.agent.name}: "${sInp.value}"`,i:'spark'}]:[];const all=[...items,...extra];
+  sIdx=Math.min(sIdx,all.length-1);r.innerHTML=all.map((x,i)=>`<button class="${i===sIdx?'hl':''}" data-s="${x.id}">${ic(x.i,18)}<div><b style="font-size:13.5px">${esc(x.t)}</b><div class="hint">${esc(SUBS[x.id]||'Kirim ke Chat Agent')}</div></div></button>`).join('');r.classList.add('show');r._all=all};
+sInp.onfocus=sRender;sInp.oninput=()=>{sIdx=0;sRender()};
+sInp.onkeydown=e=>{const all=$('#searchRes')._all||[];if(e.key==='ArrowDown'){sIdx=Math.min(sIdx+1,all.length-1);sRender();e.preventDefault()}else if(e.key==='ArrowUp'){sIdx=Math.max(sIdx-1,0);sRender();e.preventDefault()}else if(e.key==='Enter'&&all[sIdx]){pickS(all[sIdx].id)}else if(e.key==='Escape'){sInp.blur();$('#searchRes').classList.remove('show')}};
+$('#searchRes').onclick=e=>{const b=e.target.closest('[data-s]');if(b)pickS(b.dataset.s)};
+function pickS(id){const v=sInp.value;sInp.value='';$('#searchRes').classList.remove('show');sInp.blur();if(id==='__chat'){curConv='console';go('chat');sendChat(v)}else go(id)}
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();sInp.focus()}if(e.key==='Escape'){closeModal()}});
+
+/* init */
+applyTheme();
+const h=(location.hash||'').slice(1);
+go(ALL.some(x=>x.id===h)?h:'home');
+if(!S.setupDone)setTimeout(openWizard,350);
+
+/* ================= TRIAL: user chip ================= */
+(()=>{const a=document.getElementById('tbAvatar'),n=document.getElementById('tbName');if(a)a.textContent=TRIAL.initial;if(n)n.textContent=TRIAL.name})();
+</script>
+</body>
+</html>

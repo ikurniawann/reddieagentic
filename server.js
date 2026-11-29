@@ -35,6 +35,7 @@ const { createVoice } = require('./lib/voice');
 const media = require('./lib/media');
 const { createMasking } = require('./lib/masking');
 const { createAgentFiles } = require('./lib/agent-files');
+const trialLib = require('./lib/trial');
 
 // Fail fast on bad config. Production (systemd) must provide the Hermes
 // API key; CHAT_DEV=1 is the explicit opt-out for local UI work. See .env.example.
@@ -238,6 +239,84 @@ const api = createApi({
   google,
   voice
 });
+
+// Trial console (EPIC-025): the public demo a visitor opens after the lead form
+// on the landing page. The landing page stores the lead; this server only lets
+// the visitor in. CHAT_TRIAL_ORIGINS names the sites whose form may start a
+// trial; an empty value turns the two routes off.
+const TRIAL_ORIGINS = trialLib.parseOrigins(
+  process.env.CHAT_TRIAL_ORIGINS === undefined ? 'https://reddie.id,https://www.reddie.id' : process.env.CHAT_TRIAL_ORIGINS
+);
+const TRIAL_LANDING = process.env.CHAT_TRIAL_LANDING || 'https://reddie.id/#section-contact';
+if (!/^https?:\/\/[^\s"'<>]+$/.test(TRIAL_LANDING)) configError('CHAT_TRIAL_LANDING must be an http(s) URL');
+let trial = null;
+if (TRIAL_ORIGINS.size) {
+  try {
+    trial = trialLib.createTrial({
+      secret: trialLib.loadSecret(path.join(path.dirname(process.env.CHAT_DB_PATH || path.join(__dirname, 'data', 'chat-center.db')), 'trial.key')),
+      origins: TRIAL_ORIGINS,
+      landingUrl: TRIAL_LANDING,
+      pageFile: path.join(__dirname, 'trial', 'console.html')
+    });
+  } catch (err) {
+    configError('cannot prepare the trial signing key: ' + err.message);
+  }
+}
+// One visitor may restart the demo a few times; a script may not hammer it.
+const trialLimiter = auth.createRateLimiter({ max: 20, windowMs: 15 * 60 * 1000 });
+
+function redirect(res, location, extraHeaders) {
+  res.writeHead(303, { Location: location, 'Cache-Control': 'no-store', ...(extraHeaders || {}) });
+  res.end();
+}
+
+// POST /trial/start — the landing page's form posts the visitor's name here
+// once the lead is saved. Anything that did not come from that form, or that
+// carries no name, goes back to the form.
+function handleTrialStart(req, res) {
+  const ip = clientIp(req);
+  const key = 'trial:' + ip;
+  if (trialLimiter.retryAfter(key)) {
+    req.resume();
+    res.writeHead(429, { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': String(trialLimiter.retryAfter(key)), 'Cache-Control': 'no-store' });
+    res.end('Terlalu banyak percobaan. Coba lagi beberapa menit lagi.');
+    return;
+  }
+  trialLimiter.fail(key);
+  if (!trial.originAllowed(req.headers)) { req.resume(); return redirect(res, trial.landingUrl); }
+  readBody(req, 2048, (body) => {
+    const name = trialLib.cleanName(new URLSearchParams(body).get('name'));
+    if (!name) return redirect(res, trial.landingUrl);
+    const secure = visitorScheme(req) === 'https';
+    audit.record(db, { event: 'trial_start', ip });
+    redirect(res, '/trial', {
+      'Set-Cookie': `${trial.cookieName}=${trial.sign(name)}; Path=/trial; HttpOnly; SameSite=Lax; Max-Age=${trial.maxAgeSec}` + (secure ? '; Secure' : '')
+    });
+  });
+}
+
+// GET /trial — the demo page. A logged-in team member may open it too, to see
+// what visitors see.
+function handleTrialPage(req, res, user) {
+  req.resume();
+  const visitor = trial.verify(getCookie(req, trial.cookieName)) || (user ? { name: user.displayName || user.username } : null);
+  if (!visitor) return redirect(res, trial.landingUrl);
+  let html;
+  try { html = trial.page(visitor.name); } catch (err) {
+    console.error('trial page:', err.message);
+    res.writeHead(503, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end('Demo sedang tidak tersedia.');
+    return;
+  }
+  res.writeHead(200, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'private, no-store',
+    'Content-Security-Policy': trialLib.PAGE_CSP,
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin'
+  });
+  res.end(html);
+}
 
 // Keep only a basename, and only characters that are safe in a shell argument
 // and in a path — the agent will be handed this string.
@@ -527,6 +606,10 @@ const server = http.createServer((req, res) => {
   }
   if (urlNoQuery === '/login' && req.method === 'POST') { handleLogin(req, res); return; }
   if (urlNoQuery === '/logout' && req.method === 'POST') { handleLogout(req, res, user); return; }
+
+  // Public: the trial console (EPIC-025). Off when no origin is configured.
+  if (trial && urlNoQuery === '/trial/start' && req.method === 'POST') { handleTrialStart(req, res); return; }
+  if (trial && urlNoQuery === '/trial' && req.method === 'GET') { handleTrialPage(req, res, user); return; }
 
   // Integrations (EPIC-013): /api/v1/ uses an API key, not a login session.
   if (urlNoQuery.startsWith('/api/v1/')) { api.handleV1(req, res, reqUrl); return; }

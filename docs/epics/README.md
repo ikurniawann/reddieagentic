@@ -38,6 +38,7 @@ riwayat tersimpan di server, dan agent yang benar-benar membantu kerja tim.
 | [EPIC-022](EPIC-022-google-account.md)                 | Phase 3 | Akun Google kantor untuk semua agent      | P1 | ready-for-qa |
 | [EPIC-023](EPIC-023-agent-config.md)                   | Phase 3 | Konfigurasi Agent: konteks + tugas rutin (web) | P1 | ready-for-qa |
 | [EPIC-024](EPIC-024-document-masking.md)               | Phase 3 | Masking data pribadi pada dokumen diunggah | P1 | on-progress |
+| [EPIC-025](EPIC-025-trial-console.md)                  | Phase 4 | Trial console dari landing page reddie.id | P1 | ready-for-qa |
 
 **Definition of MVP:** selesainya EPIC-000 → EPIC-002.
 

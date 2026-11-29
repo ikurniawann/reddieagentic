@@ -1,0 +1,72 @@
+#!/usr/bin/env node
+// Builds trial/console.html (EPIC-025) from the designer's dashboard mock-up.
+//
+//   node scripts/build-trial-page.js <path-to-reddie-agent-dashboard.html>
+//
+// The mock-up hard-codes its sample owner ("Irfan Arsandi"). This script swaps
+// those spots for the visitor's name, which the server hands the page as
+// window.__TRIAL, and points the upgrade button at the real sign-up page.
+// Every replacement must match exactly once: if the mock-up changes shape the
+// script stops instead of shipping a half-converted page.
+const fs = require('fs');
+const path = require('path');
+
+const src = process.argv[2];
+if (!src) {
+  console.error('usage: node scripts/build-trial-page.js <reddie-agent-dashboard.html>');
+  process.exit(1);
+}
+const out = path.join(__dirname, '..', 'trial', 'console.html');
+let html = fs.readFileSync(src, 'utf8');
+
+const REGISTER_URL = 'https://rederp.reddie.id/register?utm_source=agenticreddie.reddie.id&utm_medium=trial-console&utm_campaign=free-trial';
+
+const swaps = [
+  // The visitor's name, read once before any page code runs.
+  ['/* ================= ICONS ================= */',
+    "/* ================= TRIAL VISITOR (filled by the server) ================= */\n" +
+    "const TRIAL=Object.assign({name:'Tamu'},window.__TRIAL||{});\n" +
+    "TRIAL.first=String(TRIAL.name).split(/\\s+/)[0]||'Tamu';\n" +
+    "TRIAL.initial=TRIAL.first.charAt(0).toUpperCase();\n\n" +
+    '/* ================= ICONS ================= */'],
+  // Top-right user chip.
+  ['<div class="avatar">I</div><div><b>Irfan Arsandi</b><small>Owner · WIT.id</small></div>',
+    '<div class="avatar" id="tbAvatar">T</div><div><b id="tbName">Tamu</b><small>Trial · Reddie</small></div>'],
+  // Home greeting.
+  ['<h2>Halo Irfan, ${esc(a.name)} siap kerja 👋</h2>',
+    '<h2>Halo ${esc(TRIAL.first)}, ${esc(a.name)} siap kerja 👋</h2>'],
+  // First console message.
+  ["t:'Halo Irfan! Aku {name}.", "t:'Halo {user}! Aku {name}."],
+  ["esc(m.t.replace('{name}',S.agent.name))", "esc(m.t.replace('{name}',S.agent.name).replace('{user}',TRIAL.first))"],
+  // Sample Telegram chat of the owner.
+  ["n:'Irfan (Telegram)'", "n:TRIAL.first+' (Telegram)'"],
+  // Profile card in the user menu.
+  ['font-size:20px">I</div><div><h3>Irfan Arsandi</h3><p class="hint">Owner · WIT.id</p>',
+    'font-size:20px">${esc(TRIAL.initial)}</div><div><h3>${esc(TRIAL.name)}</h3><p class="hint">Trial · Reddie</p>'],
+  // The upgrade button promised a call nobody would make; send people to sign-up instead.
+  ["$('#erpGo').onclick=()=>{closeModal();toast('Terima kasih! Tim WIT akan menghubungi kamu untuk aktivasi Reddie ERP')};",
+    `$('#erpGo').onclick=()=>{closeModal();window.open('${REGISTER_URL}','_blank','noopener')};`]
+];
+
+for (const [from, to] of swaps) {
+  const count = html.split(from).length - 1;
+  if (count !== 1) {
+    console.error(`expected exactly 1 match, found ${count}: ${from.slice(0, 70)}`);
+    process.exit(1);
+  }
+  html = html.replace(from, () => to);
+}
+
+// Fill the user chip once the page's own script has run.
+const fill = "\n/* ================= TRIAL: user chip ================= */\n" +
+  "(()=>{const a=document.getElementById('tbAvatar'),n=document.getElementById('tbName');" +
+  "if(a)a.textContent=TRIAL.initial;if(n)n.textContent=TRIAL.name})();\n";
+const lastScript = html.lastIndexOf('</script>');
+if (lastScript === -1) { console.error('no closing </script> found'); process.exit(1); }
+html = html.slice(0, lastScript) + fill + html.slice(lastScript);
+
+if (html.split('</head>').length !== 2) { console.error('expected exactly one </head>: the server places the visitor name there'); process.exit(1); }
+
+fs.mkdirSync(path.dirname(out), { recursive: true });
+fs.writeFileSync(out, html);
+console.log(`wrote ${path.relative(process.cwd(), out)} (${html.length} bytes, ${swaps.length} swaps)`);
