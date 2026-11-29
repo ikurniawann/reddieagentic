@@ -39,7 +39,8 @@ test('chat navigation closes a WhatsApp page; reload on #wa-<page> reopens it', 
   assert.match(js, /function navClick\(el\) \{\n  showChatView\(\);/);
   assert.match(js, /function switchAgent\(id, keepPage\) \{[\s\S]{0,120}if \(!keepPage\) showChatView\(\);/);
   // Boot sets Dave up without closing a page opened meanwhile, then follows the hash.
-  assert.match(js, /\.then\(\(\) => switchAgent\('dave', true\)\)\.then\(\(\) => \{ if \(!waPage\) openWaFromHash\(\); \}\)/);
+  // 2026-11-29: the first agent in the list (Reddie), not a hard-coded HG agent.
+  assert.match(js, /\.then\(\(\) => switchAgent\(AGENTS\[0\]\.id, true\)\)\.then\(\(\) => \{ if \(!waPage\) openWaFromHash\(\); \}\)/);
   for (const fn of ['openWaPage', 'showChatView', 'openWaFromHash']) {
     assert.match(js, new RegExp(`function ${fn}\\(`), fn);
   }

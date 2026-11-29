@@ -43,8 +43,9 @@ Chat memakai Hermes Agent di container `agenticreddie-hermes-1`
 - Data: `./data/hermes` (config, profil, memori, sesi), plus `./data/media` di `/app/data/media`
   (folder file Data Room, path sama dengan container app; EPIC-029).
 - Tidak ada port ke host. Hanya service `app` yang menjangkau `http://hermes:8642`.
-- Profil agent: `dave`, `jaden`, `joel`, `dylan`, `nana`, `aurix`, dilayani satu
-  gateway lewat `/p/<profil>/` (`gateway.multiplex_profiles`).
+- Profil agent: `reddie` (agent utama, juga menulis ringkasan dan laporan) plus
+  profil buatan halaman Multi Agent, dilayani satu gateway lewat `/p/<profil>/`
+  (`gateway.multiplex_profiles`). Agent HG lama dihapus 2026-11-29 (EPIC-033).
 - Kunci: `data/hermes/.env` dan `data/hermes/profiles/<profil>/.env` (mode 600).
   `API_SERVER_KEY` di sana sama dengan `HERMES_API_KEY` di `.env` project.
 - Model: `deepseek-v4-flash`. Kunci `DEEPSEEK_API_KEY` disalin dari `~/.hermes/.env`.

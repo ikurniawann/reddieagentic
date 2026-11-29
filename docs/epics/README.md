@@ -45,6 +45,8 @@ riwayat tersimpan di server, dan agent yang benar-benar membantu kerja tim.
 | [EPIC-029](EPIC-029-console-dataroom.md)               | Phase 4 | Data Room di console memakai file agent sungguhan | P1 | ready-for-qa |
 | [EPIC-030](EPIC-030-console-multi-agent.md)            | Phase 4 | Multi Agent di console, satu agent satu profil Hermes | P1 | ready-for-qa |
 | [EPIC-031](EPIC-031-console-home-honest.md)            | Phase 4 | Beranda sungguhan, Markdown, tanpa data karangan | P1 | ready-for-qa |
+| [EPIC-032](EPIC-032-dataroom-folders.md)               | Phase 4 | Folder Data Room diatur tim, folder otomatis per agent | P1 | ready-for-qa |
+| [EPIC-033](EPIC-033-remove-hg-agents.md)               | Phase 4 | Hapus agent bawaan HG; Reddie jadi agent utama | P1 | ready-for-qa |
 
 **Definition of MVP:** selesainya EPIC-000 → EPIC-002.
 

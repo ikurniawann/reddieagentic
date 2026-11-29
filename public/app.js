@@ -40,21 +40,19 @@ async function logout() {
 
 const meReady = loadMe();
 
+// The Virtual Office scene (office.js) has desks for the removed HG agents only.
+document.addEventListener('DOMContentLoaded', () => { const n = document.querySelector('[data-wa="office"]'); if (n) n.style.display = 'none'; });
+if (document.readyState !== 'loading') { const n = document.querySelector('[data-wa="office"]'); if (n) n.style.display = 'none'; }
+
 /* ── AGENTS ─────────────────────────────── */
 const IMGS = {
-  dave: "/assets/agents/dave.jpg",
-  jaden: "/assets/agents/jaden.jpg",
-  joel: "/assets/agents/joel.jpg",
-  dylan: "/assets/agents/dylan.jpg",
-  nana: "/assets/agents/nana.jpg",
+  reddie: "/assets/agents/reddie.webp",
 };
 
+// 2026-11-29: the HG agents (Dave, Jaden, Joel, Dylan, Nana) were removed at
+// the owner's request; Reddie is the agent here. More agents live in /console.
 const AGENTS = [
-  { id:'dave', name:'Dave', role:'Operasional', img:IMGS.dave, greet:'Halo! Saya Dave.', sub:'Urusan operasional harian tim — apa yang bisa saya bantu?' },
-  { id:'jaden', name:'Jaden', role:'SDM', img:IMGS.jaden, greet:'Hai, saya Jaden.', sub:'Soal orang dan tim: rekrutmen, onboarding, kebijakan.' },
-  { id:'joel', name:'Joel', role:'Teknologi', img:IMGS.joel, greet:'Saya Joel.', sub:'Website, sistem, dan hal teknis — mari kita bereskan.' },
-  { id:'dylan', name:'Dylan', role:'Data', img:IMGS.dylan, greet:'Halo! Dylan di sini 😊', sub:'Angka, laporan, dan analisis — kirim datanya ke saya.' },
-  { id:'nana', name:'Nana', role:'Keuangan', img:IMGS.nana, greet:'Hai, saya Nana! ✨', sub:'Anggaran, tagihan, dan laporan keuangan.' }
+  { id:'reddie', name:'Reddie', role:'Executive Assistant', img:IMGS.reddie, greet:'Halo! Aku Reddie.', sub:'Executive assistant tim — mau mulai dari mana?' }
 ];
 
 let current = AGENTS[0];
@@ -1110,7 +1108,7 @@ const waCanHide = () => !!(ME && ME.role === 'admin');
 function waHideDialog(name) {
   const box = document.getElementById('confirmBox');
   box.innerHTML = `<div class="cfm-card"><h3>Hapus grup dari daftar?</h3>
-      <p>"${escapeHtml(name)}" tidak akan tampil lagi di Pilih Group, Aurix, Summary, Jadwal, dan Reports. Kalau bot dimasukkan lagi ke grup ini dan ada pesan baru, grup muncul kembali.</p>
+      <p>"${escapeHtml(name)}" tidak akan tampil lagi di Pilih Group, Reddie, Summary, Jadwal, dan Reports. Kalau bot dimasukkan lagi ke grup ini dan ada pesan baru, grup muncul kembali.</p>
       <label class="cfm-check"><input type="checkbox" id="waPurge"> Hapus juga riwayat pesannya dari Chat Center (permanen)</label>
       <div class="cfm-actions"><button type="button" class="cfm-no">Batal</button><button type="button" class="cfm-yes">Hapus dari daftar</button></div></div>`;
   box.classList.remove('hidden');
@@ -1290,7 +1288,7 @@ async function waSummaryOpen() {
           <button type="button" data-days="7" onclick="waQuickRange(7)">7 hari</button>
           <button type="button" data-days="30" onclick="waQuickRange(30)">30 hari</button>
         </div>
-        <div class="was-go"><span class="was-by">Diringkas oleh <b>Aurix</b></span>
+        <div class="was-go"><span class="was-by">Diringkas oleh <b>Reddie</b></span>
           <button class="wa-btn primary" type="button" id="wasGo" onclick="waCreateSummary()">Buat ringkasan</button></div>
       </div>
       <p class="was-note">${escapeHtml(WA_LIMITS_NOTE)}</p>
@@ -1341,7 +1339,7 @@ const WA_STATUS = {
   done: ['ok', 'Selesai'], running: ['run', 'Diproses'], error: ['bad', 'Gagal']
 };
 
-// Summaries are written by Aurix (a Hermes profile that is not in AGENTS).
+// Summaries are written by Reddie (a Hermes profile that is not in AGENTS).
 function waAgentName(id) {
   const a = AGENTS.find((x) => x.id === id);
   return a ? a.name : String(id || '').charAt(0).toUpperCase() + String(id || '').slice(1);
@@ -1425,7 +1423,7 @@ function waCloseSummary() {
 
 /* ── Schedule: Jadwal & Meeting (EPIC-009) ─────────────
    A month calendar on the left, a panel on the right: upcoming events, the
-   event form, or one event (agenda by Aurix → checked → "Kirim ke grup" →
+   event form, or one event (agenda by Reddie → checked → "Kirim ke grup" →
    reminders). Dates and times are WIB, as the server stores them. */
 const sch = { y: 0, m: 0, events: [], upcoming: [], groups: null, options: null, panel: 'upcoming', cur: null, editing: null, agendaEdit: false, confirm: null, poll: null };
 const SCH_DAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
@@ -1544,7 +1542,7 @@ function schRenderPanel() {
     el.innerHTML = `<div class="sc-ph"><h3>Acara mendatang</h3></div>
       ${sch.upcoming.length ? sch.upcoming.map(schCardHtml).join('') : `<div class="sc-empty">
         <div class="sc-empty-ic">🗓</div><b>Belum ada acara</b>
-        <p>Tulis agendanya, kapan dan di mana. Aurix akan menyusun agenda meeting, lalu bot bisa mengirimkannya ke grup WhatsApp beserta pengingat.</p>
+        <p>Tulis agendanya, kapan dan di mana. Reddie akan menyusun agenda meeting, lalu bot bisa mengirimkannya ke grup WhatsApp beserta pengingat.</p>
         <button class="wa-btn primary" type="button" onclick="schNew()">+ Buat acara</button></div>`}`;
   }
 }
@@ -1603,7 +1601,7 @@ function schFormHtml() {
       <div class="sc-field"><div class="sc-label">Kirim ke grup WhatsApp</div><div class="sc-groups">${groups}</div></div>
       <div class="sc-field"><div class="sc-label">Pengingat ke grup</div><div class="was-chips sc-rems" id="scRems">${rems}</div></div>
       <div class="sc-form-foot">
-        <span class="sc-hint">${f.id ? (f.sent ? 'Pengingat yang belum terkirim ikut menyesuaikan.' : 'Belum ada yang dikirim ke grup.') : 'Aurix menyusun agendanya; Anda cek dulu sebelum dikirim.'}</span>
+        <span class="sc-hint">${f.id ? (f.sent ? 'Pengingat yang belum terkirim ikut menyesuaikan.' : 'Belum ada yang dikirim ke grup.') : 'Reddie menyusun agendanya; Anda cek dulu sebelum dikirim.'}</span>
         <button class="wa-btn primary" type="submit" id="scSave">${f.id ? 'Simpan' : 'Simpan & susun agenda'}</button>
       </div>
     </form>`;
@@ -1629,7 +1627,7 @@ async function schSave() {
     sch.y = y; sch.m = m;
     await schLoad();
     schRenderPanel(); schPollIfNeeded();
-    showToast(f.id ? 'Acara disimpan' : 'Acara dibuat — Aurix sedang menyusun agenda');
+    showToast(f.id ? 'Acara disimpan' : 'Acara dibuat — Reddie sedang menyusun agenda');
   } catch (e) {
     btn.disabled = false;
     showToast(e.message);
@@ -1646,7 +1644,7 @@ async function schShow(id) {
   schRenderCal(); schRenderPanel(); schPollIfNeeded(); mReveal('scPanel');
 }
 
-// While Aurix writes, or the bot is still sending, refresh the panel.
+// While Reddie writes, or the bot is still sending, refresh the panel.
 function schPollIfNeeded() {
   schStopPoll();
   const c = sch.cur;
@@ -1679,7 +1677,7 @@ function schEventHtml({ event: e, messages }) {
 
   let agenda;
   if (e.agendaStatus === 'running') {
-    agenda = '<div class="sc-agenda-wait"><span class="wa-spin"></span>Aurix sedang menyusun agenda… biasanya kurang dari satu menit.</div>';
+    agenda = '<div class="sc-agenda-wait"><span class="wa-spin"></span>Reddie sedang menyusun agenda… biasanya kurang dari satu menit.</div>';
   } else if (e.agendaStatus === 'error') {
     agenda = `<div class="wa-msg err">Agenda gagal disusun: ${escapeHtml(e.agendaError || '')}</div>
       <div class="sc-actions"><button class="wa-btn primary" type="button" onclick="schRewrite()">Coba lagi</button></div>`;
@@ -1692,7 +1690,7 @@ function schEventHtml({ event: e, messages }) {
     agenda = `${e.agendaStale && live ? '<div class="sc-stale">Detail acara berubah setelah agenda disusun. <button type="button" onclick="schRewrite()">Susun ulang</button></div>' : ''}
       <div class="sc-bubble">${linkify(schWa(e.agenda))}<div class="sc-bubble-by">Pratinjau di WhatsApp</div></div>
       ${live ? `<div class="sc-actions"><button class="wa-btn ghost" type="button" onclick="sch.agendaEdit=true;schStopPoll();schRenderPanel()">Ubah teks</button>
-        <button class="wa-btn ghost" type="button" onclick="schRewrite()">Susun ulang oleh Aurix</button></div>` : ''}`;
+        <button class="wa-btn ghost" type="button" onclick="schRewrite()">Susun ulang oleh Reddie</button></div>` : ''}`;
   }
 
   const ready = e.agendaStatus === 'done' && !sch.agendaEdit;
@@ -1747,7 +1745,7 @@ function schEventHtml({ event: e, messages }) {
     ${e.source === 'whatsapp' ? `<div class="sc-src">💬 Dibuat lewat WhatsApp${e.autoSend ? ' · dikirim otomatis begitu agenda siap' : ''}</div>` : ''}
     <div class="sc-by">Dibuat oleh ${escapeHtml(e.createdBy || '—')}${e.sentAt ? ` · dikirim oleh ${escapeHtml(e.sentBy || '—')}, ${escapeHtml(schWibStamp(e.sentAt))}` : ''}</div>
     ${manage}
-    <div class="sc-sec"><div class="sc-sec-h">Agenda meeting <span>disusun Aurix</span></div>${agenda}</div>
+    <div class="sc-sec"><div class="sc-sec-h">Agenda meeting <span>disusun Reddie</span></div>${agenda}</div>
     ${live ? `<div class="sc-sec"><div class="sc-sec-h">Kirim ke grup WhatsApp</div>${send}</div>` : ''}
     ${log}`;
 }
@@ -1761,7 +1759,7 @@ async function schAct(fn, okMsg) {
   schRenderPanel(); schPollIfNeeded();
   schLoad().catch(() => {});
 }
-function schRewrite() { sch.agendaEdit = false; return schAct(() => api('POST', `/api/events/${sch.cur.event.id}/agenda`), 'Aurix menyusun ulang agenda'); }
+function schRewrite() { sch.agendaEdit = false; return schAct(() => api('POST', `/api/events/${sch.cur.event.id}/agenda`), 'Reddie menyusun ulang agenda'); }
 function schSaveAgenda() {
   const text = document.getElementById('scAgenda').value;
   sch.agendaEdit = false;
@@ -2065,7 +2063,7 @@ setInterval(tfBadge, 5 * 60 * 1000);
    Server-Sent Events stream that is open on every page (it also drives the
    sidebar badge). Threads open in a panel on the right. */
 const ds = { rooms: [], people: [], online: new Set(), cur: null, msgs: [], hasMore: false, thread: null, threadMsgs: [], staged: { main: [], thread: [] }, es: null, refreshT: null, typing: new Map() };
-// Agents can be called into a discussion (@dave); Aurix writes summaries.
+// Agents can be called into a discussion (@reddie); Reddie also writes summaries.
 const dsAgent = (id) => AGENTS.find((a) => a.id === id) || { id, name: id.charAt(0).toUpperCase() + id.slice(1), role: 'Agent', img: null };
 function dsAgentAvatar(id, size) { const a = dsAgent(id); return a.img ? `<img class="ds-avi ds-agent-img${size ? ' ' + size : ''}" src="${a.img}" alt="${escapeAttr(a.name)}">` : `<span class="ds-avi ds-agent-ini${size ? ' ' + size : ''}">${escapeHtml(a.name.slice(0, 2).toUpperCase())}</span>`; }
 const dsWho = (m) => (m.agent ? 'a:' + m.agent : 'u:' + (m.author ? m.author.id : '-'));
@@ -2196,7 +2194,7 @@ function dsRenderHead() {
       <span class="ds-head-n">${ds.online.size} online</span>`;
   }
   el.insertAdjacentHTML('afterbegin', M_BACK("mDetail('discussPage', false)"));
-  el.insertAdjacentHTML('beforeend', '<button type="button" class="ds-sum-btn" onclick="dsSummary()" title="Ringkas diskusi oleh Aurix">✨ Ringkas</button>');
+  el.insertAdjacentHTML('beforeend', '<button type="button" class="ds-sum-btn" onclick="dsSummary()" title="Ringkas diskusi oleh Reddie">✨ Ringkas</button>');
 }
 
 async function dsShowRoom(id, auto) {
@@ -2501,13 +2499,13 @@ async function dsEditTopic() {
   input.onblur = () => finish(true);
 }
 
-// ── "Ringkas diskusi" by Aurix ──
+// ── "Ringkas diskusi" by Reddie ──
 let dsSumPoll = null;
 function dsSummary() {
   const box = document.getElementById('confirmBox');
   const r = dsRoom(ds.cur.id) || ds.cur;
   box.innerHTML = `<div class="cfm-card ds-sum"><h3>✨ Ringkas ${escapeHtml(dsRoomName(r))}</h3>
-      <p>Aurix membaca diskusi (termasuk thread) dan merangkum topik, keputusan, dan tindak lanjut. Hasilnya hanya untuk Anda, kecuali Anda bagikan.</p>
+      <p>Reddie membaca diskusi (termasuk thread) dan merangkum topik, keputusan, dan tindak lanjut. Hasilnya hanya untuk Anda, kecuali Anda bagikan.</p>
       <div class="was-chips ds-sum-range">${[[1, '24 jam'], [7, '7 hari'], [30, '30 hari']].map(([d, l]) => `<button type="button" onclick="dsSummaryRun(${d})">${l}</button>`).join('')}</div>
       <div id="dsSumOut"></div>
       <div class="cfm-actions"><button type="button" class="cfm-no" onclick="dsSummaryClose()">Tutup</button></div></div>`;
@@ -2518,7 +2516,7 @@ function dsSummaryClose() { clearTimeout(dsSumPoll); document.getElementById('co
 async function dsSummaryRun(days) {
   const out = document.getElementById('dsSumOut');
   document.querySelectorAll('.ds-sum-range button').forEach((b, i) => b.classList.toggle('on', [1, 7, 30][i] === days));
-  out.innerHTML = '<div class="ds-sum-wait"><span class="wa-spin"></span>Aurix sedang membaca diskusi…</div>';
+  out.innerHTML = '<div class="ds-sum-wait"><span class="wa-spin"></span>Reddie sedang membaca diskusi…</div>';
   let job;
   try { job = (await api('POST', `/api/rooms/${ds.cur.id}/summary`, { days })).summary; }
   catch (e) { out.innerHTML = `<div class="wa-msg err">${escapeHtml(e.message)}</div>`; return; }
@@ -2527,7 +2525,7 @@ async function dsSummaryRun(days) {
     if (!document.getElementById('dsSumOut')) return;
     if (job.status === 'running') { dsSumPoll = setTimeout(poll, 2000); return; }
     out.innerHTML = job.status === 'error' ? `<div class="wa-msg err">Gagal meringkas: ${escapeHtml(job.error || '')}</div>`
-      : `<div class="ds-sum-res"><div class="ds-sum-meta">${escapeHtml(job.label)} · ${job.count} pesan · oleh Aurix</div><div class="was-result">${formatMsg(job.content)}</div>
+      : `<div class="ds-sum-res"><div class="ds-sum-meta">${escapeHtml(job.label)} · ${job.count} pesan · oleh Reddie</div><div class="was-result">${formatMsg(job.content)}</div>
          <div class="sc-actions"><button type="button" class="wa-btn ghost" onclick="navigator.clipboard.writeText(${escapeAttr(JSON.stringify(job.content))}).then(()=>showToast('Disalin'))">Salin</button>
          <button type="button" class="wa-btn primary" id="dsSumShare" onclick="dsSummaryShare('${job.id}')">Bagikan ke ${escapeHtml(dsRoomName(dsRoom(ds.cur.id) || ds.cur))}</button></div></div>`;
   };
@@ -2686,7 +2684,7 @@ function pfRender() {
           <button class="wa-btn ghost" type="button" onclick="pf.profile.pending=null;pf.changing=true;pfRender()">Ganti nomor</button></div></form>`;
   } else if (!p.wa || pf.changing) {
     wa = `<form class="pf-code" onsubmit="event.preventDefault();pfRequest(this)">
-        <div class="wa-sub">Nomor WhatsApp pribadi Anda. Bot (Aurix) akan mengirim kode verifikasi ke nomor ini.</div>
+        <div class="wa-sub">Nomor WhatsApp pribadi Anda. Bot (Reddie) akan mengirim kode verifikasi ke nomor ini.</div>
         <div class="pf-inline"><input name="number" inputmode="tel" placeholder="0812 3456 7890" required>
           <button class="wa-btn primary" type="submit" id="pfSend">Kirim kode</button>
           ${p.wa ? '<button class="wa-btn ghost" type="button" onclick="pf.changing=false;pfRender()">Batal</button>' : ''}</div></form>`;
@@ -2750,10 +2748,10 @@ function pfKeysHtml() {
       <td>${k.scopes.map((sc) => `<span class="pf-scope">${escapeHtml((pf.scopes && pf.scopes[sc]) || sc)}</span>`).join(' ')}</td>
       <td>${k.lastUsedAt ? escapeHtml(schWibStamp(k.lastUsedAt)) : '<span class="wa-sub">belum dipakai</span>'}</td>
       <td>${k.revokedAt ? '<span class="wa-pill bad">Dicabut</span>' : `<button class="wa-btn ghost" type="button" onclick="pfRevokeKey(${k.id}, '${escapeAttr(k.name)}')">Cabut</button>`}</td></tr>`).join('');
-  return `${fresh}<p class="wa-sub">Untuk sistem lain yang memanggil Chat Center — misalnya agent WhatsApp (Aurix) yang membuat jadwal. Setiap pemakaian tercatat di audit log.</p>
+  return `${fresh}<p class="wa-sub">Untuk sistem lain yang memanggil Chat Center — misalnya agent WhatsApp (Reddie) yang membuat jadwal. Setiap pemakaian tercatat di audit log.</p>
     ${pf.keys.length ? `<table class="pf-keys"><thead><tr><th>Nama</th><th>Izin</th><th>Terakhir dipakai</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : ''}
     <form class="pf-keyform" onsubmit="event.preventDefault();pfCreateKey(this)">
-      <input name="name" maxlength="60" placeholder="Nama key, mis. Aurix (WhatsApp)" required>
+      <input name="name" maxlength="60" placeholder="Nama key, mis. Reddie (WhatsApp)" required>
       ${Object.entries(pf.scopes || {}).map(([sc, label]) => `<label class="pf-check"><input type="checkbox" name="scope" value="${sc}" checked> ${escapeHtml(label)}</label>`).join('')}
       <button class="wa-btn primary" type="submit">Buat API key</button></form>`;
 }
@@ -2989,10 +2987,10 @@ function rpRenderRead() {
   const r = rp.cur;
   if (!r) {
     el.innerHTML = `<div class="rp-blank"><div class="rp-blank-ic">📄</div><b>Pilih laporan untuk dibaca</b>
-      <p>Laporan mingguan tim dibuat otomatis setiap Senin pagi oleh Aurix. Ringkasan grup WhatsApp, ringkasan diskusi, dan hasil otomatis bot ikut terkumpul di sini.</p></div>`;
+      <p>Laporan mingguan tim dibuat otomatis setiap Senin pagi oleh Reddie. Ringkasan grup WhatsApp, ringkasan diskusi, dan hasil otomatis bot ikut terkumpul di sini.</p></div>`;
     return;
   }
-  const body = r.status === 'running' ? '<div class="sc-agenda-wait"><span class="wa-spin"></span>Aurix sedang menulis laporan ini… biasanya kurang dari satu menit.</div>'
+  const body = r.status === 'running' ? '<div class="sc-agenda-wait"><span class="wa-spin"></span>Reddie sedang menulis laporan ini… biasanya kurang dari satu menit.</div>'
     : r.status === 'error' ? `<div class="wa-msg err">Laporan gagal dibuat: ${escapeHtml(r.error || '')}</div>${r.kind === 'weekly' ? '<div class="sc-actions"><button class="wa-btn primary" type="button" onclick="rpWeekly(rp.cur.periodFrom)">Coba lagi</button></div>' : ''}`
       : `<article class="rp-body was-result">${formatMsg(r.body)}</article>`;
   const canDelete = ME && (ME.role === 'admin' || (r.createdBy && r.createdBy === ME.displayName));
@@ -3010,12 +3008,12 @@ function rpRenderRead() {
 
 async function rpWeekly(periodFrom) {
   const week = 'last';
-  const ok = await confirmDialog('Buat laporan mingguan sekarang?', 'Aurix menulis laporan untuk minggu lalu (Senin–Minggu) dari tugas, acara, dan diskusi. Kalau sudah ada, laporannya ditulis ulang.', 'Buat');
+  const ok = await confirmDialog('Buat laporan mingguan sekarang?', 'Reddie menulis laporan untuk minggu lalu (Senin–Minggu) dari tugas, acara, dan diskusi. Kalau sudah ada, laporannya ditulis ulang.', 'Buat');
   if (!ok) return;
   try {
     const r = await api('POST', '/api/reports/weekly', { week });
     rp.kind = ''; await rpLoad(); rpShow(r.report.id);
-    showToast('Aurix sedang menulis laporan mingguan');
+    showToast('Reddie sedang menulis laporan mingguan');
   } catch (e) { showToast(e.message); }
 }
 
@@ -3497,7 +3495,7 @@ function amRender() {
     <div class="pfm-top"><div><h2>Automation</h2><div class="wa-sub">Pesan yang dikirim Chat Center sendiri ke grup WhatsApp. Semua saklar mulai dalam keadaan mati${admin ? '' : '; hanya admin yang bisa mengubahnya'}. Pesan tidak dikirim kalau tidak ada yang perlu disebut, dan satu otomasi paling banyak sekali sehari.</div></div></div>
     ${cards}
     <div class="wa-box"><h3>Sudah berjalan otomatis</h3>
-      <ul class="am-sys"><li><b>Laporan mingguan tim</b> — dibuat Aurix tiap Senin 07.00 WIB, ada di menu Reports.</li>
+      <ul class="am-sys"><li><b>Laporan mingguan tim</b> — dibuat Reddie tiap Senin 07.00 WIB, ada di menu Reports.</li>
         <li><b>Pengingat dan agenda acara</b> — dikirim ke grup sesuai pengaturan tiap acara di Schedule.</li>
         <li><b>Notifikasi WhatsApp pribadi</b> — sebutan, pesan langsung, dan jawaban agent yang belum dibaca (atur di Profil).</li>
         <li><b>Cadangan database</b> — tiap hari sekitar 03.15 WIB.</li></ul></div>
@@ -3703,7 +3701,7 @@ function acGoogleCard(admin) {
       <span class="wa-sub">${escapeHtml(x.by || '-')} via ${escapeHtml(x.via)} · ${amWhen(x.createdAt)}${x.error ? ' · ' + escapeHtml(x.error) : ''}</span></li>`;
   }).join('');
   return `<div class="wa-box ac-google"><div class="am-head"><div><h3>Akun Google kantor</h3>
-      <div class="wa-sub">Dipakai semua agent (termasuk Aurix di WhatsApp) untuk Gmail, Calendar, dan Drive. Membaca langsung; mengirim, mengubah, atau menghapus selalu minta konfirmasi peminta dulu.</div></div></div>
+      <div class="wa-sub">Dipakai semua agent (termasuk Reddie di WhatsApp) untuk Gmail, Calendar, dan Drive. Membaca langsung; mengirim, mengubah, atau menghapus selalu minta konfirmasi peminta dulu.</div></div></div>
     ${main}
     ${acts ? `<details class="ac-gact"><summary>Aktivitas tulis terakhir</summary><ul>${acts}</ul></details>` : ''}
   </div>`;
@@ -3991,4 +3989,4 @@ window.addEventListener('hashchange', () => {
 
 renderDrop();renderSb();
 // A page opened while this loads (a quick click on Virtual Office) stays open.
-refreshConvs().then(() => switchAgent('dave', true)).then(() => { if (!waPage) openWaFromHash(); }).then(importOldHistory);
+refreshConvs().then(() => switchAgent(AGENTS[0].id, true)).then(() => { if (!waPage) openWaFromHash(); }).then(importOldHistory);
