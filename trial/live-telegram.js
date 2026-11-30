@@ -87,6 +87,7 @@ function ltgBind(){
 function liveTgAfter(){
   ltgBind();
   if(!LTG.loaded){ltgRefresh();return}
+  ltgLoad().then(()=>{if(page==='tg')ltgPaint()});
   clearInterval(LTG.timer);
   // Waiting for /start from the owner, or for new access requests: check now and then.
   LTG.timer=setInterval(async()=>{

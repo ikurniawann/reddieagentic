@@ -163,3 +163,17 @@ Hermes tidak perlu diatur apa pun.
   ada webhook atau port masuk).
 - Token bot dienkripsi dengan `data/telegram.key`. Kunci ini ikut di backup folder
   `data/`. Tanpa kunci itu, semua bot harus dihubungkan ulang.
+
+## WhatsApp (EPIC-039)
+
+Setiap akun menautkan satu nomor WhatsApp khusus bot lewat QR di halaman WA
+Integrations.
+
+- Service `wa` (`wa/`) menjalankan bridge WhatsApp Hermes per akun. Build dengan
+  `docker compose build wa`. Sesi WhatsApp tersimpan di `data/wa/<userId>/`.
+- App memanggil `CHAT_WA_URL=http://wa:4020` dengan rahasia `data/wa/.secret`.
+  Kalau `CHAT_WA_URL` kosong, fitur ini mati.
+- Batas akun per server: `CHAT_WA_MAX_ACCOUNTS` (default 20). Setiap akun yang
+  tertaut memakai satu proses Node, sekitar 100 MB.
+- Memakai library tidak resmi (Baileys). Pakai nomor khusus bot, karena WhatsApp
+  bisa memblokir nomor yang terlihat seperti bot.

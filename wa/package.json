@@ -1,0 +1,8 @@
+{
+  "name": "reddie-wa-supervisor",
+  "private": true,
+  "description": "Runs one Hermes WhatsApp bridge per Reddie account (EPIC-039)",
+  "dependencies": {
+    "qrcode": "1.5.4"
+  }
+}

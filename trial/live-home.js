@@ -21,13 +21,13 @@ function liveHomePage(){
     ['Agent pertama dibuat',!!(d&&d.agents.extra),'wizard'],
     ['Pesan pertama',!!(d&&d.conversations),'chat'],
     ['File pertama di Data Room',!!(d&&d.files.total),'data'],
-    ['WhatsApp terhubung',false,'wa'],
+    ['WhatsApp terhubung',S.wa.connected,'wa'],
     ['Telegram terhubung',S.tg.connected,'tg']]:[
     [`Agent ${name} aktif`,h===true,'chat'],
     ['Agent tambahan dibuat',!!(d&&d.agents.extra),'multi'],
     ['Jadwal pertama dibuat',!!(d&&d.routines.total),'schedule'],
     ['File pertama di Data Room',!!(d&&d.files.total),'data'],
-    ['WhatsApp terhubung',false,'wa'],
+    ['WhatsApp terhubung',S.wa.connected,'wa'],
     ['Telegram terhubung',S.tg.connected,'tg']];
   const done=steps.filter(s=>s[1]).length;
   const pill=(ok,t)=>`<span class="pill"><i class="dot ${ok?'':'off'}"></i>${t}</span>`;
@@ -39,7 +39,7 @@ function liveHomePage(){
       <p>${tr?`Akun trial kamu aktif ${ts.expired?'(sudah berakhir)':ts.daysLeft+' hari lagi'}. Pakai ${(d&&d.today.questions)||ts.messagesToday||0} dari ${ts.dailyLimit||50} pesan hari ini.`:esc(name)+' dan agent lain berjalan di server. Ajak ngobrol, beri tugas terjadwal, atau simpan file kerja di Data Room.'}</p>
       <div class="pills">
         ${pill(h===true,h===null?'Memeriksa agent…':h?'Agent online':'Agent tidak terjangkau')}
-        ${pill(false,'WhatsApp belum tersambung')}
+        ${pill(S.wa.connected,S.wa.connected?'WhatsApp '+esc(S.wa.number):'WhatsApp belum tersambung')}
         ${pill(S.tg.connected,S.tg.connected?'Telegram @'+esc(S.tg.bot):'Telegram belum tersambung')}
         <span class="pill">${ic('spark',14)}DeepSeek V4 Flash</span>
       </div>
@@ -61,7 +61,7 @@ function liveHomePage(){
     <div class="card">
       <div class="card-h"><div><h3>Status setup</h3><p>${done} dari ${steps.length} langkah selesai</p></div></div>
       <div class="meter" style="margin-bottom:12px"><i style="width:${done/steps.length*100}%"></i></div>
-      ${steps.map(([t,ok,g])=>`<div class="list-row"><div class="ico-box ${ok?'green':''}">${ic(ok?'check':'clock',18)}</div><div class="t"><b>${t}</b><small>${ok?'Selesai':g==='wa'?'Segera tersedia':'Belum'}</small></div>${ok||g==='wa'?'':g==='wizard'?`<button class="btn btn-line btn-sm" data-wizard="1">Atur</button>`:`<button class="btn btn-line btn-sm" data-go="${g}">Atur</button>`}</div>`).join('')}
+      ${steps.map(([t,ok,g])=>`<div class="list-row"><div class="ico-box ${ok?'green':''}">${ic(ok?'check':'clock',18)}</div><div class="t"><b>${t}</b><small>${ok?'Selesai':'Belum'}</small></div>${ok?'':g==='wizard'?`<button class="btn btn-line btn-sm" data-wizard="1">Atur</button>`:`<button class="btn btn-line btn-sm" data-go="${g}">Atur</button>`}</div>`).join('')}
     </div>
   </div>
   <div class="grid g3" style="margin-top:16px">

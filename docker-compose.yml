@@ -13,6 +13,7 @@ services:
     depends_on:
       - hermes
       - hermes-trial
+      - wa
     environment:
       TZ: Asia/Jakarta
       # Di dalam container server harus bind ke semua interface; yang membatasi
@@ -39,6 +40,9 @@ services:
       # Reddie Bridge. Hermes memanggil http://app:4010/mcp/local; blok MCP
       # ditulis aplikasi ke config profil Hermes, berlaku setelah Hermes restart.
       CHAT_LOCAL: "on"
+      # WhatsApp (EPIC-039): nomor bot per akun, ditautkan lewat QR. Service
+      # `wa` menjalankan satu bridge WhatsApp Hermes per akun.
+      CHAT_WA_URL: http://wa:4020
     ports:
       - "127.0.0.1:4010:4010"
     volumes:
@@ -146,3 +150,38 @@ services:
       timeout: 5s
       retries: 3
       start_period: 60s
+
+  # WhatsApp (EPIC-039). Satu bridge WhatsApp Hermes (Baileys, perangkat
+  # tertaut) per akun console, dijalankan wa/supervisor.js. Kode bridge diambil
+  # dari image Hermes yang sama; dependensi npm-nya hanya ada di image ini.
+  # App memanggilnya di http://wa:4020 dengan rahasia di data/wa/.secret.
+  # Folder media dipasang read-only supaya bridge bisa mengirim file Data Room.
+  wa:
+    build: ./wa
+    image: agenticreddie-wa:20261130
+    restart: unless-stopped
+    user: "1000:1000"
+    environment:
+      TZ: Asia/Jakarta
+    volumes:
+      - ./data/wa:/data/wa
+      - ./data/media:/app/data/media:ro
+      - ./data/media-trial:/app/data/media-trial:ro
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: "1.5"
+          pids: 512
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f supervisor.js >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

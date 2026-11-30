@@ -131,6 +131,31 @@ test('someone without a PC hears nothing about it, and cannot use another key', 
   assert.ok((await tool('local_list', { session: 'lk_' + 'x'.repeat(24) })).error);
 });
 
+test('Data Room "PC saya": the owner browses, searches and fetches files on their own PC', async () => {
+  const roots = await srv.json(a, 'GET', '/api/local/browse');
+  assert.deepStrictEqual(roots.body.folders, [path.join(home, 'Documents')]);
+  const docs = await srv.json(a, 'GET', '/api/local/browse?path=' + encodeURIComponent(path.join(home, 'Documents')));
+  assert.deepStrictEqual(docs.body.items.map((i) => i.name), ['Proyek']);
+  const found = await srv.json(a, 'GET', '/api/local/search?q=proposal');
+  assert.deepStrictEqual(found.body.results.map((i) => i.name), ['proposal.pdf']);
+
+  const pdf = path.join(home, 'Documents', 'Proyek', 'proposal.pdf');
+  const view = await srv.request('/api/local/file?path=' + encodeURIComponent(pdf), { headers: { cookie: a } });
+  assert.strictEqual(view.headers.get('content-type'), 'application/pdf');
+  assert.match(view.headers.get('content-disposition'), /^inline;/);
+  assert.strictEqual(Buffer.from(await view.arrayBuffer()).toString(), '%PDF-1.4 contoh');
+  const md = path.join(home, 'Documents', 'Proyek', 'laporan-q3.md');
+  const dl = await srv.request('/api/local/file?path=' + encodeURIComponent(md), { headers: { cookie: a } });
+  assert.strictEqual(dl.headers.get('content-type'), 'application/octet-stream', 'anything else downloads, never renders');
+  assert.match(dl.headers.get('content-security-policy'), /sandbox/);
+
+  for (const bad of [path.join(home, 'rahasia.txt'), path.join(home, 'Documents', '.env')]) {
+    assert.strictEqual((await srv.request('/api/local/file?path=' + encodeURIComponent(bad), { headers: { cookie: a } })).status, 422, bad);
+  }
+  assert.strictEqual((await srv.json(b, 'GET', '/api/local/browse')).status, 409, 'Irfan has no PC: never Ilham\'s');
+  assert.ok((await srv.json(a, 'GET', '/api/local')).body.actions.some((x) => x.tool === 'console_file'), 'fetching a file is logged');
+});
+
 test('the MCP endpoint wants the secret and refuses the public tunnel', async () => {
   const list = await mcp({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
   assert.deepStrictEqual(list.body.result.tools.map((t) => t.name), ['local_status', 'local_list', 'local_search', 'local_read', 'local_copy_to_dataroom']);

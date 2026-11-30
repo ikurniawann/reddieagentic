@@ -53,6 +53,8 @@ async function waitFor(fn, ms = 4000) {
   const t0 = Date.now();
   for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error('timeout waiting'); await new Promise((r) => setTimeout(r, 30)); }
 }
+// Only turns of the bot's agent count: the server's own scheduled jobs also call the gateway.
+const turns = () => gw.calls.filter((c) => c.path === '/p/reddie/v1/chat/completions');
 const lastTo = (chatId) => [...tg.sent].reverse().find((m) => m.chat_id === chatId);
 
 test.before(async () => {
@@ -85,11 +87,11 @@ test('connect checks the token with Telegram and starts polling', async () => {
 });
 
 test('the owner links with a one-time code, then chats with the agent', async () => {
-  const before = gw.calls.length;
+  const before = turns().length;
   tg.push(dm(OWNER, 'halo'));
   await waitFor(() => lastTo(OWNER.id));
   assert.match(lastTo(OWNER.id).text, /belum mengenal pemiliknya.*Ini saya/, 'not linked yet: refused, with how to fix it');
-  assert.strictEqual(gw.calls.length, before, 'nothing reached the agent');
+  assert.strictEqual(turns().length, before, 'nothing reached the agent');
   const req = (await srv.json(a, 'GET', '/api/telegram')).body.requests;
   assert.deepStrictEqual(req.map((r) => r.id), [999]);
 
@@ -107,7 +109,7 @@ test('the owner links with a one-time code, then chats with the agent', async ()
   const out = lastTo(OWNER.id);
   assert.strictEqual(out.parse_mode, 'HTML');
   assert.strictEqual(out.text, '<b>Siap</b>, ini jawaban &lt;aman&gt;.', 'Markdown to safe Telegram HTML');
-  assert.match(gw.calls.at(-1).body.messages[0].content, /^\[Dari: Ilham \(@ilham\) via Reddie\]/, 'the owner speaks as themself');
+  assert.match(turns().at(-1).body.messages[0].content, /^\[Dari: Ilham \(@ilham\) via Reddie\]/, 'the owner speaks as themself');
   assert.ok(tg.calls.some((c) => c.method === 'sendChatAction'));
 
   const convs = (await srv.json(a, 'GET', '/api/conversations')).body.conversations;
@@ -127,7 +129,7 @@ test('others need approval; then they speak under their own name', async () => {
   const n = tg.sent.length;
   tg.push(dm(BUDI, 'stok gudang?'));
   await waitFor(() => tg.sent.length > n && /Siap/.test(lastTo(BUDI.id).text));
-  assert.match(gw.calls.at(-1).body.messages[0].content, /^\[Dari: Budi \(@budi_s\) via Telegram — bot milik Ilham \(@ilham\)\]/);
+  assert.match(turns().at(-1).body.messages[0].content, /^\[Dari: Budi \(@budi_s\) via Telegram — bot milik Ilham \(@ilham\)\]/);
 
   const bad = await srv.json(a, 'PUT', '/api/telegram', { allowed: ['@ok_name', 'x y'] });
   assert.strictEqual(bad.status, 400);
@@ -139,20 +141,20 @@ test('others need approval; then they speak under their own name', async () => {
 
 test('in a group the bot answers only when called; /baru starts over', async () => {
   const group = { id: -100777, type: 'supergroup', title: 'Tim Gudang' };
-  const before = gw.calls.length;
+  const before = turns().length;
   tg.push({ from: OWNER, chat: group, text: 'ngobrol biasa' });
   await new Promise((r) => setTimeout(r, 500));
-  assert.strictEqual(gw.calls.length, before, 'not addressed: ignored');
+  assert.strictEqual(turns().length, before, 'not addressed: ignored');
   tg.push({ from: OWNER, chat: group, text: '@reddie_test_bot rangkum diskusi' });
-  await waitFor(() => gw.calls.length > before);
-  assert.match(gw.calls.at(-1).body.messages[0].content, /rangkum diskusi$/);
+  await waitFor(() => turns().length > before);
+  assert.match(turns().at(-1).body.messages[0].content, /rangkum diskusi$/);
 
-  const s1 = gw.calls.at(-1).headers['x-hermes-session-id'];
+  const s1 = turns().at(-1).headers['x-hermes-session-id'];
   tg.push({ from: OWNER, chat: group, text: '/baru@reddie_test_bot' });
   await waitFor(() => /percakapan baru/.test((lastTo(group.id) || {}).text || ''));
   tg.push({ from: OWNER, chat: group, text: '@reddie_test_bot lanjut' });
-  await waitFor(() => gw.calls.at(-1).body.messages[0].content.endsWith('lanjut'));
-  assert.notStrictEqual(gw.calls.at(-1).headers['x-hermes-session-id'], s1, 'a new Hermes session');
+  await waitFor(() => turns().at(-1).body.messages[0].content.endsWith('lanjut'));
+  assert.notStrictEqual(turns().at(-1).headers['x-hermes-session-id'], s1, 'a new Hermes session');
 });
 
 test('Telegram Summary: numbers from the stored chats, and an AI summary on request', async () => {
@@ -179,10 +181,10 @@ test('"this is me" on a request makes that Telegram user the owner', async () =>
   assert.strictEqual(r.status, 200);
   assert.strictEqual(r.body.bot.ownerLinked, true);
   await waitFor(() => /Terhubung/.test(lastTo(SARI.id).text));
-  const n = gw.calls.length;
+  const n = turns().length;
   tg.push(dm(SARI, 'sekarang boleh?'));
-  await waitFor(() => gw.calls.length > n);
-  assert.match(gw.calls.at(-1).body.messages[0].content, /^\[Dari: Ilham \(@ilham\) via Reddie\]/, 'speaks as the owner');
+  await waitFor(() => turns().length > n);
+  assert.match(turns().at(-1).body.messages[0].content, /^\[Dari: Ilham \(@ilham\) via Reddie\]/, 'speaks as the owner');
 });
 
 test('an allowed Telegram id can be claimed as the owner; other ids cannot', async () => {
@@ -191,10 +193,10 @@ test('an allowed Telegram id can be claimed as the owner; other ids cannot', asy
   const r = await srv.json(a, 'POST', '/api/telegram/owner', { tgUserId: '555' });
   assert.strictEqual(r.status, 200);
   assert.deepStrictEqual(r.body.bot.allowed, ['@teman'], 'moved from allowed to owner');
-  const n = gw.calls.length;
+  const n = turns().length;
   tg.push(dm(BUDI, 'cek file di laptopku'));
-  await waitFor(() => gw.calls.length > n);
-  assert.match(gw.calls.at(-1).body.messages[0].content, /^\[Dari: Ilham \(@ilham\) via Reddie\]/, 'now speaks as the owner');
+  await waitFor(() => turns().length > n);
+  assert.match(turns().at(-1).body.messages[0].content, /^\[Dari: Ilham \(@ilham\) via Reddie\]/, 'now speaks as the owner');
 });
 
 test('disconnect stops the bot', async () => {

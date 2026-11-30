@@ -26,7 +26,8 @@ const LIVE_CHAT = fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-chat
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-home.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-wizard.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-local.js'), 'utf8') + '\n' +
-  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-telegram.js'), 'utf8');
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-telegram.js'), 'utf8') + '\n' +
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-whatsapp.js'), 'utf8');
 
 const REGISTER_URL = 'https://rederp.reddie.id/register?utm_source=agenticreddie.reddie.id&utm_medium=trial-console&utm_campaign=free-trial';
 
@@ -71,16 +72,17 @@ const swaps = [
   // --- EPIC-031: real home page; pages not connected yet show no sample data. ---
   ['const PAGES={};const AFTER={};', 'const PAGES={};const AFTER={};if(TRIAL.live)AFTER.home=liveHomeAfter;'],
   ['PAGES.home=()=>{', 'PAGES.home=()=>{if(TRIAL.live)return liveHomePage();'],
-  ['PAGES.wa=()=>{', "PAGES.wa=()=>{if(TRIAL.live)return livePlaceholder('wa');"],
-  ['AFTER.wa=()=>{', 'AFTER.wa=()=>{if(TRIAL.live)return;'],
+  // EPIC-039: the real WhatsApp pages.
+  ['PAGES.wa=()=>{', 'PAGES.wa=()=>{if(TRIAL.live)return liveWaPage();'],
+  ['AFTER.wa=()=>{', 'AFTER.wa=()=>{if(TRIAL.live){liveWaAfter();return}'],
   // EPIC-037: the real Telegram pages.
   ['PAGES.tg=()=>{', 'PAGES.tg=()=>{if(TRIAL.live)return liveTgPage();'],
   ['AFTER.tg=()=>{', 'AFTER.tg=()=>{if(TRIAL.live){liveTgAfter();return}'],
   // EPIC-036: the real Local Connection page (team accounts; trial gets the placeholder).
   ['PAGES.local=()=>{', 'PAGES.local=()=>{if(TRIAL.live)return liveLocalPage();'],
   ['AFTER.local=()=>{', 'AFTER.local=()=>{if(TRIAL.live){liveLocalAfter();return}'],
-  ["PAGES.wasum=()=>summaryPage('wa');PAGES.tgsum=()=>summaryPage('tg');", "PAGES.wasum=()=>TRIAL.live?livePlaceholder('wasum'):summaryPage('wa');PAGES.tgsum=()=>TRIAL.live?liveTgSumPage():summaryPage('tg');"],
-  ['AFTER.wasum=sumAfter;AFTER.tgsum=sumAfter;', 'AFTER.wasum=()=>{if(!TRIAL.live)sumAfter()};AFTER.tgsum=()=>{if(TRIAL.live){liveTgSumAfter();return}sumAfter()};'],
+  ["PAGES.wasum=()=>summaryPage('wa');PAGES.tgsum=()=>summaryPage('tg');", "PAGES.wasum=()=>TRIAL.live?liveWaSumPage():summaryPage('wa');PAGES.tgsum=()=>TRIAL.live?liveTgSumPage():summaryPage('tg');"],
+  ['AFTER.wasum=sumAfter;AFTER.tgsum=sumAfter;', 'AFTER.wasum=()=>{if(TRIAL.live){liveWaSumAfter();return}sumAfter()};AFTER.tgsum=()=>{if(TRIAL.live){liveTgSumAfter();return}sumAfter()};'],
   ['PAGES.office=()=>`<div class="page-h"><div><h2>Digital Virtual Office</h2>', "PAGES.office=()=>(TRIAL.live?liveOfficeNote():'')+`<div class=\"page-h\"><div><h2>Digital Virtual Office</h2>"],
   ['dd.innerHTML=`<div style="padding:8px 10px 4px"><b>Notifikasi</b></div>`+[', 'dd.innerHTML=TRIAL.live?liveNotif():`<div style="padding:8px 10px 4px"><b>Notifikasi</b></div>`+['],
   ["$('#bellBtn').innerHTML=ic('bell')+'<span class=\"pip\"></span>';", "$('#bellBtn').innerHTML=ic('bell')+(TRIAL.live?'':'<span class=\"pip\"></span>');"],

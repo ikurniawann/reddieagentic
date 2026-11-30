@@ -43,6 +43,7 @@ const { createGoogleSso } = require('./lib/google-sso');
 const { createMailer, verificationEmail } = require('./lib/mailer');
 const { createLocalBridge, ensureHermesMcp } = require('./lib/local-bridge');
 const { createTelegram } = require('./lib/telegram');
+const { createWhatsAppBot } = require('./lib/whatsapp-bot');
 const trialLib = require('./lib/trial');
 
 // Fail fast on bad config. Production (systemd) must provide the Hermes
@@ -451,6 +452,17 @@ const telegram = TELEGRAM_ON ? createTelegram({
   apiBase: process.env.CHAT_TELEGRAM_API || undefined,
   apiFor: (u) => (trialAccounts.isTrial(u) ? (trialCtx ? trialCtx.api : null) : api)
 }) : null;
+
+// WhatsApp (EPIC-039): each account's own dedicated number, linked by QR. The
+// wa service (wa/supervisor.js, CHAT_WA_URL) runs the bridges; off without it.
+const waBot = process.env.CHAT_WA_URL ? createWhatsAppBot({
+  db,
+  url: process.env.CHAT_WA_URL.replace(/\/+$/, ''),
+  secretFile: path.join(path.dirname(process.env.CHAT_DB_PATH || path.join(__dirname, 'data', 'chat-center.db')), 'wa', '.secret'),
+  maxAccounts: intEnv('CHAT_WA_MAX_ACCOUNTS', 20, 1, 500),
+  apiFor: (u) => (trialAccounts.isTrial(u) ? (trialCtx ? trialCtx.api : null) : api)
+}) : null;
+if (waBot) waBot.key();
 // Sign-ups and Google sign-ins per address: enough for a person, not for a script.
 const signupLimiter = auth.createRateLimiter({ max: 10, windowMs: 60 * 60 * 1000 });
 
@@ -612,6 +624,37 @@ function handleTelegramApi(req, res, user, urlNoQuery, reqUrl) {
   });
 }
 
+/* ── WhatsApp (EPIC-039) ── */
+
+function handleWhatsAppApi(req, res, user, urlNoQuery, reqUrl) {
+  if (!waBot) { req.resume(); return sendJson(res, 200, { available: false }); }
+  const send = (p) => Promise.resolve().then(p)
+    .then((out) => sendJson(res, 200, { available: true, ...out }))
+    .catch((e) => sendJson(res, e.status && e.status < 600 ? e.status : 500, { error: e.status ? e.message : 'internal error' }));
+  if (req.method === 'GET') {
+    req.resume();
+    if (urlNoQuery === '/api/whatsapp') return send(() => waBot.view(user));
+    if (urlNoQuery === '/api/whatsapp/summary') return send(() => waBot.summary(user, reqUrl.searchParams.get('range') || 'today'));
+    return sendJson(res, 404, { error: 'not found' });
+  }
+  if (!/^application\/json\b/.test(req.headers['content-type'] || '')) { req.resume(); return sendJson(res, 415, { error: 'JSON only' }); }
+  readBody(req, 16 * 1024, (raw) => {
+    let body = {};
+    try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+    const m = /^\/api\/whatsapp\/requests\/([^/]{1,120})$/.exec(urlNoQuery);
+    let rid = null;
+    if (m) { try { rid = decodeURIComponent(m[1]); } catch (e) { return sendJson(res, 400, { error: 'bad id' }); } }
+    if (urlNoQuery === '/api/whatsapp/pair' && req.method === 'POST') return send(() => waBot.pair(user, body));
+    if (urlNoQuery === '/api/whatsapp' && req.method === 'PUT') return send(() => waBot.update(user, body));
+    if (urlNoQuery === '/api/whatsapp' && req.method === 'DELETE') return send(() => waBot.disconnect(user));
+    if (urlNoQuery === '/api/whatsapp/link' && req.method === 'POST') return send(() => waBot.linkCode(user));
+    if (urlNoQuery === '/api/whatsapp/summary' && req.method === 'POST') return send(() => waBot.makeSummary(user, body.range || 'today'));
+    if (m && req.method === 'POST') return send(() => waBot.allowRequest(user, rid, { owner: body.owner === true }));
+    if (m && req.method === 'DELETE') return send(() => waBot.dismissRequest(user, rid));
+    sendJson(res, 404, { error: 'not found' });
+  });
+}
+
 /* ── Local Connection (EPIC-036) ── */
 
 const BRIDGE_DIR = path.join(__dirname, 'bridge');
@@ -680,10 +723,32 @@ function handleLocalBridge(req, res, urlNoQuery) {
 }
 
 // The console's Local Connection page.
-function handleLocalApi(req, res, user, urlNoQuery) {
+function handleLocalApi(req, res, user, urlNoQuery, reqUrl) {
   if (!localBridge) { req.resume(); return sendJson(res, 200, { available: false }); }
   const done = (fn) => { try { sendJson(res, 200, fn()); } catch (e) { sendJson(res, e.status || 500, { error: e.status ? e.message : 'internal error' }); } };
   if (urlNoQuery === '/api/local' && req.method === 'GET') { req.resume(); return done(() => ({ available: true, server: PUBLIC_URL, ...localBridge.overview(user) })); }
+  // Data Room "PC saya": browse, search, and fetch a file from the user's own PC.
+  if (req.method === 'GET' && (urlNoQuery === '/api/local/browse' || urlNoQuery === '/api/local/search' || urlNoQuery === '/api/local/file')) {
+    req.resume();
+    const q = (k) => String(reqUrl.searchParams.get(k) || '').slice(0, 1000);
+    const fail = (e) => sendJson(res, e.status || 500, { error: e.status ? e.message : 'internal error' });
+    if (urlNoQuery === '/api/local/browse') return localBridge.consoleCall(user, 'list', { path: q('path') }).then((r) => sendJson(res, 200, { pc: r.pc, ...r.data }), fail);
+    if (urlNoQuery === '/api/local/search') return localBridge.consoleCall(user, 'search', { query: q('q'), path: q('path') }).then((r) => sendJson(res, 200, { pc: r.pc, ...r.data }), fail);
+    return localBridge.consoleCall(user, 'copy', { path: q('path'), maxBytes: MAX_UPLOAD_BYTES }).then((r) => {
+      const buf = Buffer.from(String(r.data.b64 || ''), 'base64');
+      const name = String(r.data.name || 'file').replace(/[\r\n"\\]/g, '_');
+      const ext = (name.match(/\.([A-Za-z0-9]{1,8})$/) || [])[1] || '';
+      // Shown inline only for types a browser cannot run (PDF, images); never HTML from our origin.
+      const inline = q('download') !== '1' && /^(pdf|png|jpe?g|gif|webp)$/i.test(ext);
+      res.writeHead(200, {
+        'Content-Type': inline ? ({ pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' }[ext.toLowerCase()]) : 'application/octet-stream',
+        'Content-Length': buf.length,
+        'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${name}"; filename*=UTF-8''${encodeURIComponent(r.data.name || 'file')}`,
+        'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'", 'Cache-Control': 'no-store'
+      });
+      res.end(buf);
+    }, fail);
+  }
   if (req.method !== 'GET' && !/^application\/json\b/.test(req.headers['content-type'] || '')) { req.resume(); return sendJson(res, 415, { error: 'JSON only' }); }
   if (urlNoQuery === '/api/local/pair' && req.method === 'POST') { req.resume(); return done(() => localBridge.newPairCode(user)); }
   const m = /^\/api\/local\/devices\/(\d+)(\/folders)?$/.exec(urlNoQuery);
@@ -1036,6 +1101,7 @@ const server = http.createServer((req, res) => {
       return;
     }
     if (urlNoQuery === '/api/telegram' || urlNoQuery.startsWith('/api/telegram/')) { handleTelegramApi(req, res, user, urlNoQuery, reqUrl); return; }
+    if (urlNoQuery === '/api/whatsapp' || urlNoQuery.startsWith('/api/whatsapp/')) { handleWhatsAppApi(req, res, user, urlNoQuery, reqUrl); return; }
     if (urlNoQuery.startsWith('/api/')) {
       if (!trialCtx.api.handle(req, res, user, reqUrl)) { req.resume(); sendJson(res, 404, { error: 'not found' }); }
       return;
@@ -1068,10 +1134,12 @@ const server = http.createServer((req, res) => {
 
   // Telegram page and summary of the console (EPIC-037).
   if (urlNoQuery === '/api/telegram' || urlNoQuery.startsWith('/api/telegram/')) { handleTelegramApi(req, res, user, urlNoQuery, reqUrl); return; }
+  // WhatsApp page and summary of the console (EPIC-039).
+  if (urlNoQuery === '/api/whatsapp' || urlNoQuery.startsWith('/api/whatsapp/')) { handleWhatsAppApi(req, res, user, urlNoQuery, reqUrl); return; }
 
   // Local Connection page of the console (EPIC-036). Team accounts only:
   // trial accounts never get past the trial block above.
-  if (urlNoQuery === '/api/local' || urlNoQuery.startsWith('/api/local/')) { handleLocalApi(req, res, user, urlNoQuery); return; }
+  if (urlNoQuery === '/api/local' || urlNoQuery.startsWith('/api/local/')) { handleLocalApi(req, res, user, urlNoQuery, reqUrl); return; }
 
   // Console (EPIC-027). Below the login gate: `user` is set here.
   if (CONSOLE_ON && urlNoQuery === '/console' && req.method === 'GET') { handleConsolePage(req, res, user); return; }
@@ -1116,6 +1184,7 @@ const server = http.createServer((req, res) => {
   console.log(`Chat Center server running at http://${HOST}:${PORT} (Hermes ${GATEWAY}, agents ${AGENTS.join(', ')}, voice ${voice.enabled ? 'on' : 'off'})`);
   if (DEV) console.log('CHAT_DEV=1: development mode' + (HERMES_API_KEY ? '' : ' (no Hermes key)'));
   if (telegram) telegram.startAll();
+  if (waBot) waBot.startAll();
 });
 
 // A pairing bridge runs in its own process group; don't leave it behind.
