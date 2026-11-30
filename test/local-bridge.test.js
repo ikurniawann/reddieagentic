@@ -131,6 +131,20 @@ test('someone without a PC hears nothing about it, and cannot use another key', 
   assert.ok((await tool('local_list', { session: 'lk_' + 'x'.repeat(24) })).error);
 });
 
+test('an agent whose PC connection is off gets no key, even for the PC owner', async () => {
+  const off = await srv.json(a, 'PUT', '/api/console-agents/capabilities/main/connections', { conn: 'local', enabled: false });
+  assert.strictEqual(off.status, 200);
+  const conv = (await srv.json(a, 'POST', '/api/conversations', { agentId: 'reddie' })).body.conversation;
+  let content;
+  onTurn = async (c) => { content = c; return 'ok'; };
+  await srv.json(a, 'POST', `/api/conversations/${conv.id}/messages`, { text: 'buka laptopku' });
+  assert.ok(!/PC lokal/.test(content), 'no PC line for this agent');
+  await srv.json(a, 'PUT', '/api/console-agents/capabilities/main/connections', { conn: 'local', enabled: true });
+  await srv.json(a, 'POST', `/api/conversations/${conv.id}/messages`, { text: 'sekarang?' });
+  onTurn = null;
+  assert.match(content, /PC lokal/, 'back on: the key is there again');
+});
+
 test('Data Room "PC saya": the owner browses, searches and fetches files on their own PC', async () => {
   const roots = await srv.json(a, 'GET', '/api/local/browse');
   assert.deepStrictEqual(roots.body.folders, [path.join(home, 'Documents')]);

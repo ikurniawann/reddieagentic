@@ -256,10 +256,27 @@ if (LOCAL_ON) {
   }
 }
 
+// EPIC-041: skills that need a terminal (which agents here do not have) are kept
+// off in every Hermes profile, so an agent never reaches for one and fails.
+for (const dir of [process.env.CHAT_HERMES_DATA, process.env.CHAT_TRIAL_HERMES_DATA].filter(Boolean)) {
+  let names = [];
+  try { names = fs.readdirSync(path.join(dir, 'profiles')).filter((n) => /^[a-z][a-z0-9-]{1,40}$/.test(n)); } catch (e) { /* none yet */ }
+  const caps = require('./lib/agent-capabilities');
+  for (const n of names) {
+    if (!fs.existsSync(path.join(dir, 'profiles', n, 'config.yaml'))) continue;   // a leftover folder, not a profile
+    try {
+      if (caps.seedSkills(dir, n, CONSOLE_AGENT)) console.log('skills: skill bawaan disalin ke profil ' + n);
+      caps.setSkill(dir, n, null);
+    } catch (e) { console.warn('skills ' + n + ':', e.message); }
+  }
+}
+
 const api = createApi({
   db,
   gateway,
   localBridge,
+  // EPIC-040: agent capabilities are switched on these Hermes profiles.
+  hermesData: process.env.CHAT_HERMES_DATA || null,
   agents: AGENTS,
   mediaDir: MEDIA_DIR,
   agentFiles,
@@ -437,7 +454,7 @@ if (TRIAL_SIGNUP) {
     api: createApi({
       db, gateway: createGateway({ url: process.env.CHAT_TRIAL_HERMES_URL || GATEWAY, key: HERMES_API_KEY }),
       agents: [CONSOLE_AGENT], mediaDir: tMedia, agentFiles: tFiles, folders: tFolders, consoleAgents: tAgents,
-      workspace: 'trial', allow: TRIAL_ALLOW, trialAccounts
+      workspace: 'trial', allow: TRIAL_ALLOW, trialAccounts, hermesData: process.env.CHAT_TRIAL_HERMES_DATA || null
     })
   };
 }

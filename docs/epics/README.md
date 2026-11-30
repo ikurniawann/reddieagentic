@@ -53,6 +53,8 @@ riwayat tersimpan di server, dan agent yang benar-benar membantu kerja tim.
 | [EPIC-037](EPIC-037-telegram.md)                       | Phase 4 | Telegram Integrations & Telegram Summary | P1 | ready-for-qa |
 | [EPIC-038](EPIC-038-dataroom-pc.md)                    | Phase 4 | Data Room "PC saya" dan tampilan HP ala Google Drive | P2 | ready-for-qa |
 | [EPIC-039](EPIC-039-whatsapp.md)                       | Phase 4 | WhatsApp Integrations & WA Summary | P1 | ready-for-qa |
+| [EPIC-040](EPIC-040-agent-capabilities.md)             | Phase 4 | Kemampuan agent: akses internet per agent | P1 | ready-for-qa |
+| [EPIC-041](EPIC-041-agent-skills.md)                   | Phase 4 | Skill & Koneksi per agent | P1 | on-progress |
 
 **Definition of MVP:** selesainya EPIC-000 → EPIC-002.
 
