@@ -42,6 +42,8 @@ const { createTrialAccounts, MAX_AGENTS: TRIAL_MAX_AGENTS } = require('./lib/tri
 const { createGoogleSso } = require('./lib/google-sso');
 const { createMailer, verificationEmail } = require('./lib/mailer');
 const { createLocalBridge, ensureHermesMcp } = require('./lib/local-bridge');
+const { createGoogleConnect } = require('./lib/google-connect');
+const { createAppsConnect } = require('./lib/apps-connect');
 const { createTelegram } = require('./lib/telegram');
 const { createWhatsAppBot } = require('./lib/whatsapp-bot');
 const trialLib = require('./lib/trial');
@@ -239,6 +241,27 @@ const folders = createDataroomFolders({
 // through Reddie Bridge. Team accounts only; off unless CHAT_LOCAL=on.
 const LOCAL_ON = (process.env.CHAT_LOCAL || 'off').toLowerCase() === 'on';
 const localBridge = LOCAL_ON ? createLocalBridge({ db, allowUser: (u) => !trialAccounts.isTrial(u) }) : null;
+// EPIC-043: a team member's own Google account. Uses the Google OAuth client of
+// CHAT_GOOGLE_CLIENT_ID/SECRET (or the sign-in one); off without it.
+const googleConnect = createGoogleConnect({
+  db,
+  keyFile: path.join(path.dirname(process.env.CHAT_DB_PATH || path.join(__dirname, 'data', 'chat-center.db')), 'google.key'),
+  clientId: process.env.CHAT_GOOGLE_CLIENT_ID || process.env.CHAT_GOOGLE_SSO_CLIENT_ID || '',
+  clientSecret: process.env.CHAT_GOOGLE_CLIENT_SECRET || process.env.CHAT_GOOGLE_SSO_CLIENT_SECRET || '',
+  publicUrl: (process.env.CHAT_PUBLIC_URL || 'https://agenticreddie.reddie.id').replace(/\/+$/, ''),
+  endpoints: process.env.CHAT_GOOGLE_API_BASE ? { auth: process.env.CHAT_GOOGLE_API_BASE + '/o/oauth2/v2/auth', token: process.env.CHAT_GOOGLE_API_BASE + '/token', revoke: process.env.CHAT_GOOGLE_API_BASE + '/revoke', userinfo: process.env.CHAT_GOOGLE_API_BASE + '/userinfo', api: process.env.CHAT_GOOGLE_API_BASE } : {},
+  sheetsUrl: process.env.CHAT_GOOGLE_API_BASE || undefined,
+  allowUser: (u) => !trialAccounts.isTrial(u),
+  onEvent: (event, username, detail) => audit.record(db, { event, username, ip: 'web', detail })
+});
+// EPIC-044: services a member connects with their own API token (Notion first).
+const appsConnect = createAppsConnect({
+  db,
+  keyFile: path.join(path.dirname(process.env.CHAT_DB_PATH || path.join(__dirname, 'data', 'chat-center.db')), 'google.key'),
+  notionBase: process.env.CHAT_NOTION_API_BASE || undefined,
+  allowUser: (u) => !trialAccounts.isTrial(u),
+  onEvent: (event, username, detail) => audit.record(db, { event, username, ip: 'web', detail })
+});
 let LOCAL_MCP_SECRET = '';
 if (LOCAL_ON) {
   const keyFile = path.join(path.dirname(process.env.CHAT_DB_PATH || path.join(__dirname, 'data', 'chat-center.db')), 'local-mcp.key');
@@ -262,8 +285,15 @@ for (const dir of [process.env.CHAT_HERMES_DATA, process.env.CHAT_TRIAL_HERMES_D
   let names = [];
   try { names = fs.readdirSync(path.join(dir, 'profiles')).filter((n) => /^[a-z][a-z0-9-]{1,40}$/.test(n)); } catch (e) { /* none yet */ }
   const caps = require('./lib/agent-capabilities');
+  const { withCurrentRules } = require('./lib/console-agents');
   for (const n of names) {
     if (!fs.existsSync(path.join(dir, 'profiles', n, 'config.yaml'))) continue;   // a leftover folder, not a profile
+    // The fixed SOUL rules (identity: AI from WIT.ID) stay current in every profile.
+    try {
+      const soulFile = path.join(dir, 'profiles', n, 'SOUL.md');
+      const next = withCurrentRules(fs.readFileSync(soulFile, 'utf8'));
+      if (next) { const st = fs.statSync(soulFile); const tmp = soulFile + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, next, { mode: st.mode & 0o777 }); fs.renameSync(tmp, soulFile); console.log('soul: aturan tetap diperbarui di profil ' + n); }
+    } catch (e) { if (e.code !== 'ENOENT') console.warn('soul ' + n + ':', e.message); }
     try {
       if (caps.seedSkills(dir, n, CONSOLE_AGENT)) console.log('skills: skill bawaan disalin ke profil ' + n);
       caps.setSkill(dir, n, null);
@@ -275,6 +305,8 @@ const api = createApi({
   db,
   gateway,
   localBridge,
+  googleConnect,
+  appsConnect,
   // EPIC-040: agent capabilities are switched on these Hermes profiles.
   hermesData: process.env.CHAT_HERMES_DATA || null,
   agents: AGENTS,
@@ -611,6 +643,44 @@ function sendJson(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
+/* ── Google, per member (EPIC-043) ── */
+
+function handleGoogleConnect(req, res, user, urlNoQuery, reqUrl) {
+  if (urlNoQuery === '/api/connections/google' && req.method === 'GET') { req.resume(); return sendJson(res, 200, googleConnect.status(user)); }
+  if (urlNoQuery === '/api/connections/google' && req.method === 'DELETE') {
+    req.resume();
+    return googleConnect.disconnect(user).then((s) => sendJson(res, 200, s), (e) => sendJson(res, e.status || 500, { error: e.message }));
+  }
+  if (urlNoQuery === '/api/connections/google/start' && req.method === 'GET') {
+    req.resume();
+    try { return redirect(res, googleConnect.startUrl(user)); } catch (e) { return redirect(res, '/console?google=' + encodeURIComponent(e.message) + '#multi'); }
+  }
+  if (urlNoQuery === '/connections/google/callback' && req.method === 'GET') {
+    req.resume();
+    return googleConnect.callback(user, reqUrl.searchParams)
+      .then((r) => redirect(res, '/console?google=ok&email=' + encodeURIComponent(r.email || '') + '#multi'))
+      .catch((e) => redirect(res, '/console?google=' + encodeURIComponent(e.message) + '#multi'));
+  }
+  req.resume();
+  sendJson(res, 404, { error: 'not found' });
+}
+
+/* ── API-token connections, per member (EPIC-044) ── */
+
+function handleAppsConnect(req, res, user, app) {
+  const fail = (e) => sendJson(res, e.status || 500, { error: e.message });
+  if (!appsConnect.apps.includes(app)) { req.resume(); return sendJson(res, 404, { error: 'not found' }); }
+  if (req.method === 'GET') { req.resume(); return sendJson(res, 200, appsConnect.status(user, app)); }
+  if (req.method === 'DELETE') { req.resume(); try { return sendJson(res, 200, appsConnect.disconnect(user, app)); } catch (e) { return fail(e); } }
+  if (req.method !== 'PUT') { req.resume(); return sendJson(res, 405, { error: 'method not allowed' }); }
+  if (!/^application\/json\b/.test(req.headers['content-type'] || '')) { req.resume(); return sendJson(res, 415, { error: 'JSON only' }); }
+  readBody(req, 4096, (raw) => {
+    let body = {};
+    try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+    appsConnect.connect(user, app, body.token).then((s) => sendJson(res, 200, s), fail);
+  });
+}
+
 /* ── Telegram (EPIC-037) ── */
 
 function handleTelegramApi(req, res, user, urlNoQuery, reqUrl) {
@@ -681,7 +751,7 @@ const bearer = (req) => { const m = /^Bearer (\S+)$/.exec(req.headers.authorizat
 
 // Hermes, with the shared secret, and never through the Cloudflare tunnel
 // (every request that came through it carries CF-Connecting-IP).
-function handleLocalMcp(req, res) {
+function handleLocalMcp(req, res, server) {
   const given = String(req.headers['x-reddie-mcp'] || '');
   const digest = (v) => require('crypto').createHash('sha256').update(String(v), 'utf8').digest();
   const ok = !req.headers['cf-connecting-ip'] && !!LOCAL_MCP_SECRET &&
@@ -694,7 +764,7 @@ function handleLocalMcp(req, res) {
     let msg;
     try { msg = JSON.parse(raw); } catch (e) { return sendJson(res, 400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }); }
     const batch = Array.isArray(msg);
-    const out = (await Promise.all((batch ? msg : [msg]).map((m) => localBridge.handleMcp(m)))).filter(Boolean);
+    const out = (await Promise.all((batch ? msg : [msg]).map((m) => server.handleMcp(m)))).filter(Boolean);
     if (!out.length) { res.writeHead(202); return res.end(); }
     sendJson(res, 200, batch ? out : out[0]);
   });
@@ -1068,7 +1138,9 @@ const server = http.createServer((req, res) => {
   if (TRIAL_SIGNUP && urlNoQuery === '/auth/google/callback' && req.method === 'GET') { handleGoogleCallback(req, res, reqUrl); return; }
 
   // Public, token-checked: Reddie Bridge on a PC, and Hermes' MCP calls (EPIC-036).
-  if (localBridge && urlNoQuery === '/mcp/local') { handleLocalMcp(req, res); return; }
+  if (localBridge && urlNoQuery === '/mcp/local') { handleLocalMcp(req, res, localBridge); return; }
+  if (LOCAL_MCP_SECRET && urlNoQuery === '/mcp/google') { handleLocalMcp(req, res, googleConnect); return; }
+  if (LOCAL_MCP_SECRET && urlNoQuery === '/mcp/apps') { handleLocalMcp(req, res, appsConnect); return; }
   if (localBridge && urlNoQuery.startsWith('/local/')) { handleLocalBridge(req, res, urlNoQuery); return; }
 
   // Integrations (EPIC-013): /api/v1/ uses an API key, not a login session.
@@ -1148,6 +1220,12 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+
+  // A member's own Google account (EPIC-043).
+  if (urlNoQuery === '/api/connections/google' || urlNoQuery === '/api/connections/google/start' || urlNoQuery === '/connections/google/callback') { handleGoogleConnect(req, res, user, urlNoQuery, reqUrl); return; }
+
+  // A member's own API-token apps (EPIC-044): /api/connections/notion.
+  { const m = /^\/api\/connections\/([a-z]{2,20})$/.exec(urlNoQuery); if (m && m[1] !== 'google') { handleAppsConnect(req, res, user, m[1]); return; } }
 
   // Telegram page and summary of the console (EPIC-037).
   if (urlNoQuery === '/api/telegram' || urlNoQuery.startsWith('/api/telegram/')) { handleTelegramApi(req, res, user, urlNoQuery, reqUrl); return; }

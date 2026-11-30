@@ -146,7 +146,7 @@ test('connections: one switch per agent; PC on and the rest off by default', asy
     const b = (await srv.login('irfan', 'irfan-password-1')).cookie;
     const v = (await srv.json(a, 'GET', '/api/console-agents/capabilities/main/connections')).body;
     const by = (l) => Object.fromEntries(l.map((c) => [c.id, [c.ready, c.enabled]]));
-    assert.deepStrictEqual(by(v.connections), { local: [true, true], google: [false, false], notion: [false, false], microsoft: [false, false], canva: [false, false], tasks: [false, false] });
+    assert.deepStrictEqual(by(v.connections), { local: [true, true], google: [false, false], notion: [true, false], microsoft: [false, false], canva: [false, false], tasks: [false, false] });
     const g = await srv.json(a, 'PUT', '/api/console-agents/capabilities/main/connections', { conn: 'google', enabled: true });
     assert.deepStrictEqual(by(g.body.connections).google, [false, true], 'kept until Google is ready');
     assert.strictEqual((await srv.json(b, 'PUT', '/api/console-agents/capabilities/main/connections', { conn: 'local', enabled: false })).status, 403);

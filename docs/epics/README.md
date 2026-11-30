@@ -55,6 +55,8 @@ riwayat tersimpan di server, dan agent yang benar-benar membantu kerja tim.
 | [EPIC-039](EPIC-039-whatsapp.md)                       | Phase 4 | WhatsApp Integrations & WA Summary | P1 | ready-for-qa |
 | [EPIC-040](EPIC-040-agent-capabilities.md)             | Phase 4 | Kemampuan agent: akses internet per agent | P1 | ready-for-qa |
 | [EPIC-041](EPIC-041-agent-skills.md)                   | Phase 4 | Skill & Koneksi per agent | P1 | on-progress |
+| [EPIC-043](EPIC-043-google-connection.md)              | Phase 4 | Koneksi Google per akun | P1 | ready-for-qa |
+| [EPIC-044](EPIC-044-api-token-connections.md)          | Phase 4 | Koneksi cukup token API (Notion dulu) | P1 | ready-for-qa |
 
 **Definition of MVP:** selesainya EPIC-000 → EPIC-002.
 

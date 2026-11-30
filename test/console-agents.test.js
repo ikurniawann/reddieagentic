@@ -50,7 +50,19 @@ test('the SOUL names the agent and keeps the fixed rules', () => {
   assert.match(s, /^# Marketie\n/);
   assert.match(s, /Namamu Marketie, Social Media Specialist/);
   assert.match(s, /maksimal 3 hashtag/);
-  assert.match(s, /tidak punya terminal atau internet/);
+  assert.match(s, /tidak punya terminal\. Pakai hanya tool yang benar-benar tersedia/);
+  assert.match(s, /memakai AI dari WIT\.ID\. Jangan menyebut nama model atau penyedia lain/, 'owner decision: AI from WIT.ID');
+});
+
+test('old SOULs get the current fixed rules; name and persona stay', () => {
+  const { withCurrentRules } = require('../lib/console-agents');
+  const old = '# Primmie\n\nNamamu Primmie, Dev Ops.\n\nGeek dan sangat teknis\n\nAturan tetap:\n- tidak punya terminal atau internet\n';
+  const next = withCurrentRules(old);
+  assert.ok(next.startsWith('# Primmie\n\nNamamu Primmie, Dev Ops.\n\nGeek dan sangat teknis\n\nAturan tetap:\n'));
+  assert.match(next, /AI dari WIT\.ID/);
+  assert.ok(!/terminal atau internet/.test(next));
+  assert.strictEqual(withCurrentRules(next), null, 'already current');
+  assert.strictEqual(withCurrentRules('# Tanpa aturan\n'), null);
 });
 
 test('a profile is built from the template, served, and moved aside on delete', async () => {
