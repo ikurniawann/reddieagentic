@@ -647,6 +647,28 @@ function sendJson(res, code, obj) {
 
 function handleGoogleConnect(req, res, user, urlNoQuery, reqUrl) {
   if (urlNoQuery === '/api/connections/google' && req.method === 'GET') { req.resume(); return sendJson(res, 200, googleConnect.status(user)); }
+  // Testing mode: a member asks for their Google email to be added as a test
+  // user; admins see the list and mark each one added.
+  const fail = (e) => sendJson(res, e.status || 500, { error: e.message });
+  if (urlNoQuery === '/api/connections/google/request' && req.method === 'POST') {
+    if (!/^application\/json\b/.test(req.headers['content-type'] || '')) { req.resume(); return sendJson(res, 415, { error: 'JSON only' }); }
+    return readBody(req, 1024, (raw) => {
+      let body = {};
+      try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+      try { sendJson(res, 200, googleConnect.requestAccess(user, body.email)); } catch (e) { fail(e); }
+    });
+  }
+  const rq = /^\/api\/connections\/google\/requests(?:\/(\d{1,10}))?$/.exec(urlNoQuery);
+  if (rq) {
+    req.resume();
+    if (user.role !== 'admin' || trialAccounts.isTrial(user)) return sendJson(res, 403, { error: 'hanya admin' });
+    try {
+      if (!rq[1] && req.method === 'GET') return sendJson(res, 200, { requests: googleConnect.accessRequests() });
+      if (rq[1] && req.method === 'POST') return sendJson(res, 200, { requests: googleConnect.markAccess(user, rq[1], true) });
+      if (rq[1] && req.method === 'DELETE') return sendJson(res, 200, { requests: googleConnect.markAccess(user, rq[1], false) });
+    } catch (e) { return fail(e); }
+    return sendJson(res, 405, { error: 'method not allowed' });
+  }
   if (urlNoQuery === '/api/connections/google' && req.method === 'DELETE') {
     req.resume();
     return googleConnect.disconnect(user).then((s) => sendJson(res, 200, s), (e) => sendJson(res, e.status || 500, { error: e.message }));
@@ -1222,7 +1244,7 @@ const server = http.createServer((req, res) => {
   }
 
   // A member's own Google account (EPIC-043).
-  if (urlNoQuery === '/api/connections/google' || urlNoQuery === '/api/connections/google/start' || urlNoQuery === '/connections/google/callback') { handleGoogleConnect(req, res, user, urlNoQuery, reqUrl); return; }
+  if (urlNoQuery === '/api/connections/google' || urlNoQuery.startsWith('/api/connections/google/') || urlNoQuery === '/connections/google/callback') { handleGoogleConnect(req, res, user, urlNoQuery, reqUrl); return; }
 
   // A member's own API-token apps (EPIC-044): /api/connections/notion.
   { const m = /^\/api\/connections\/([a-z]{2,20})$/.exec(urlNoQuery); if (m && m[1] !== 'google') { handleAppsConnect(req, res, user, m[1]); return; } }

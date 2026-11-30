@@ -80,7 +80,8 @@ test.before(async () => {
 test.after(async () => { await srv.stop(); await gw.close(); await goo.close(); });
 
 test('a member connects their own Google account; the state is theirs only', async () => {
-  assert.deepStrictEqual((await srv.json(a, 'GET', '/api/connections/google')).body, { available: true, connected: false });
+  assert.deepStrictEqual((await srv.json(a, 'GET', '/api/connections/google')).body, { available: true, connected: false, canRequest: true, request: null });
+  assert.strictEqual((await srv.json(a, 'POST', '/api/connections/google/request', { email: 'Ilham@Kantor.id' })).body.request.status, 'pending');
   const start = await srv.request('/api/connections/google/start', { headers: { cookie: a } });
   assert.strictEqual(start.status, 303);
   const to = new URL(start.headers.get('location'));
@@ -96,6 +97,7 @@ test('a member connects their own Google account; the state is theirs only', asy
   assert.strictEqual(cb.headers.get('location'), '/console?google=ok&email=ilham%40kantor.id#multi');
   const st = (await srv.json(a, 'GET', '/api/connections/google')).body;
   assert.deepStrictEqual([st.connected, st.email], [true, 'ilham@kantor.id']);
+  assert.strictEqual(st.request.status, 'connected', 'connecting closes the request');
   assert.strictEqual((await srv.json(b, 'GET', '/api/connections/google')).body.connected, false);
 });
 
@@ -192,4 +194,22 @@ test('someone without Google gets no line; disconnect revokes the token', async 
   assert.deepStrictEqual(goo.revoked, ['rt-1']);
   const off = await srv.json(a, 'GET', '/api/console-agents/capabilities/main/connections');
   assert.strictEqual(off.body.connections.find((c) => c.id === 'google').ready, true, 'Google is offered once the server has an OAuth client');
+});
+
+test('Testing mode: a member asks for access, an admin copies the list and marks it added', async () => {
+  assert.strictEqual((await srv.json(b, 'POST', '/api/connections/google/request', { email: 'bukan-email' })).status, 400);
+  const r = await srv.json(b, 'POST', '/api/connections/google/request', { email: ' Irfan.Kerja@Gmail.com ' });
+  assert.deepStrictEqual([r.status, r.body.request.email, r.body.request.status], [200, 'irfan.kerja@gmail.com', 'pending']);
+  assert.strictEqual((await srv.json(b, 'GET', '/api/connections/google/requests')).status, 403, 'members do not see the list');
+  assert.strictEqual((await srv.json(b, 'POST', '/api/connections/google/requests/1')).status, 403);
+  const list = (await srv.json(a, 'GET', '/api/connections/google/requests')).body.requests;
+  const mine = list.find((x) => x.email === 'irfan.kerja@gmail.com');
+  assert.deepStrictEqual([mine.name, mine.status], ['Irfan', 'pending']);
+  assert.strictEqual(list[0].email, 'irfan.kerja@gmail.com', 'waiting ones first');
+  const added = (await srv.json(a, 'POST', '/api/connections/google/requests/' + mine.userId)).body.requests.find((x) => x.userId === mine.userId);
+  assert.deepStrictEqual([added.status, added.handledBy], ['added', 'ilham']);
+  assert.strictEqual((await srv.json(b, 'GET', '/api/connections/google')).body.request.status, 'added');
+  assert.strictEqual((await srv.json(a, 'POST', '/api/connections/google/requests/99999')).status, 404);
+  await srv.json(a, 'DELETE', '/api/connections/google/requests/' + mine.userId);
+  assert.strictEqual((await srv.json(b, 'GET', '/api/connections/google')).body.request, null);
 });
