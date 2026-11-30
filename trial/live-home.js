@@ -41,7 +41,7 @@ function liveHomePage(){
         ${pill(h===true,h===null?'Memeriksa agent…':h?'Agent online':'Agent tidak terjangkau')}
         ${pill(S.wa.connected,S.wa.connected?'WhatsApp '+esc(S.wa.number):'WhatsApp belum tersambung')}
         ${pill(S.tg.connected,S.tg.connected?'Telegram @'+esc(S.tg.bot):'Telegram belum tersambung')}
-        <span class="pill">${ic('spark',14)}DeepSeek V4 Flash</span>
+        <span class="pill">${ic('spark',14)}Reddie AI</span>
       </div>
     </div>
     <div class="act">

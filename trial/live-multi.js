@@ -9,7 +9,7 @@ function liveMultiPage(){
   const card=(a,base)=>`<div class="card agent-card"><div class="stripe" style="background:${a.color}"></div>
     <div class="row"><span class="mas">${mascot(a.color,a.enabled?'happy':'sleep')}</span><div style="flex:1;min-width:0"><b style="font-size:16px">${esc(a.name)}</b><div class="role">${esc(a.role||'Agent')}</div></div>${base||!lmaAdmin()?'':sw(a.enabled,`data-lma-on="${a.id}"`)}</div>
     ${lmaCapRow(base?'main':a.id)}
-    <div class="kv"><div><small>Model</small><b>DeepSeek V4 Flash</b></div><div><small>Channel</small><b>Console</b></div><div><small>Jawaban</small><b>${a.answers} pesan</b></div><div><small>Status</small><b style="color:${a.enabled?'var(--green)':'var(--muted)'}">${a.enabled?'Aktif':'Istirahat'}</b></div></div>
+    <div class="kv"><div><small>Otak AI</small><b>Reddie AI</b></div><div><small>Channel</small><b>Console</b></div><div><small>Jawaban</small><b>${a.answers} pesan</b></div><div><small>Status</small><b style="color:${a.enabled?'var(--green)':'var(--muted)'}">${a.enabled?'Aktif':'Istirahat'}</b></div></div>
     <div class="row"><button class="btn btn-line btn-sm" data-lma-chat="${base?'':a.id}" style="flex:1;justify-content:center" ${a.enabled?'':'disabled'}>${ic('chat',14)}Chat</button>${base?`<span class="hint" style="flex:1;text-align:center">Agent bawaan</span>`:lmaAdmin()?`<button class="btn btn-line btn-sm" data-lma-edit="${a.id}" style="flex:1;justify-content:center">${ic('gear',14)}Atur</button>`:''}</div>
   </div>`;
   const base={id:'',name:S.agent.name,role:'Executive Assistant · agent utama',color:S.agent.color,enabled:true,answers:LMA.baseAnswers};

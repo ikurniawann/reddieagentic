@@ -46,7 +46,7 @@ function lwzBody(s){
     <div class="field"><label>Warna maskot</label><div class="colors" id="lwC">${LMA_COLORS.map(c=>`<button type="button" style="background:${c}" class="${c===a.color?'on':''}" data-c="${c}" aria-label="Warna ${c}"></button>`).join('')}</div></div>
     <div class="preview-agent" id="lwPrev">${lwzPreview()}</div>`;
   if(s==='brain')return `<h2>Otak AI agent kamu</h2><p class="sub">${isTrialAcc?'Selama trial, agent memakai model yang disediakan Reddie. Kamu tidak perlu API key.':'Agent memakai model yang dipasang di server Reddie.'}</p>
-    <div class="opt-grid"><div class="opt on"><span class="lg" style="background:#4d6bfe">DS</span><b>DeepSeek V4 Flash</b><small>Disediakan Reddie</small></div>
+    <div class="opt-grid"><div class="opt on"><span class="lg" style="background:#c62d22">R</span><b>Reddie AI</b><small>Disediakan Reddie</small></div>
     <div class="opt" style="opacity:.55"><span class="lg" style="background:#27272a">+</span><b>Model lain</b><small>Pakai API key sendiri · segera</small></div></div>
     ${isTrialAcc?`<div class="ok-box">${ic('check')}Batas trial: ${lim} pesan per hari, maksimal ${esc(String((TRIAL.trial||{}).maxAgents||3))} agent.</div>`:''}`;
   if(s==='channel')return `<h2>Ngobrol lewat mana?</h2><p class="sub">Agent langsung bisa diajak ngobrol lewat Console. WhatsApp dan Telegram bisa dihubungkan setelah agent aktif.</p>
@@ -58,7 +58,7 @@ function lwzBody(s){
     <div class="preview-agent"><span class="mas">${mascot(a.color)}</span><div><b style="font-size:20px">${esc(a.name)}</b><div class="hint">${esc(a.role)} · siap bekerja</div></div></div>`;
   return `<h2>Siap diaktifkan 🎉</h2><p class="sub">Cek lagi ringkasannya. Setelah aktif, ${esc(a.name)} langsung bisa diajak ngobrol di Console.</p>
     <div class="preview-agent" style="margin-bottom:12px"><span class="mas">${mascot(a.color)}</span><div><b style="font-size:20px">${esc(a.name)}</b><div class="hint">${esc(a.role)}</div>${a.persona?`<div class="hint" style="margin-top:4px;max-width:480px">${esc(a.persona)}</div>`:''}</div></div>
-    ${[['spark','AI Brain','DeepSeek V4 Flash · disediakan Reddie',true],['folder','Folder Data Room','Folder "'+a.name+'" dibuat otomatis',true],['chat','Console','Aktif',true],['wa','WhatsApp','Hubungkan di menu WA Integrations',false],['tg','Telegram','Hubungkan di menu Telegram Integrations',false]].map(([i,t,sub,ok])=>`<div class="sum-row"><div class="ico-box ${ok?'green':'amber'}">${ic(i,18)}</div><div class="t"><b>${t}</b><small>${esc(sub)}</small></div>${ok?`<span class="chip green">${ic('check',12)}OK</span>`:'<span class="chip">Nanti</span>'}</div>`).join('')}`;
+    ${[['spark','AI Brain','Reddie AI · disediakan Reddie',true],['folder','Folder Data Room','Folder "'+a.name+'" dibuat otomatis',true],['chat','Console','Aktif',true],['wa','WhatsApp','Hubungkan di menu WA Integrations',false],['tg','Telegram','Hubungkan di menu Telegram Integrations',false]].map(([i,t,sub,ok])=>`<div class="sum-row"><div class="ico-box ${ok?'green':'amber'}">${ic(i,18)}</div><div class="t"><b>${t}</b><small>${esc(sub)}</small></div>${ok?`<span class="chip green">${ic('check',12)}OK</span>`:'<span class="chip">Nanti</span>'}</div>`).join('')}`;
 }
 
 function lwzRender(){
