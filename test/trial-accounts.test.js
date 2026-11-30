@@ -8,6 +8,7 @@ const path = require('node:path');
 const { startServer, startFakeGateway, tempDir } = require('./helpers');
 const { openDb } = require('../lib/db');
 const { createGoogleSso } = require('../lib/google-sso');
+const { createSettings } = require('../lib/settings');
 
 const ADMIN = { username: 'ilham', displayName: 'Ilham', password: 'ilham-password-1', role: 'admin' };
 
@@ -117,6 +118,20 @@ test('a trial account reaches only the console and its own API', async () => {
   }
   assert.strictEqual((await srv.json(cookie, 'GET', '/api/me')).body.role, 'trial');
   assert.strictEqual((await srv.json(cookie, 'GET', '/api/trial/status')).body.trial.email, 'sari1@contoh.id');
+});
+
+test('a new trial account is an admin of its own workspace only, never of the team', async () => {
+  const { cookie } = await signUpAndLogIn({ ...SARI, email: 'sari-admin@contoh.id' });
+  for (const p of ['/api/settings/users', '/api/settings/status', '/api/automations']) {
+    assert.strictEqual((await srv.request(p, { headers: { cookie } })).status, 404, 'still outside the trial API: ' + p);
+  }
+  const db = openDb(srv.dbPath);
+  try {
+    const row = db.prepare("SELECT u.role FROM users u JOIN trial_accounts t ON t.user_id = u.id WHERE t.email = 'sari-admin@contoh.id'").get();
+    assert.strictEqual(row.role, 'admin');
+    // Ilham is the team's only admin; the trial admins do not count.
+    assert.throws(() => createSettings({ db }).setRole({ username: 'sistem' }, 'ilham', 'member'), /admin terakhir/);
+  } finally { db.close(); }
 });
 
 test('the old wizard password route refuses once a password exists; the team cannot use it', async () => {
