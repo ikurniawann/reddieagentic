@@ -57,6 +57,8 @@ riwayat tersimpan di server, dan agent yang benar-benar membantu kerja tim.
 | [EPIC-041](EPIC-041-agent-skills.md)                   | Phase 4 | Skill & Koneksi per agent | P1 | on-progress |
 | [EPIC-043](EPIC-043-google-connection.md)              | Phase 4 | Koneksi Google per akun | P1 | ready-for-qa |
 | [EPIC-044](EPIC-044-api-token-connections.md)          | Phase 4 | Koneksi cukup token API (Notion dulu) | P1 | ready-for-qa |
+| [EPIC-045](EPIC-045-trial-schedule-agent-map.md)       | Phase 4 | Schedule trial dan peta agent & integrasi | P1 | ready-for-qa |
+| [EPIC-046](EPIC-046-trial-local-connection.md)         | Phase 4 | Local Connection untuk akun trial | P1 | ready-for-qa |
 
 **Definition of MVP:** selesainya EPIC-000 → EPIC-002.
 

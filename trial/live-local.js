@@ -49,7 +49,6 @@ function llcDevice(d){
   </div>`;
 }
 function liveLocalPage(){
-  if(TRIAL.role==='trial')return livePlaceholder('local');
   const D=LLC.data;
   const head=on=>`<div class="page-h"><div><h2>Local Connection</h2><p>Hubungkan PC kamu supaya agent bisa mencari dan membaca file kerja di folder yang kamu izinkan, saat kamu sendiri yang chat.</p></div><div class="r">${on===undefined?'':`<span class="chip ${on?'green':''}"><i class="dot ${on?'':'off'}"></i>${on?'PC online':'Belum ada PC online'}</span>`}</div></div>`;
   if(!LLC.loaded)return head()+'<div class="card"><div class="empty">Memuat…</div></div>';
@@ -62,7 +61,8 @@ function liveLocalPage(){
   return head(on)+`
   ${showInstall?`<div class="card" style="margin-bottom:16px;max-width:880px"><div class="card-h"><div><h3>${devs.length?'Tambah PC lain':'Pasang Reddie Bridge di PC kamu'}</h3><p>Satu kali saja. Setelah itu PC terhubung otomatis setiap menyala.</p></div>${devs.length?`<div class="r"><button class="btn btn-line btn-sm" id="llcCancel">Tutup</button></div>`:''}</div>${llcInstall()}</div>`:''}
   ${devs.map(llcDevice).join('')}
-  ${devs.length&&!LLC.adding?`<button class="btn btn-line" id="llcAdd" style="margin-bottom:16px">${ic('plus')}Tambah PC lain</button>`:''}
+  ${devs.length&&!LLC.adding&&!(D.maxDevices&&devs.length>=D.maxDevices)?`<button class="btn btn-line" id="llcAdd" style="margin-bottom:16px">${ic('plus')}Tambah PC lain</button>`:''}
+  ${D.maxDevices&&devs.length>=D.maxDevices?`<div class="hint" style="margin-bottom:16px">Akun trial bisa menghubungkan ${D.maxDevices} PC. Untuk mengganti PC, klik Putuskan pada PC yang lama.</div>`:''}
   <div class="grid g2">
     <div class="card"><div class="card-h"><div><h3>Izin akses agent</h3><p>Versi ini hanya membaca. Agent tidak bisa menulis, menghapus, atau menjalankan apa pun di PC.</p></div></div>
       ${perms.map(([t,s,o,i])=>`<div class="list-row"><div class="ico-box">${ic(i,18)}</div><div class="t"><b>${t}</b><small>${s}</small></div>${o?`<span class="chip green">${ic('check',12)}Aktif</span>`:'<span class="chip">Segera</span>'}</div>`).join('')}
@@ -100,7 +100,6 @@ function llcBind(){
   });
 }
 function liveLocalAfter(){
-  if(TRIAL.role==='trial')return;
   llcBind();
   if(!LLC.loaded)llcReload();
   clearInterval(LLC.timer);
@@ -113,4 +112,4 @@ function liveLocalAfter(){
     llcPaint();renderNav();
   },LLC.code?3000:6000);
 }
-if(TRIAL.live&&TRIAL.role!=='trial')setTimeout(()=>{llcLoad().then(()=>{try{renderNav()}catch(e){}})},600);
+if(TRIAL.live)setTimeout(()=>{llcLoad().then(()=>{try{renderNav()}catch(e){}})},600);
