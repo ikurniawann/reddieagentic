@@ -39,6 +39,11 @@ laptop, Primmie membuka PC kantor. Agent yang tidak diberi PC tidak tahu PC itu 
 - Tiap PC punya pilihan "Agent yang boleh memakai PC ini": Semua agent, atau agent
   tertentu. Perubahan tercatat di Aktivitas.
 
+### T-2b Pilih agent dulu, baru hubungkan PC
+- Owner minta alurnya dibalik (2026-12-02): pilih agent, lalu buat kode pairing.
+- Migrasi v32 menambah `local_pair_codes.agents_json`; `pair()` menyalinnya ke PC baru.
+- Tombol "Buat kode" nonaktif sampai agent dipilih (atau "Semua agent").
+
 ### T-3 Peta agent
 - Garis ke "PC lokal" hanya untuk agent yang punya PC; "PC belum terhubung" kalau
   belum ada PC.
@@ -54,3 +59,5 @@ laptop, Primmie membuka PC kantor. Agent yang tidak diberi PC tidak tahu PC itu 
 
 - 2026-12-01: dibuat. Test `test/local-per-agent.test.js` (dua PC, dua agent) dan
   test API di `test/local-bridge.test.js`.
+- 2026-12-02: alur pilih agent dulu (v32). Test pairing dengan agent di kedua file test;
+  alur UI dicoba di server uji (tombol kode nonaktif sebelum memilih, kode menyimpan ["main"]).
