@@ -27,11 +27,19 @@ function llcInstall(){
   const os=LLC.os||(LLC.os=llcGuessOs());
   const left=Math.max(0,Math.round((LLC.codeExp-Date.now())/60000));
   const cmd=LLC.code?LLC_OS[os].cmd(srv,LLC.code):'';
+  // EPIC-047: the agent comes first; the code carries the choice to the new PC.
+  const ags=(LLC.data&&LLC.data.agents)||[];
+  const pick=LLC.pick;   // undefined = not chosen yet, null = every agent, [keys]
+  const picked=pick===null?'Semua agent':(pick||[]).map(k=>(ags.find(a=>a.key===k)||{}).name||k).join(', ');
+  const ready=!ags.length||pick===null||(pick&&pick.length);
+  const n=ags.length?1:0;
   return `<div class="tabs" style="margin-bottom:16px">${Object.entries(LLC_OS).map(([k,o])=>`<button class="${os===k?'on':''}" data-llc-os="${k}">${o.n}</button>`).join('')}</div>
-  <div class="row" style="gap:14px;align-items:flex-start;margin-bottom:14px"><div class="ico-box red">${ic('key')}</div><div style="flex:1"><b>1. Buat kode pairing</b><div class="hint">Kode berlaku 10 menit dan hanya bisa dipakai sekali.</div></div>${LLC.code?`<b class="mono" style="font-size:20px;letter-spacing:2px">${esc(LLC.code)}</b>`:`<button class="btn btn-red btn-sm" id="llcCode">${ic('key',14)}Buat kode</button>`}</div>
-  <div class="row" style="gap:14px;align-items:flex-start;margin-bottom:10px"><div class="ico-box red">${ic('term')}</div><div><b>2. Buka ${LLC_OS[os].sh} di PC itu, tempel perintah ini, tekan Enter</b><div class="hint">Installer memasang Reddie Bridge di folder pengguna (tanpa admin/sudo), lalu menyala otomatis setiap PC hidup.</div></div></div>
+  ${ags.length?`<div class="row" style="gap:14px;align-items:flex-start;margin-bottom:14px"><div class="ico-box red">${ic('users')}</div><div style="flex:1"><b>1. Pilih agent untuk PC ini</b><div class="hint">${LLC.code?'Kode ini untuk: '+esc(picked)+'.':'Hanya agent yang kamu pilih yang bisa membuka PC ini. Bisa diubah nanti.'}</div>
+    ${LLC.code?'':`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="chip llc-ag ${pick===null?'green':''}" data-llc-pick="*">${pick===null?ic('check',12):''}Semua agent</button>${ags.map(a=>{const on=Array.isArray(pick)&&pick.includes(a.key);return `<button class="chip llc-ag ${on?'green':''}" data-llc-pick="${esc(a.key)}">${on?ic('check',12):''}${esc(a.name)}</button>`}).join('')}</div>`}</div></div>`:''}
+  <div class="row" style="gap:14px;align-items:flex-start;margin-bottom:14px"><div class="ico-box red">${ic('key')}</div><div style="flex:1"><b>${n+1}. Buat kode pairing</b><div class="hint">${ready?'Kode berlaku 10 menit dan hanya bisa dipakai sekali.':'Pilih agent dulu.'}</div></div>${LLC.code?`<b class="mono" style="font-size:20px;letter-spacing:2px">${esc(LLC.code)}</b>`:`<button class="btn btn-red btn-sm" id="llcCode" ${ready?'':'disabled style="opacity:.5;cursor:not-allowed"'}>${ic('key',14)}Buat kode</button>`}</div>
+  <div class="row" style="gap:14px;align-items:flex-start;margin-bottom:10px"><div class="ico-box red">${ic('term')}</div><div><b>${n+2}. Buka ${LLC_OS[os].sh} di PC itu, tempel perintah ini, tekan Enter</b><div class="hint">Installer memasang Reddie Bridge di folder pengguna (tanpa admin/sudo), lalu menyala otomatis setiap PC hidup.</div></div></div>
   ${LLC.code?`<div class="cmd"><span class="p">${os==='win'?'PS&gt;':'$'}</span><code id="llcCmd" style="white-space:normal;word-break:break-all">${esc(cmd)}</code><button id="llcCp" title="Salin">${ic('copy',16)}</button></div><div class="hint" style="margin-top:6px">Kode kedaluwarsa dalam ${left} menit.</div>`:`<div class="hint" style="padding:12px;border:1px dashed var(--line);border-radius:12px">Perintah muncul di sini setelah kode dibuat.</div>`}
-  <div class="row" style="gap:14px;align-items:flex-start;margin:18px 0 0"><div class="ico-box red">${ic('wifi')}</div><div><b>3. Tunggu PC tampil online</b><div class="hint">${LLC.code?'Menunggu PC terhubung… halaman ini memeriksa otomatis.':'Status berubah sendiri setelah installer selesai.'}</div></div></div>`;
+  <div class="row" style="gap:14px;align-items:flex-start;margin:18px 0 0"><div class="ico-box red">${ic('wifi')}</div><div><b>${n+3}. Tunggu PC tampil online</b><div class="hint">${LLC.code?'Menunggu PC terhubung… halaman ini memeriksa otomatis.':'Status berubah sendiri setelah installer selesai.'}</div></div></div>`;
 }
 function llcDevice(d){
   const i=d.info||{};
@@ -98,10 +106,16 @@ async function llcSaveFolders(id,folders){
 }
 function llcBind(){
   document.querySelectorAll('[data-llc-os]').forEach(b=>b.onclick=()=>{LLC.os=b.dataset.llcOs;llcPaint()});
-  const c=$('#llcCode');if(c)c.onclick=async()=>{c.disabled=true;try{const r=await liveApi('POST','/api/local/pair',{});LLC.code=r.code;LLC.codeExp=r.expiresAt;LLC.known=(LLC.data.devices||[]).length;llcPaint()}catch(e){toast(e.message);c.disabled=false}};
+  document.querySelectorAll('[data-llc-pick]').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.llcPick;
+    if(k==='*')LLC.pick=LLC.pick===null?undefined:null;
+    else{const cur=Array.isArray(LLC.pick)?LLC.pick:[];LLC.pick=cur.includes(k)?cur.filter(x=>x!==k):[...cur,k]}
+    llcPaint();
+  });
+  const c=$('#llcCode');if(c)c.onclick=async()=>{if(c.disabled)return;c.disabled=true;const ags=(LLC.data&&LLC.data.agents)||[];try{const r=await liveApi('POST','/api/local/pair',ags.length?{agents:LLC.pick===undefined?null:LLC.pick}:{});LLC.code=r.code;LLC.codeExp=r.expiresAt;LLC.known=(LLC.data.devices||[]).length;llcPaint()}catch(e){toast(e.message);c.disabled=false}};
   const cp=$('#llcCp');if(cp)cp.onclick=()=>copyText($('#llcCmd').innerText);
-  const add=$('#llcAdd');if(add)add.onclick=()=>{LLC.adding=true;LLC.code=null;llcPaint()};
-  const cancel=$('#llcCancel');if(cancel)cancel.onclick=()=>{LLC.adding=false;LLC.code=null;llcPaint()};
+  const add=$('#llcAdd');if(add)add.onclick=()=>{LLC.adding=true;LLC.code=null;LLC.pick=undefined;llcPaint()};
+  const cancel=$('#llcCancel');if(cancel)cancel.onclick=()=>{LLC.adding=false;LLC.code=null;LLC.pick=undefined;llcPaint()};
   document.querySelectorAll('[data-llc-off]').forEach(b=>b.onclick=async()=>{
     const d=LLC.data.devices.find(x=>x.id===Number(b.dataset.llcOff));
     if(!d||!confirm('Putuskan '+d.name+'? Agent tidak bisa lagi membaca file di PC ini, dan Reddie Bridge di PC itu berhenti.'))return;
@@ -137,7 +151,7 @@ function liveLocalAfter(){
     if(document.activeElement&&document.activeElement.tagName==='INPUT')return;   // do not wipe a path being typed
     await llcLoad();
     const n=(LLC.data.devices||[]).length;
-    if(LLC.code&&n>LLC.known){LLC.code=null;LLC.adding=false;toast('PC terhubung')}
+    if(LLC.code&&n>LLC.known){LLC.code=null;LLC.adding=false;LLC.pick=undefined;toast('PC terhubung')}
     llcPaint();renderNav();
   },LLC.code?3000:6000);
 }

@@ -909,7 +909,13 @@ function handleLocalApi(req, res, user, urlNoQuery, reqUrl) {
     }, fail);
   }
   if (req.method !== 'GET' && !/^application\/json\b/.test(req.headers['content-type'] || '')) { req.resume(); return sendJson(res, 415, { error: 'JSON only' }); }
-  if (urlNoQuery === '/api/local/pair' && req.method === 'POST') { req.resume(); return done(() => localBridge.newPairCode(user)); }
+  if (urlNoQuery === '/api/local/pair' && req.method === 'POST') {
+    return readBody(req, 16 * 1024, (raw) => {
+      let body = {};
+      try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+      done(() => localBridge.newPairCode(user, body.agents === undefined ? null : body.agents, localAgentChoices(user)));
+    });
+  }
   const m = /^\/api\/local\/devices\/(\d+)(\/folders|\/agents)?$/.exec(urlNoQuery);
   if (m && m[2] && req.method === 'PUT') {
     return readBody(req, 16 * 1024, (raw) => {

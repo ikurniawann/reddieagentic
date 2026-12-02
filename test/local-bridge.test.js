@@ -169,6 +169,9 @@ test('a PC given to some agents only: the others never hear about it', async () 
   assert.match(await turn('buka laptopku'), new RegExp('akses ke PC: ' + dev.name));
 
   assert.strictEqual((await srv.json(a, 'PUT', `/api/local/devices/${dev.id}/agents`, { agents: ['p_lain'] })).status, 400, 'an unknown agent');
+  assert.strictEqual((await srv.json(a, 'POST', '/api/local/pair', { agents: ['p_lain'] })).status, 400, 'a code for an unknown agent');
+  const forMain = await srv.json(a, 'POST', '/api/local/pair', { agents: ['main'] });
+  assert.deepStrictEqual([forMain.status, forMain.body.agents], [200, ['main']]);
   assert.strictEqual((await srv.json(b, 'PUT', `/api/local/devices/${dev.id}/agents`, { agents: null })).status, 404, "someone else's PC");
   const back = await srv.json(a, 'PUT', `/api/local/devices/${dev.id}/agents`, { agents: null });
   assert.strictEqual(back.body.device.agents, null);

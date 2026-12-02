@@ -36,5 +36,15 @@ test('Reddie uses the laptop, Primmie uses the PC', async () => {
   lb.setAgents(user, laptop.id, ['main', 'p_primmie'], choices);
   assert.match(lb.startTurn(user, null, 'p_primmie').line, /akses ke PC: (Laptop, PC Kantor|PC Kantor, Laptop)\./, 'a PC can serve several agents');
   assert.throws(() => lb.setAgents(user, laptop.id, ['p_hilang'], choices), /tidak ditemukan/);
+
+  // The agent is chosen first: the pairing code carries it to the new PC.
+  const { code, agents } = lb.newPairCode(user, ['p_primmie'], choices);
+  assert.deepStrictEqual(agents, ['p_primmie']);
+  const paired = lb.pair({ code, name: 'Mini PC', os: 'linux', folders: [] });
+  const mini = lb.overview(user).devices.find((d) => d.id === paired.deviceId);
+  assert.deepStrictEqual(mini.agents, ['p_primmie']);
+  const any = lb.pair({ code: lb.newPairCode(user).code, name: 'PC Rumah', os: 'linux', folders: [] });
+  assert.strictEqual(lb.overview(user).devices.find((d) => d.id === any.deviceId).agents, null, 'no choice: every agent');
+  assert.throws(() => lb.newPairCode(user, ['p_hilang'], choices), /tidak ditemukan/);
   lb.close();
 });
