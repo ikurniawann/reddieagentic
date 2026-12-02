@@ -27,7 +27,8 @@ const LIVE_CHAT = fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-chat
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-wizard.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-local.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-telegram.js'), 'utf8') + '\n' +
-  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-whatsapp.js'), 'utf8');
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-whatsapp.js'), 'utf8') + '\n' +
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-office.js'), 'utf8');
 
 const REGISTER_URL = 'https://rederp.reddie.id/register?utm_source=agenticreddie.reddie.id&utm_medium=trial-console&utm_campaign=free-trial';
 
@@ -83,7 +84,9 @@ const swaps = [
   ['AFTER.local=()=>{', 'AFTER.local=()=>{if(TRIAL.live){liveLocalAfter();return}'],
   ["PAGES.wasum=()=>summaryPage('wa');PAGES.tgsum=()=>summaryPage('tg');", "PAGES.wasum=()=>TRIAL.live?liveWaSumPage():summaryPage('wa');PAGES.tgsum=()=>TRIAL.live?liveTgSumPage():summaryPage('tg');"],
   ['AFTER.wasum=sumAfter;AFTER.tgsum=sumAfter;', 'AFTER.wasum=()=>{if(TRIAL.live){liveWaSumAfter();return}sumAfter()};AFTER.tgsum=()=>{if(TRIAL.live){liveTgSumAfter();return}sumAfter()};'],
-  ['PAGES.office=()=>`<div class="page-h"><div><h2>Digital Virtual Office</h2>', "PAGES.office=()=>(TRIAL.live?liveOfficeNote():'')+`<div class=\"page-h\"><div><h2>Digital Virtual Office</h2>"],
+  // EPIC-048: the office shows the account's real agents (live-office.js).
+  ['PAGES.office=()=>`<div class="page-h"><div><h2>Digital Virtual Office</h2>', "PAGES.office=()=>(TRIAL.live&&!LOFF.loaded)?liveOfficeLoading():`<div class=\"page-h\"><div><h2>Digital Virtual Office</h2>"],
+  ['AFTER.office=()=>{', 'AFTER.office=()=>{if(TRIAL.live&&!LOFF.loaded){liveOfficeLoad();return}'],
   ['dd.innerHTML=`<div style="padding:8px 10px 4px"><b>Notifikasi</b></div>`+[', 'dd.innerHTML=TRIAL.live?liveNotif():`<div style="padding:8px 10px 4px"><b>Notifikasi</b></div>`+['],
   ["$('#bellBtn').innerHTML=ic('bell')+'<span class=\"pip\"></span>';", "$('#bellBtn').innerHTML=ic('bell')+(TRIAL.live?'':'<span class=\"pip\"></span>');"],
   ["$('#userBtn').onclick=()=>modal(`", "$('#userBtn').onclick=()=>TRIAL.live?liveUserModal():modal(`"],
