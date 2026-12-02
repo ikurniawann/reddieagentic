@@ -89,9 +89,6 @@ function livePlaceholder(id){
   return `<div class="page-h"><div><h2>${t}</h2><p>${s}</p></div></div>
   <div class="card" style="display:flex;gap:16px;align-items:center;padding:28px"><div class="ico-box amber" style="width:52px;height:52px;border-radius:16px">${ic(i)}</div><div style="flex:1"><b style="font-size:16px">Belum tersedia di akun ini</b><p class="hint" style="margin-top:4px">Fitur ini sedang disiapkan. Sementara itu, kamu bisa mengobrol dengan agent lewat Chat Agent dan menyimpan file di Data Room.</p></div><button class="btn btn-red" data-go="chat">${ic('chat')}Buka Chat Agent</button></div>`;
 }
-function liveOfficeNote(){
-  return `<div class="card" style="margin-bottom:16px;display:flex;gap:12px;align-items:center;padding:14px 18px;border:1px solid var(--amber)"><div class="ico-box amber">${ic('eye',18)}</div><div><b>Tampilan contoh</b><p class="hint" style="margin-top:2px">Agent dan aktivitas di kantor 3D ini belum diambil dari data sungguhan.</p></div></div>`;
-}
 function liveNotif(){
   const a=(LHOME.data&&LHOME.data.activity)||[];
   return `<div style="padding:8px 10px 4px"><b>Aktivitas terbaru</b></div>`+(a.length?a.slice(0,4).map(lhActivityRow).join(''):`<div class="hint" style="padding:10px">Belum ada aktivitas.</div>`);

@@ -956,19 +956,22 @@ const TASKS=['Membalas chat WA','Menyusun laporan','Riset kompetitor','Mengindek
 const MEET_LINES=['Setuju 👍','Aku ambil bagian riset','Data sudah siap','Draft invoice beres','Nanti aku cek kodenya','Klien minta revisi','Deadline Kamis ya','Aku follow up via WA'];
 const MEET_TOPICS=['Prioritas minggu ini','Bagi tugas proposal','Review laporan bulanan','Follow up klien'];
 let OFF=null;
-PAGES.office=()=>`<div class="page-h"><div><h2>Digital Virtual Office</h2><p>Kantor 3D tempat agent kamu bekerja secara real-time. Drag untuk memutar, scroll untuk zoom, klik agent untuk detail.</p></div><div class="r"><span class="chip green" style="height:42px;padding:0 16px"><i class="dot"></i>${S.agents.filter(a=>a.on).length} agent di kantor</span><button class="btn btn-ghost" id="rotBtn">${ic('refresh')}Putar otomatis</button><button class="btn btn-ghost" id="camBtn">${ic('eye')}Reset kamera</button><button class="btn btn-red" id="meetBtn">${ic('users')}Mulai rapat agent</button></div></div>
+// The office's agents and what they do. The demo makes it up; the logged-in
+// console (LIVE_OFFICE) swaps in the real agents and their activity.
+const OFFICE=(typeof LIVE_OFFICE!=='undefined'&&LIVE_OFFICE)||{live:false,agents:()=>S.agents,task:()=>TASKS[rnd(0,TASKS.length-1)],info:a=>a.model,start:null};
+PAGES.office=()=>`<div class="page-h"><div><h2>Digital Virtual Office</h2><p>Kantor 3D tempat agent kamu bekerja secara real-time. Drag untuk memutar, scroll untuk zoom, klik agent untuk detail.</p></div><div class="r"><span class="chip green" style="height:42px;padding:0 16px"><i class="dot"></i>${OFFICE.agents().filter(a=>a.on).length} agent di kantor</span><button class="btn btn-ghost" id="rotBtn">${ic('refresh')}Putar otomatis</button><button class="btn btn-ghost" id="camBtn">${ic('eye')}Reset kamera</button>${OFFICE.live?'':`<button class="btn btn-red" id="meetBtn">${ic('users')}Mulai rapat agent</button>`}</div></div>
 <div class="grid g-office">
   <div class="card o3d"><div id="o3d"></div>
     <div class="o-load" id="oLoad"><span class="mas">${mascot(S.agent.color)}</span><b>Menyiapkan kantor 3D…</b><span class="hint">Memuat three.js</span></div>
-    <div class="o-hud">${S.agents.map((a,i)=>`<button data-focus="${i}"><span class="mas">${mascot(a.color,a.on?'':'sleep')}</span>${esc(a.name)}</button>`).join('')}</div>
+    <div class="o-hud">${OFFICE.agents().map((a,i)=>`<button data-focus="${i}"><span class="mas">${mascot(a.color,a.on?'':'sleep')}</span>${esc(a.name)}</button>`).join('')}</div>
     <div class="o-info" id="oInfo"></div>
     <div class="o-tip">${ic('help',14)}Drag putar · Scroll zoom · Klik kanan geser · Klik agent</div>
   </div>
-  <div class="card"><div class="card-h"><div><h3>Live activity</h3><p>Diperbarui otomatis</p></div><div class="r"><span class="chip red"><i class="dot" style="background:var(--red);box-shadow:none"></i>LIVE</span></div></div><div class="feed" id="feed"></div></div>
+  <div class="card"><div class="card-h"><div><h3>Live activity</h3><p>${OFFICE.live?'Dari chat, WhatsApp, Telegram, dan jadwal kamu':'Diperbarui otomatis'}</p></div><div class="r"><span class="chip red"><i class="dot" style="background:var(--red);box-shadow:none"></i>LIVE</span></div></div><div class="feed" id="feed"></div></div>
 </div>`;
 AFTER.office=()=>{
   const feed=$('#feed');
-  const pushFeed=(a,t)=>{if(!feed.isConnected)return;const d=document.createElement('div');d.className='feed-it';d.innerHTML=`<span class="mas">${mascot(a.color)}</span><div><p><b>${esc(a.name)}</b> ${esc(t.charAt(0).toLowerCase()+t.slice(1))}</p><small>${new Date().toTimeString().slice(0,8)}</small></div>`;feed.prepend(d);while(feed.children.length>30)feed.lastChild.remove()};
+  const pushFeed=(a,t,at)=>{if(!feed.isConnected)return;const d=document.createElement('div');d.className='feed-it';d.innerHTML=`<span class="mas">${mascot(a.color)}</span><div><p><b>${esc(a.name)}</b> ${esc(t.charAt(0).toLowerCase()+t.slice(1))}</p><small>${new Date(at||Date.now()).toTimeString().slice(0,8)}</small></div>`;feed.prepend(d);while(feed.children.length>30)feed.lastChild.remove()};
   initOffice(pushFeed).catch(e=>{console.error(e);const l=$('#oLoad');if(l)l.innerHTML=`<b>Gagal menyiapkan kantor 3D</b><span class="hint">${esc(e.message)}</span><button class="btn btn-red btn-sm" onclick="go('office')">Coba lagi</button>`});
 };
 function loadImg(src){return new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src})}
@@ -1059,12 +1062,13 @@ async function initOffice(pushFeed){
   }
   const AZ=3.6;// main aisle z
   const seats=[];
-  const execD=desk(-13,-9.5,0,S.agents[0]?S.agents[0].color:'#c62d22',true);
+  const execD=desk(-13,-9.5,0,OFFICE.agents()[0]?OFFICE.agents()[0].color:'#c62d22',true);
   seats.push({d:execD,exit:[execD.stand.clone(),new THREE.Vector3(-13,0,AZ)]});
   const podX=[-8,-3.5,1];
   podX.forEach(x=>{box(2.1,.55,.05,mat(dark?'#3f3f46':'#d6d3cd'),x,1.08,-2,scene)});
   podX.forEach(x=>seats.push({x,row:'A'}));podX.forEach(x=>seats.push({x,row:'B'}));
-  for(let i=1;i<seats.length;i++){const s=seats[i];const a=S.agents[i];const col=a?a.color:null;
+  const OA=OFFICE.agents();
+  for(let i=1;i<seats.length;i++){const s=seats[i];const a=OA[i];const col=a?a.color:null;
     if(s.row==='A'){s.d=desk(s.x,-1.35,0,col);s.exit=[s.d.stand.clone(),new THREE.Vector3(s.x,0,AZ)]}
     else{s.d=desk(s.x,-2.65,Math.PI,col);s.exit=[s.d.stand.clone(),new THREE.Vector3(s.x+2.25,0,s.d.stand.z),new THREE.Vector3(s.x+2.25,0,AZ)]}}
   // pendant lamps
@@ -1121,7 +1125,7 @@ async function initOffice(pushFeed){
   let sel=null,tween=null;
   const agents=[];const pickables=[];
   const loungeSpots=[[12.8,10.55],[15.2,10.55],[16.55,7.6],[16.55,9.0]];
-  S.agents.forEach((a,i)=>{
+  OA.forEach((a,i)=>{
     const g=new THREE.Group();scene.add(g);
     const body=add(new THREE.CapsuleGeometry(.3,.42,6,16),mat(a.color,{roughness:.4}),0,.95,0,g);
     add(new THREE.SphereGeometry(.08,10,8),new THREE.MeshBasicMaterial({color:0xffffff}),0,1.05,.29,g,false);
@@ -1132,7 +1136,7 @@ async function initOffice(pushFeed){
     const ag={a,i,g,body,head,tag,bub,seat,state:'desk',path:[],wait:0,phase:Math.random()*6,pending:null,task:'',lift:0,meetIdx:-1};
     if(seat){g.position.copy(seat.d.seat)}else{const ls=loungeSpots[(i-seats.length)%loungeSpots.length];g.position.set(ls[0],0,ls[1]);ag.state='lounge'}
     body.userData.ag=ag;head.userData.ag=ag;pickables.push(body,head);
-    agents.push(ag);setBubble(ag,a.on?TASKS[rnd(0,TASKS.length-1)]:'💤 Istirahat');
+    agents.push(ag);setBubble(ag,a.on?OFFICE.task(a):'💤 Istirahat');
   });
   function setBubble(ag,t){ag.task=t;if(ag.bub.material.map)ag.bub.material.map.dispose();ag.bub.material.map=bubbleTex(t);ag.bub.material.needsUpdate=true;if(sel===ag)showInfo(ag)}
 
@@ -1162,14 +1166,14 @@ async function initOffice(pushFeed){
     if(ag.pending){const p=ag.pending;ag.pending=null;if(p!==ag.state){sendTo(ag,p);return}}
     if(ag.state==='coffee'){ag.wait=4+Math.random()*3;setBubble(ag,'☕ Ngopi dulu')}
     if(ag.state==='meeting'){setBubble(ag,MEET_LINES[rnd(0,MEET_LINES.length-1)])}
-    if(ag.state==='desk'){setBubble(ag,TASKS[rnd(0,TASKS.length-1)])}
+    if(ag.state==='desk'){setBubble(ag,OFFICE.task(ag.a))}
   }
 
   /* selection & camera */
   const info=$('#oInfo');
   function showInfo(ag){if(!info)return;const st=ag.state==='walking'?'Berjalan':ag.state==='meeting'?'Rapat':ag.state==='coffee'?'Istirahat ngopi':ag.a.on?'Bekerja di meja':'Istirahat';
     info.innerHTML=`<div class="row"><span style="width:44px;height:44px;display:block">${mascot(ag.a.color,ag.a.on?'':'sleep')}</span><div style="flex:1;min-width:0"><b style="font-size:15px">${esc(ag.a.name)}</b><div style="font-size:12px;color:#a1a1aa">${esc(ag.a.role)}</div></div><button id="oClose" style="color:#a1a1aa">${ic('x',16)}</button></div>
-    <div style="display:flex;gap:6px;margin:12px 0;flex-wrap:wrap"><span class="chip" style="background:rgba(255,255,255,.1);color:#fff"><i class="dot ${ag.a.on?'':'off'}"></i>${st}</span><span class="chip" style="background:rgba(255,255,255,.1);color:#fff">${esc(ag.a.model)}</span></div>
+    <div style="display:flex;gap:6px;margin:12px 0;flex-wrap:wrap"><span class="chip" style="background:rgba(255,255,255,.1);color:#fff"><i class="dot ${ag.a.on?'':'off'}"></i>${st}</span><span class="chip" style="background:rgba(255,255,255,.1);color:#fff">${esc(OFFICE.info(ag.a))}</span></div>
     <div style="font-size:12.5px;color:#d4d4d8;margin-bottom:12px">Sedang: <b style="color:#fff">${esc(ag.task)}</b></div>
     <div class="row"><button class="btn btn-red btn-sm" style="flex:1;justify-content:center" id="oChat">${ic('chat',14)}Chat</button><button class="btn btn-sm" style="flex:1;justify-content:center;background:rgba(255,255,255,.1);color:#fff" id="oFollow">${ic('eye',14)}Fokus</button></div>`;
     info.classList.add('show');
@@ -1188,18 +1192,21 @@ async function initOffice(pushFeed){
   const rotBtn=$('#rotBtn');rotBtn.onclick=()=>{controls.autoRotate=!controls.autoRotate;rotBtn.classList.toggle('btn-dark',controls.autoRotate);rotBtn.classList.toggle('btn-ghost',!controls.autoRotate)};
 
   /* meeting */
-  let meeting=false,meetTimer=null;const meetBtn=$('#meetBtn');
+  let meeting=false,meetTimer=null;const meetBtn=$('#meetBtn')||{};
   function setMeeting(on){meeting=on;clearTimeout(meetTimer);
     meetBtn.innerHTML=on?ic('check')+'Selesai rapat':ic('users')+'Mulai rapat agent';
     const act=agents.filter(g=>g.a.on);
-    if(on){const topic=MEET_TOPICS[rnd(0,3)];setTv(topic);act.forEach((g,k)=>{g.meetIdx=k%8;sendTo(g,'meeting')});pushFeed(act[0]?act[0].a:S.agents[0],'Memulai rapat: '+topic);toast('Rapat agent dimulai');camTo(new THREE.Vector3(24,15,4),MC0.clone().setY(.8));meetTimer=setTimeout(()=>setMeeting(false),30000)}
+    if(on){const topic=MEET_TOPICS[rnd(0,3)];setTv(topic);act.forEach((g,k)=>{g.meetIdx=k%8;sendTo(g,'meeting')});pushFeed(act[0]?act[0].a:OA[0],'Memulai rapat: '+topic);toast('Rapat agent dimulai');camTo(new THREE.Vector3(24,15,4),MC0.clone().setY(.8));meetTimer=setTimeout(()=>setMeeting(false),30000)}
     else{setTv(null);act.forEach(g=>sendTo(g,g.seat?'desk':'lounge'))}}
   meetBtn.onclick=()=>setMeeting(!meeting);
 
   /* activity */
+  if(OFFICE.start)OFFICE.start({agents,setBubble,sendTo,pushFeed,timers:ctx.timers});
+  else{
   for(let k=0;k<6;k++){const on=agents.filter(g=>g.a.on);if(on.length){const g=on[rnd(0,on.length-1)];pushFeed(g.a,g.task)}}
   ctx.timers.push(setInterval(()=>{const on=agents.filter(g=>g.a.on&&g.state==='desk');if(!on.length)return;const g=on[rnd(0,on.length-1)];const t=TASKS[rnd(0,TASKS.length-1)];setBubble(g,t);pushFeed(g.a,t)},2600));
-  ctx.timers.push(setInterval(()=>{if(meeting)return;const on=agents.filter(g=>g.a.on&&g.state==='desk'&&g.seat);if(on.length<2)return;const g=on[rnd(0,on.length-1)];sendTo(g,'coffee');pushFeed(g.a,'Istirahat sebentar ke pantry')},9000));
+  }
+  ctx.timers.push(setInterval(()=>{if(meeting)return;const on=agents.filter(g=>g.a.on&&!g.a.busy&&g.state==='desk'&&g.seat);if(on.length<2)return;const g=on[rnd(0,on.length-1)];sendTo(g,'coffee');if(!OFFICE.live)pushFeed(g.a,'Istirahat sebentar ke pantry')},9000));
   ctx.timers.push(setInterval(()=>{agents.forEach(g=>{if(!g.seat||!g.a.on)return;const s=g.seat.d.scr;drawScreen(s._c,256,150,g.a.color,(s._o=(s._o||0)+1),g.state!=='desk');s.needsUpdate=true})},600));
 
   /* loop */

@@ -60,6 +60,7 @@ riwayat tersimpan di server, dan agent yang benar-benar membantu kerja tim.
 | [EPIC-045](EPIC-045-trial-schedule-agent-map.md)       | Phase 4 | Schedule trial dan peta agent & integrasi | P1 | ready-for-qa |
 | [EPIC-046](EPIC-046-trial-local-connection.md)         | Phase 4 | Local Connection untuk akun trial | P1 | ready-for-qa |
 | [EPIC-047](EPIC-047-local-pc-per-agent.md)             | Phase 4 | PC lokal per agent | P1 | ready-for-qa |
+| [EPIC-048](EPIC-048-live-virtual-office.md)            | Phase 4 | Digital Virtual Office dengan agent asli | P2 | ready-for-qa |
 
 **Definition of MVP:** selesainya EPIC-000 → EPIC-002.
 
