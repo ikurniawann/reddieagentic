@@ -16,11 +16,11 @@ function liveMultiPage(){
   const tr=TRIAL.role==='trial',baseN=tr?0:1;
   const on=LMA.agents.filter(a=>a.enabled).length+baseN;
   return `<div class="page-h"><div><h2>Multi Agent</h2><p>${LMA.agents.length+baseN} agent · ${on} aktif${tr?` · trial maks. ${(TRIAL.trial||{}).maxAgents||3} agent`:''}. Setiap agent punya nama, peran, dan instruksi sendiri.</p></div><div class="r">${lmaAdmin()?`<button class="btn btn-red" id="lmaAdd">${ic('plus')}Tambah Agent</button>`:''}</div></div>
-  <div class="card" style="margin-bottom:16px"><div class="card-h"><div><h3>Cara kerja</h3><p>Setiap agent adalah agent Hermes sendiri, dengan memori dan riwayat terpisah. Semua agent bisa membaca dan membuat file di Data Room. <b>Akses internet</b> (mencari dan membaca halaman web) dinyalakan per agent lewat saklar di kartunya. Tanpa terminal.</p></div></div></div>
+  ${lmapCard()}
   ${LMA.loaded?(tr&&!LMA.agents.length?`<div class="card empty">Belum ada agent. <button class="btn btn-red btn-sm" data-wizard="1">${ic('wand',14)}Buat lewat Setup Wizard</button></div>`:`<div class="grid g3">${tr?'':card(base,true)}${LMA.agents.map(a=>card(a,false)).join('')}</div>`):'<div class="card empty">Memuat agent…</div>'}`;
 }
 function lmaPaint(){if(page==='multi'){$('#content').innerHTML=liveMultiPage();lmaBind()}}
-async function lmaReload(){try{await lmaLoad()}catch(e){LMA.loaded=true;toast(e.message)}await lmaCapsLoad();lmaPaint()}
+async function lmaReload(){try{await lmaLoad()}catch(e){LMA.loaded=true;toast(e.message)}await lmaCapsLoad();lmaPaint();lmapRefresh()}
 // EPIC-040: per-agent capabilities (internet access).
 async function lmaCapsLoad(){try{const d=await liveApi('GET','/api/console-agents/capabilities');LMA.caps=d.available?Object.fromEntries((d.agents||[]).map(a=>[a.id,a])):null}catch(e){LMA.caps=null}}
 // EPIC-041: Skill & Koneksi, per agent.
@@ -118,7 +118,7 @@ async function lmaSkills(id,name){
       try{nst=await liveApi('PUT','/api/connections/notion',{token:v});nOpen=false;toast('Notion terhubung: '+(nst.label||''));render()}catch(e){toast(e.message);ns.disabled=false;ns.textContent='Simpan'}};
     const nd=$('#nDisc');if(nd)nd.onclick=async()=>{if(!confirm('Putuskan Notion kamu dari Reddie? Agent tidak bisa lagi membaca halaman Notion kamu.'))return;try{nst=await liveApi('DELETE','/api/connections/notion');toast('Notion diputuskan');render()}catch(e){toast(e.message)}};
     document.querySelectorAll('[data-cn]').forEach(el=>el.onchange=async()=>{
-      try{const r=await liveApi('PUT','/api/console-agents/capabilities/'+encodeURIComponent(id)+'/connections',{conn:el.dataset.cn,enabled:el.checked});cn=r.connections;toast((el.checked?'Koneksi dinyalakan':'Koneksi dimatikan')+' untuk '+name);
+      try{const r=await liveApi('PUT','/api/console-agents/capabilities/'+encodeURIComponent(id)+'/connections',{conn:el.dataset.cn,enabled:el.checked});cn=r.connections;LMAP.conn[id]=r.connections;toast((el.checked?'Koneksi dinyalakan':'Koneksi dimatikan')+' untuk '+name);
         // Turning Notion on asks for the token right away when this member has none.
         if(el.dataset.cn==='notion'&&el.checked&&nst&&nst.available&&!nst.connected)nOpen=true;
         render();const t=$('#nTok');if(t)t.focus()}catch(e){toast(e.message);el.checked=!el.checked}
@@ -167,6 +167,7 @@ function lmaBind(){
     await lmaCapsLoad();lmaPaint()});
   all('[data-lma-edit]').forEach(b=>b.onclick=()=>lmaModal(LMA.agents.find(x=>x.id===b.dataset.lmaEdit)));
   const add=$('#lmaAdd');if(add)add.onclick=()=>lmaModal(null);
+  lmapBind();
 }
 function liveMultiAfter(){lmaBind();lmaReload()}
 
@@ -174,3 +175,124 @@ function liveMultiAfter(){lmaBind();lmaReload()}
 (function(){try{const q=new URLSearchParams(location.search);const g=q.get('google');if(!g)return;
   setTimeout(()=>toast(g==='ok'?'Akun Google terhubung'+(q.get('email')?': '+q.get('email'):''):'Google: '+g),900);
   history.replaceState(null,'',location.pathname+location.hash)}catch(e){}})();
+
+/* ── Peta agent & integrasi (EPIC-045) ──
+   Where messages come in (Console, Telegram, WhatsApp), which agent answers,
+   and what each agent may use (Data Room, internet, PC, Google, Notion), from
+   the account's real settings. "Jalankan simulasi" moves a sample message
+   along the lines; it is an example, nothing is sent. */
+const LMAP={tg:null,wa:null,g:null,n:null,conn:{},loaded:false,busy:false,seq:0};
+const lmapAgents=()=>[...(TRIAL.role==='trial'?[]:[{key:'main',pid:null,name:S.agent.name,color:S.agent.color,role:'Agent utama'}]),
+  ...LMA.agents.filter(a=>a.enabled).map(a=>({key:a.id,pid:a.id,name:a.name,color:a.color,role:a.role||'Agent'}))];
+async function lmapLoad(){
+  const keys=lmapAgents().map(a=>a.key);
+  const get=p=>liveApi('GET',p).catch(()=>null);
+  const [tg,wa,loc,g,n,...cs]=await Promise.all([get('/api/telegram'),get('/api/whatsapp'),get('/api/local'),TRIAL.role==='trial'?null:get('/api/connections/google'),TRIAL.role==='trial'?null:get('/api/connections/notion'),
+    ...keys.map(k=>get('/api/console-agents/capabilities/'+encodeURIComponent(k)+'/connections').then(r=>[k,r?r.connections:[]]))]);
+  Object.assign(LMAP,{tg,wa,loc,g,n,conn:Object.fromEntries(cs),loaded:true});
+}
+async function lmapRefresh(){const seq=++LMAP.seq;await lmapLoad();if(seq!==LMAP.seq||page!=='multi')return;const w=$('#lmapWrap');if(w){w.outerHTML=lmapCard();lmapBind()}}
+// Nodes and edges from the settings.
+function lmapModel(){
+  const ags=lmapAgents();
+  const keyOf=pid=>{const a=ags.find(x=>(x.pid||null)===(pid||null));return a?a.key:null};
+  const tgOn=!!(LMAP.tg&&LMAP.tg.connected&&LMAP.tg.bot),waOn=!!(LMAP.wa&&LMAP.wa.linked&&LMAP.wa.bot);
+  const tgTo=tgOn?keyOf(LMAP.tg.bot.personaId):null,waTo=waOn?keyOf(LMAP.wa.bot.personaId):null;
+  const ch=[
+    {id:'console',name:'Console',sub:'Chat di web',ico:ic('chat',17),on:true,to:ags.map(a=>a.key),label:'Console'},
+    {id:'wa',name:'WhatsApp',sub:waOn?'+'+String(LMAP.wa.bot.phone||'').replace(/^\+/,''):'Belum dihubungkan',ico:ic('wa',17),on:waOn&&!!waTo,to:waTo?[waTo]:[],label:'WhatsApp'},
+    {id:'tg',name:'Telegram',sub:tgOn?'@'+(LMAP.tg.bot.username||'bot'):'Belum dihubungkan',ico:ic('tg',17),on:tgOn&&!!tgTo,to:tgTo?[tgTo]:[],label:'Telegram'}
+  ];
+  const conn=(k,id)=>(LMAP.conn[k]||[]).find(c=>c.id===id)||{};
+  const uses=(id,test)=>ags.filter(a=>test(a)).map(a=>a.key);
+  const acct=(st)=>!!(st&&st.connected);
+  const mk=(id,name,ico,brand,to,offSub,extra)=>({id,name,ico,brand,to,on:to.length>0,sub:to.length?(extra||'Dipakai '+to.length+' agent'):offSub});
+  const gUse=uses('google',a=>conn(a.key,'google').ready&&conn(a.key,'google').enabled);
+  const nUse=uses('notion',a=>conn(a.key,'notion').ready&&conn(a.key,'notion').enabled);
+  // EPIC-047: an agent reaches the PC only when a PC is given to it.
+  const pcs=(LMAP.loc&&LMAP.loc.devices)||[];
+  const lUse=uses('local',a=>conn(a.key,'local').ready&&conn(a.key,'local').enabled&&(!pcs.length||pcs.some(d=>!d.agents||d.agents.includes(a.key))));
+  const tr=TRIAL.role==='trial';
+  const integ=[
+    mk('data','Data Room',ic('folder',17),false,ags.map(a=>a.key),'—','File kerja semua agent'),
+    mk('web','Internet',ic('globe',17),false,uses('web',a=>LMA.caps&&LMA.caps[a.key]&&LMA.caps[a.key].web),'Nyalakan di kartu agent'),
+    mk('local','PC lokal',ic('monitor',17),false,lUse,'Belum dipakai',lUse.length&&!pcs.length?'PC belum terhubung':null),
+    mk('google','Google',LMA_LOGO.google,true,gUse,tr?'Belum untuk trial':'Belum dipakai',gUse.length&&!acct(LMAP.g)?'Akun Google belum dihubungkan':null),
+    mk('notion','Notion',LMA_LOGO.notion,true,nUse,tr?'Belum untuk trial':'Belum dipakai',nUse.length&&!acct(LMAP.n)?'Token Notion belum dimasukkan':null)
+  ];
+  integ.forEach(x=>{x.ready=x.id==='google'?acct(LMAP.g):x.id==='notion'?acct(LMAP.n):x.id==='local'?pcs.length>0:true});
+  return {ags,ch,integ};
+}
+function lmapCard(){
+  if(!LMAP.loaded)return `<div class="card" id="lmapWrap" style="margin-bottom:16px"><div class="card-h"><div><h3>Peta agent & integrasi</h3><p>Memuat peta…</p></div></div></div>`;
+  const {ags,ch,integ}=lmapModel();
+  const node=(kind,x,inner)=>`<div class="lmap-node ${kind} ${x.on===false?'off':''}" data-lmap="${kind}:${esc(x.id||x.key)}">${inner}</div>`;
+  const chips=a=>{const c=ch.filter(x=>x.on&&x.to.includes(a.key)).map(x=>x.name),i=integ.filter(x=>x.on&&x.to.includes(a.key)).map(x=>x.name);
+    return `<div class="lmap-chips">${c.map(t=>`<span class="chip">${esc(t)}</span>`).join('')}${i.map(t=>`<span class="chip green">${esc(t)}</span>`).join('')}</div>`};
+  return `<div class="card" id="lmapWrap" style="margin-bottom:16px">
+    <div class="card-h"><div><h3>Peta agent & integrasi</h3><p>Dari mana pesan masuk, agent mana yang menjawab, dan apa saja yang boleh dipakai agent. Diambil dari pengaturan akunmu.</p></div><div class="r"><button class="btn btn-red btn-sm" id="lmapSim" ${ags.length?'':'disabled'}>${ic('play',14)}Jalankan simulasi</button></div></div>
+    ${ags.length?`<div class="lmap lmap-heads" aria-hidden="true"><div class="lmap-h">Masuk lewat</div><div class="lmap-h">Agent</div><div class="lmap-h">Terhubung ke</div></div>
+    <div class="lmap" id="lmap"><svg class="lmap-svg" id="lmapSvg" aria-hidden="true"></svg>
+      <div class="lmap-col"><div class="lmap-h lmap-hm">Masuk lewat</div>${ch.map(x=>node('ch',x,`<div class="lmap-ico">${x.ico}</div><div><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></div>`)).join('')}</div>
+      <div class="lmap-col"><div class="lmap-h lmap-hm">Agent</div>${ags.map(a=>node('ag',{id:a.key,on:true},`<span class="mas">${mascot(a.color,'happy')}</span><div style="min-width:0"><b>${esc(a.name)}</b><small>${esc(a.role)}</small>${chips(a)}</div>`)).join('')}</div>
+      <div class="lmap-col"><div class="lmap-h lmap-hm">Terhubung ke</div>${integ.map(x=>node('in',x,`<div class="lmap-ico ${x.brand?'brand':''}">${x.ico}</div><div><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></div>`)).join('')}</div>
+    </div>
+    <div class="lmap-cap" id="lmapCap"><span class="hint">Garis menyala = jalur yang aktif sekarang. Klik <b>Jalankan simulasi</b> untuk melihat contoh perjalanan sebuah pesan.</span></div>`
+    :`<div class="empty">Belum ada agent aktif. Buat atau aktifkan agent dulu.</div>`}
+  </div>`;
+}
+// Lines between the nodes, drawn after layout (and again on resize).
+function lmapDraw(){
+  const box=$('#lmap'),svg=$('#lmapSvg');if(!box||!svg)return;
+  if(getComputedStyle(svg).display==='none'){svg.innerHTML='';return}
+  const {ags,ch,integ}=lmapModel(),R=box.getBoundingClientRect();
+  svg.setAttribute('viewBox',`0 0 ${R.width} ${R.height}`);
+  const at=(sel,side)=>{const el=box.querySelector(`[data-lmap="${sel}"]`);if(!el)return null;const r=el.getBoundingClientRect();return [side==='r'?r.right-R.left:r.left-R.left,r.top-R.top+r.height/2]};
+  const path=(a,b)=>{const dx=Math.max(30,(b[0]-a[0])/2);return `M${a[0]},${a[1]} C${a[0]+dx},${a[1]} ${b[0]-dx},${b[1]} ${b[0]},${b[1]}`};
+  let out='';
+  for(const c of ch)for(const k of (c.to.length?c.to:[])){const a=at('ch:'+c.id,'r'),b=at('ag:'+k,'l');if(a&&b)out+=`<path class="lmap-path ${c.on?'':'dim'}" data-e="ch:${c.id}|ag:${k}" d="${path(a,b)}" stroke="var(--red)"/>`}
+  for(const x of integ)for(const k of x.to){const a=at('ag:'+k,'r'),b=at('in:'+x.id,'l');const col=(ags.find(g=>g.key===k)||{}).color||'var(--red)';if(a&&b)out+=`<path class="lmap-path ${x.ready?'':'dim'}" data-e="ag:${k}|in:${x.id}" d="${path(a,b)}" stroke="${col}"/>`}
+  svg.innerHTML=out+'<circle class="lmap-dot" id="lmapDot" r="6" cx="0" cy="0" style="opacity:0"/>';
+}
+const LMAP_SC={
+  google:['Apa jadwal saya besok?','membuka Google Calendar milikmu','Besok ada 2 acara: rapat tim 09.00 dan demo klien 14.00.'],
+  notion:['Ringkas halaman Rencana Q1 di Notion','membaca halaman Notion milikmu','Rencana Q1 punya 3 target utama: 3 klien baru, rilis fitur, dan efisiensi biaya.'],
+  local:['Cari file proposal di laptop saya','mencari di PC lokal lewat Reddie Bridge','Ketemu 2 file: Proposal-Agri.pdf dan Proposal-Agri-v2.docx.'],
+  web:['Cari berita terbaru soal kompetitor','mencari dan membaca halaman web','Ada 3 berita minggu ini, ringkasannya sudah aku susun.'],
+  data:['Simpan ringkasan rapat ke Data Room','menyimpan file ke Data Room','Ringkasan-Rapat.md sudah tersimpan di Data Room.']
+};
+const lmapWait=ms=>new Promise(r=>setTimeout(r,ms));
+function lmapMove(e,back,ms){return new Promise(res=>{
+  const p=document.querySelector(`#lmapSvg [data-e="${e}"]`),dot=$('#lmapDot');if(!p||!dot)return res(false);
+  const L=p.getTotalLength(),t0=performance.now();
+  const step=t=>{if(!document.body.contains(p))return res(false);const k=Math.min(1,(t-t0)/ms),q=back?1-k:k,pt=p.getPointAtLength(L*(q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2));dot.style.opacity=1;dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);k<1?requestAnimationFrame(step):res(true)};
+  requestAnimationFrame(step)})}
+function lmapHot(sel){document.querySelectorAll('.lmap-node.hot').forEach(n=>n.classList.remove('hot'));if(sel){const n=document.querySelector(`[data-lmap="${sel}"]`);if(n)n.classList.add('hot')}}
+async function lmapSim(){
+  if(LMAP.busy)return;
+  const {ags,ch,integ}=lmapModel();
+  const order=['google','notion','local','web','data'];
+  const runs=ags.map(a=>{const c=['wa','tg','console'].map(id=>ch.find(x=>x.id===id)).find(x=>x.on&&x.to.includes(a.key));
+    const i=order.map(id=>integ.find(x=>x.id===id)).find(x=>x.on&&x.ready&&x.to.includes(a.key));return c&&i?{a,c,i}:null}).filter(Boolean);
+  if(!runs.length)return;
+  const cap=$('#lmapCap'),btn=$('#lmapSim'),say=h=>{if(cap)cap.innerHTML=h};
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,T=reduce?1:900;
+  LMAP.busy=true;if(btn)btn.disabled=true;
+  try{
+    for(const {a,c,i} of runs){
+      const [q,doing,ans]=LMAP_SC[i.id];
+      lmapHot('ch:'+c.id);say(`<b>1.</b> Pesan masuk lewat <b>${esc(c.label)}</b>: “${esc(q)}”`);await lmapWait(T);
+      if(!await lmapMove(`ch:${c.id}|ag:${a.key}`,false,T))return;
+      lmapHot('ag:'+a.key);say(`<b>2.</b> <b>${esc(a.name)}</b> menerima pesan dan ${esc(doing)}`);
+      if(!await lmapMove(`ag:${a.key}|in:${i.id}`,false,T))return;
+      lmapHot('in:'+i.id);await lmapWait(T*0.7);
+      if(!await lmapMove(`ag:${a.key}|in:${i.id}`,true,T))return;
+      lmapHot('ag:'+a.key);
+      if(!await lmapMove(`ch:${c.id}|ag:${a.key}`,true,T))return;
+      lmapHot('ch:'+c.id);say(`<b>3.</b> Balasan ${esc(a.name)} terkirim lewat <b>${esc(c.label)}</b>: “${esc(ans)}”`);await lmapWait(T*2.2);
+    }
+    lmapHot(null);say('<span class="hint">Simulasi selesai. Ini contoh alur, tidak ada pesan yang dikirim. Jawaban asli bergantung pada data di akunmu.</span>');
+  }finally{LMAP.busy=false;const d=$('#lmapDot');if(d)d.style.opacity=0;const b=$('#lmapSim');if(b)b.disabled=false}
+}
+function lmapBind(){requestAnimationFrame(lmapDraw);const b=$('#lmapSim');if(b)b.onclick=lmapSim}
+if(TRIAL.live)window.addEventListener('resize',()=>{clearTimeout(LMAP.rt);LMAP.rt=setTimeout(lmapDraw,120)});

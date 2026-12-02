@@ -86,7 +86,7 @@ function ldrBind(){
     modal(`<h3>Hapus file?</h3><p class="sub">"${esc(f.originalName)}" dihapus dari folder ${esc(ldrName(f.agentId))}. Tidak bisa dibatalkan.</p><div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="ldrDelGo">${ic('trash',15)}Hapus</button></div>`);
     $('#ldrDelGo').onclick=async()=>{closeModal();try{await liveApi('DELETE','/api/agents/'+encodeURIComponent(f.agentId)+'/files/'+encodeURIComponent(f.name));toast('File dihapus')}catch(e){toast(e.message)}ldrReload()}});
 }
-function liveDataAfter(){ldrBind();ldrReload();if(TRIAL.role!=='trial'&&!LLC.loaded)llcLoad().then(()=>{if(page==='data')ldrPaint()})}
+function liveDataAfter(){ldrBind();ldrReload();if(!LLC.loaded)llcLoad().then(()=>{if(page==='data')ldrPaint()})}
 // New folder, or rename one (EPIC-032).
 function ldrFolderModal(f){
   modal(`<h3>${f?'Ubah nama folder':'Folder baru'}</h3><p class="sub">${f?'Isi folder tidak berubah.':'Folder untuk mengelompokkan file kerja. Agent bisa membaca file di folder mana pun.'}</p>
@@ -106,7 +106,7 @@ function ldrFolderModal(f){
    Files stay on the PC; nothing here writes to it. Team accounts only. */
 const LDR_PC='__pc';
 LDR.pc={path:'',data:null,loading:false,error:null,q:'',results:null};
-const ldrPcAvail=()=>TRIAL.role!=='trial'&&typeof LLC!=='undefined'&&LLC.data&&LLC.data.available&&(LLC.data.devices||[]).length>0;
+const ldrPcAvail=()=>typeof LLC!=='undefined'&&LLC.data&&LLC.data.available&&(LLC.data.devices||[]).length>0;
 function ldrPcChip(){
   if(!ldrPcAvail())return '';
   const on=(LLC.data.devices||[]).some(d=>d.online);

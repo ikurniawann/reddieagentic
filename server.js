@@ -44,6 +44,7 @@ const { createMailer, verificationEmail } = require('./lib/mailer');
 const { createLocalBridge, ensureHermesMcp } = require('./lib/local-bridge');
 const { createGoogleConnect } = require('./lib/google-connect');
 const { createAppsConnect } = require('./lib/apps-connect');
+const { createAgentSchedules } = require('./lib/agent-schedules');
 const { createTelegram } = require('./lib/telegram');
 const { createWhatsAppBot } = require('./lib/whatsapp-bot');
 const trialLib = require('./lib/trial');
@@ -240,7 +241,14 @@ const folders = createDataroomFolders({
 // Local Connection (EPIC-036): agents read files on the chatting user's own PC
 // through Reddie Bridge. Team accounts only; off unless CHAT_LOCAL=on.
 const LOCAL_ON = (process.env.CHAT_LOCAL || 'off').toLowerCase() === 'on';
-const localBridge = LOCAL_ON ? createLocalBridge({ db, allowUser: (u) => !trialAccounts.isTrial(u) }) : null;
+// EPIC-046: trial accounts too, while the trial lasts, with at most
+// CHAT_TRIAL_MAX_PCS PCs (default 1).
+const TRIAL_MAX_PCS = intEnv('CHAT_TRIAL_MAX_PCS', 1, 1, 5);
+const localBridge = LOCAL_ON ? createLocalBridge({
+  db,
+  allowUser: (u) => !trialAccounts.isTrial(u) || !(trialAccounts.status(u) || {}).expired,
+  maxDevices: (u) => (trialAccounts.isTrial(u) ? TRIAL_MAX_PCS : Infinity)
+}) : null;
 // EPIC-043: a team member's own Google account. Uses the Google OAuth client of
 // CHAT_GOOGLE_CLIENT_ID/SECRET (or the sign-in one); off without it.
 const googleConnect = createGoogleConnect({
@@ -276,6 +284,14 @@ if (LOCAL_ON) {
       if (r.updated.length) console.log('local bridge: MCP ditambahkan ke profil Hermes ' + r.updated.join(', ') + ' (berlaku setelah Hermes restart)');
       if (r.skipped.length) console.warn('local bridge: profil punya mcp_servers sendiri, dilewati: ' + r.skipped.join(', '));
     } catch (e) { console.error('local bridge: gagal menulis config Hermes:', e.message); }
+  }
+  // EPIC-046: the trial Hermes gets the PC server only (no Google or Notion for trial).
+  if (process.env.CHAT_TRIAL_HERMES_DATA) {
+    try {
+      const r = ensureHermesMcp({ dataDir: process.env.CHAT_TRIAL_HERMES_DATA, url: process.env.CHAT_LOCAL_MCP_URL || 'http://app:4010/mcp/local', secret: LOCAL_MCP_SECRET, servers: ['local'] });
+      if (r.updated.length) console.log('local bridge: MCP ditambahkan ke profil Hermes trial ' + r.updated.join(', ') + ' (berlaku setelah Hermes trial restart)');
+      if (r.skipped.length) console.warn('local bridge: profil trial punya mcp_servers sendiri, dilewati: ' + r.skipped.join(', '));
+    } catch (e) { console.error('local bridge: gagal menulis config Hermes trial:', e.message); }
   }
 }
 
@@ -486,7 +502,8 @@ if (TRIAL_SIGNUP) {
     api: createApi({
       db, gateway: createGateway({ url: process.env.CHAT_TRIAL_HERMES_URL || GATEWAY, key: HERMES_API_KEY }),
       agents: [CONSOLE_AGENT], mediaDir: tMedia, agentFiles: tFiles, folders: tFolders, consoleAgents: tAgents,
-      workspace: 'trial', allow: TRIAL_ALLOW, trialAccounts, hermesData: process.env.CHAT_TRIAL_HERMES_DATA || null
+      workspace: 'trial', allow: TRIAL_ALLOW, trialAccounts, hermesData: process.env.CHAT_TRIAL_HERMES_DATA || null,
+      localBridge   // EPIC-046: the trial account's own PC
     })
   };
 }
@@ -512,6 +529,12 @@ const waBot = process.env.CHAT_WA_URL ? createWhatsAppBot({
   apiFor: (u) => (trialAccounts.isTrial(u) ? (trialCtx ? trialCtx.api : null) : api)
 }) : null;
 if (waBot) waBot.key();
+// EPIC-045: schedules for a trial account's own agents. Runs through the same
+// channelTurn as Telegram/WhatsApp, so the trial Hermes and daily cap apply.
+const agentSchedules = trialCtx ? createAgentSchedules({
+  db, apiFor: (u) => (trialAccounts.isTrial(u) ? trialCtx.api : null),
+  maxPerUser: intEnv('CHAT_TRIAL_MAX_SCHEDULES', 3, 1, 50), onEvent: auditEvent
+}) : null;
 // Sign-ups and Google sign-ins per address: enough for a person, not for a script.
 const signupLimiter = auth.createRateLimiter({ max: 10, windowMs: 60 * 60 * 1000 });
 
@@ -703,6 +726,27 @@ function handleAppsConnect(req, res, user, app) {
   });
 }
 
+/* ── Schedules of a member's own agents (EPIC-045) ── */
+
+function handleSchedulesApi(req, res, user, urlNoQuery) {
+  if (!agentSchedules) { req.resume(); return sendJson(res, 200, { available: false }); }
+  const send = (p) => Promise.resolve().then(p)
+    .then((out) => sendJson(res, 200, { available: true, ...out }))
+    .catch((e) => sendJson(res, e.status || 500, { error: e.status ? e.message : 'internal error' }));
+  const m = /^\/api\/schedules\/(\d{1,10})(\/run)?$/.exec(urlNoQuery);
+  if (req.method === 'GET' && urlNoQuery === '/api/schedules') { req.resume(); return send(() => agentSchedules.list(user)); }
+  if (req.method === 'DELETE' && m && !m[2]) { req.resume(); return send(() => agentSchedules.remove(user, m[1])); }
+  if (req.method === 'POST' && m && m[2]) { req.resume(); return send(() => agentSchedules.runNow(user, m[1])); }
+  if (!/^application\/json\b/.test(req.headers['content-type'] || '')) { req.resume(); return sendJson(res, 415, { error: 'JSON only' }); }
+  readBody(req, 16 * 1024, (raw) => {
+    let body = {};
+    try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+    if (req.method === 'POST' && urlNoQuery === '/api/schedules') return send(() => agentSchedules.create(user, body));
+    if (req.method === 'PATCH' && m && !m[2]) return send(() => agentSchedules.update(user, m[1], body));
+    sendJson(res, 404, { error: 'not found' });
+  });
+}
+
 /* ── Telegram (EPIC-037) ── */
 
 function handleTelegramApi(req, res, user, urlNoQuery, reqUrl) {
@@ -832,10 +876,16 @@ function handleLocalBridge(req, res, urlNoQuery) {
 }
 
 // The console's Local Connection page.
+// EPIC-047: the owner's active agents a PC can be given to ('main' = the team's main agent).
+function localAgentChoices(user) {
+  const a = trialAccounts.isTrial(user) ? (trialCtx ? trialCtx.api : null) : api;
+  return a ? a.agentChoices(user).map((x) => ({ key: x.personaId || 'main', name: x.name })) : [];
+}
+
 function handleLocalApi(req, res, user, urlNoQuery, reqUrl) {
   if (!localBridge) { req.resume(); return sendJson(res, 200, { available: false }); }
   const done = (fn) => { try { sendJson(res, 200, fn()); } catch (e) { sendJson(res, e.status || 500, { error: e.status ? e.message : 'internal error' }); } };
-  if (urlNoQuery === '/api/local' && req.method === 'GET') { req.resume(); return done(() => ({ available: true, server: PUBLIC_URL, ...localBridge.overview(user) })); }
+  if (urlNoQuery === '/api/local' && req.method === 'GET') { req.resume(); return done(() => ({ available: true, server: PUBLIC_URL, ...localBridge.overview(user), agents: localAgentChoices(user) })); }
   // Data Room "PC saya": browse, search, and fetch a file from the user's own PC.
   if (req.method === 'GET' && (urlNoQuery === '/api/local/browse' || urlNoQuery === '/api/local/search' || urlNoQuery === '/api/local/file')) {
     req.resume();
@@ -860,11 +910,12 @@ function handleLocalApi(req, res, user, urlNoQuery, reqUrl) {
   }
   if (req.method !== 'GET' && !/^application\/json\b/.test(req.headers['content-type'] || '')) { req.resume(); return sendJson(res, 415, { error: 'JSON only' }); }
   if (urlNoQuery === '/api/local/pair' && req.method === 'POST') { req.resume(); return done(() => localBridge.newPairCode(user)); }
-  const m = /^\/api\/local\/devices\/(\d+)(\/folders)?$/.exec(urlNoQuery);
+  const m = /^\/api\/local\/devices\/(\d+)(\/folders|\/agents)?$/.exec(urlNoQuery);
   if (m && m[2] && req.method === 'PUT') {
     return readBody(req, 16 * 1024, (raw) => {
       let body = {};
       try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+      if (m[2] === '/agents') return done(() => ({ device: localBridge.setAgents(user, m[1], body.agents === undefined ? null : body.agents, localAgentChoices(user)) }));
       done(() => ({ device: localBridge.setFolders(user, m[1], body.folders) }));
     });
   }
@@ -1213,6 +1264,9 @@ const server = http.createServer((req, res) => {
     }
     if (urlNoQuery === '/api/telegram' || urlNoQuery.startsWith('/api/telegram/')) { handleTelegramApi(req, res, user, urlNoQuery, reqUrl); return; }
     if (urlNoQuery === '/api/whatsapp' || urlNoQuery.startsWith('/api/whatsapp/')) { handleWhatsAppApi(req, res, user, urlNoQuery, reqUrl); return; }
+    if (urlNoQuery === '/api/schedules' || urlNoQuery.startsWith('/api/schedules/')) { handleSchedulesApi(req, res, user, urlNoQuery); return; }
+    // EPIC-046: Local Connection for trial accounts too (their own PC only).
+    if (urlNoQuery === '/api/local' || urlNoQuery.startsWith('/api/local/')) { handleLocalApi(req, res, user, urlNoQuery, reqUrl); return; }
     if (urlNoQuery.startsWith('/api/')) {
       if (!trialCtx.api.handle(req, res, user, reqUrl)) { req.resume(); sendJson(res, 404, { error: 'not found' }); }
       return;
@@ -1302,6 +1356,7 @@ const server = http.createServer((req, res) => {
   if (DEV) console.log('CHAT_DEV=1: development mode' + (HERMES_API_KEY ? '' : ' (no Hermes key)'));
   if (telegram) telegram.startAll();
   if (waBot) waBot.startAll();
+  if (agentSchedules) agentSchedules.start();
 });
 
 // A pairing bridge runs in its own process group; don't leave it behind.

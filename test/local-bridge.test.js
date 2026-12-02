@@ -145,6 +145,36 @@ test('an agent whose PC connection is off gets no key, even for the PC owner', a
   assert.match(content, /PC lokal/, 'back on: the key is there again');
 });
 
+// EPIC-047: a PC belongs to chosen agents.
+test('a PC given to some agents only: the others never hear about it', async () => {
+  const over = (await srv.json(a, 'GET', '/api/local')).body;
+  assert.deepStrictEqual(over.agents.map((x) => x.key), ['main']);
+  const dev = over.devices[0];
+  assert.strictEqual(dev.agents, null, 'a PC starts with every agent');
+  const turn = async (text) => {
+    const conv = (await srv.json(a, 'POST', '/api/conversations', { agentId: 'reddie' })).body.conversation;
+    let content;
+    onTurn = async (c) => { content = c; return 'ok'; };
+    await srv.json(a, 'POST', `/api/conversations/${conv.id}/messages`, { text });
+    onTurn = null;
+    return content;
+  };
+
+  const none = await srv.json(a, 'PUT', `/api/local/devices/${dev.id}/agents`, { agents: [] });
+  assert.deepStrictEqual([none.status, none.body.device.agents], [200, []]);
+  assert.ok(!/PC lokal/.test(await turn('buka laptopku')), 'not given to the main agent: no PC line');
+
+  const mine = await srv.json(a, 'PUT', `/api/local/devices/${dev.id}/agents`, { agents: ['main'] });
+  assert.deepStrictEqual(mine.body.device.agents, ['main']);
+  assert.match(await turn('buka laptopku'), new RegExp('akses ke PC: ' + dev.name));
+
+  assert.strictEqual((await srv.json(a, 'PUT', `/api/local/devices/${dev.id}/agents`, { agents: ['p_lain'] })).status, 400, 'an unknown agent');
+  assert.strictEqual((await srv.json(b, 'PUT', `/api/local/devices/${dev.id}/agents`, { agents: null })).status, 404, "someone else's PC");
+  const back = await srv.json(a, 'PUT', `/api/local/devices/${dev.id}/agents`, { agents: null });
+  assert.strictEqual(back.body.device.agents, null);
+  assert.ok((await srv.json(a, 'GET', '/api/local')).body.actions.some((x) => x.tool === 'agents' && x.target === 'semua agent'));
+});
+
 test('Data Room "PC saya": the owner browses, searches and fetches files on their own PC', async () => {
   const roots = await srv.json(a, 'GET', '/api/local/browse');
   assert.deepStrictEqual(roots.body.folders, [path.join(home, 'Documents')]);

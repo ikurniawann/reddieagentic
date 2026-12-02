@@ -113,7 +113,7 @@ test('a trial account reaches only the console and its own API', async () => {
   const home = await srv.request('/', { headers: { cookie } });
   assert.strictEqual(home.status, 303);
   assert.strictEqual(home.headers.get('location'), '/console');
-  for (const p of ['/api/agents', '/api/rooms', '/api/tasks', '/api/settings/users', '/api/agent-config', '/api/stream', '/api/reports', '/api/wa/groups', '/api/local']) {
+  for (const p of ['/api/agents', '/api/rooms', '/api/tasks', '/api/settings/users', '/api/agent-config', '/api/stream', '/api/reports', '/api/wa/groups']) {
     assert.strictEqual((await srv.request(p, { headers: { cookie } })).status, 404, p);
   }
   assert.strictEqual((await srv.json(cookie, 'GET', '/api/me')).body.role, 'trial');
@@ -234,4 +234,74 @@ test('the console replaces the old HG chat page for the team too', async () => {
     assert.strictEqual(r.headers.get('location'), '/console', p);
   }
   assert.strictEqual((await srv.request('/console', { headers: { cookie: admin } })).status, 200);
+});
+
+test('EPIC-045: a trial account schedules its own agent; the run lands in the trial Hermes and in Chat', async () => {
+  const s = await signUpAndLogIn({ ...SARI, email: 'jadwal@contoh.id' });
+  const other = await signUpAndLogIn({ ...SARI, email: 'jadwal2@contoh.id' });
+  const empty = (await srv.json(s.cookie, 'GET', '/api/schedules')).body;
+  assert.deepStrictEqual([empty.available, empty.schedules, empty.agents, empty.max], [true, [], [], 3]);
+  const ag = (await srv.json(s.cookie, 'POST', '/api/console-agents', { name: 'Jadwalita', color: '#2563eb' })).body.agent;
+  assert.strictEqual((await srv.json(s.cookie, 'POST', '/api/schedules', { title: 'X', instruction: 'y', time: '08:00', days: '1', personaId: 'p_bukan' })).status, 400);
+  const made = await srv.json(s.cookie, 'POST', '/api/schedules', { title: 'Ringkasan pagi', instruction: 'Tiga prioritas hari ini.', time: '07:30', days: '12345', personaId: ag.id });
+  assert.strictEqual(made.status, 200);
+  const sc = made.body.schedules[0];
+  assert.deepStrictEqual([sc.agentName, sc.schedule, sc.enabled], ['Jadwalita', 'Senin–Jumat 07.30', true]);
+  assert.strictEqual((await srv.json(other.cookie, 'GET', '/api/schedules')).body.schedules.length, 0, 'apart per account');
+  assert.strictEqual((await srv.json(other.cookie, 'DELETE', `/api/schedules/${sc.id}`)).status, 404);
+  assert.strictEqual((await srv.json(admin, 'GET', '/api/schedules')).status, 404, 'not a team route');
+
+  const before = trialGw.calls.length;
+  assert.strictEqual((await srv.json(s.cookie, 'POST', `/api/schedules/${sc.id}/run`)).status, 200);
+  let v;
+  for (let i = 0; i < 50; i++) {
+    v = (await srv.json(s.cookie, 'GET', '/api/schedules')).body.schedules[0];
+    if (v.last && !v.running) break;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  assert.strictEqual(v.last.status, 'done');
+  assert.strictEqual(trialGw.calls.length, before + 1);
+  assert.strictEqual(trialGw.calls[trialGw.calls.length - 1].path, `/p/${ag.profile}/v1/chat/completions`);
+  const convs = (await srv.json(s.cookie, 'GET', '/api/conversations')).body.conversations;
+  assert.ok(convs.some((c) => c.id === v.conversationId && c.title === 'Jadwal: Ringkasan pagi'), 'shows in Chat');
+  const summary = (await srv.json(s.cookie, 'GET', '/api/console/summary')).body;
+  assert.deepStrictEqual(summary.routines, { enabled: 1, total: 1 }, 'Home counts it');
+  assert.strictEqual((await srv.json(s.cookie, 'PATCH', `/api/schedules/${sc.id}`, { enabled: false })).body.schedules[0].enabled, false);
+  assert.strictEqual((await srv.json(s.cookie, 'DELETE', `/api/schedules/${sc.id}`)).body.schedules.length, 0);
+});
+
+test('EPIC-046: a trial account connects one PC of its own; its agent gets the PC while the trial lasts', async () => {
+  const { ensureHermesMcp } = require('../lib/local-bridge');
+  const s = await signUpAndLogIn({ ...SARI, email: 'pc@contoh.id' });
+  const v = (await srv.json(s.cookie, 'GET', '/api/local')).body;
+  assert.deepStrictEqual([v.available, v.devices, v.maxDevices], [true, [], 1]);
+  assert.strictEqual((await srv.json(admin, 'GET', '/api/local')).body.maxDevices, null, 'no limit for the team');
+  const pair = async () => {
+    const code = (await srv.json(s.cookie, 'POST', '/api/local/pair', {})).body.code;
+    return fetch(srv.base + '/local/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, name: 'Laptop Sari', os: 'mac', folders: ['/Users/sari/Documents'] }) });
+  };
+  assert.strictEqual((await pair()).status, 200);
+  const more = await srv.json(s.cookie, 'POST', '/api/local/pair', {});
+  assert.strictEqual(more.status, 403);
+  assert.match(more.body.error, /hanya bisa menghubungkan 1 PC/);
+
+  const ag = (await srv.json(s.cookie, 'POST', '/api/console-agents', { name: 'Pcita', color: '#2563eb' })).body.agent;
+  const c = (await srv.json(s.cookie, 'POST', '/api/conversations', { agentId: 'reddie', personaId: ag.id })).body.conversation;
+  await srv.json(s.cookie, 'POST', `/api/conversations/${c.id}/messages`, { text: 'cari file proposal di laptop saya' });
+  const sent = JSON.stringify(trialGw.calls[trialGw.calls.length - 1].body);
+  assert.match(sent, /PC lokal: Sari memberi agent ini akses ke PC: /, 'the trial agent is told about its owner PC');
+  const conns = (await srv.json(s.cookie, 'GET', `/api/console-agents/capabilities/${ag.id}/connections`)).body.connections;
+  assert.deepStrictEqual(conns.find((x) => x.id === 'local').ready, true);
+
+  const db = openDb(srv.dbPath);
+  try { db.prepare("UPDATE trial_accounts SET expires_at = 1 WHERE email = 'pc@contoh.id'").run(); } finally { db.close(); }
+  assert.strictEqual((await srv.json(s.cookie, 'GET', '/api/local')).status, 403, 'closed once the trial ends');
+
+  const dir = tempDir();
+  fs.mkdirSync(path.join(dir, 'profiles', 'kopi'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'profiles', 'kopi', 'config.yaml'), 'x: 1\n');
+  ensureHermesMcp({ dataDir: dir, url: 'http://app:4010/mcp/local', secret: 's'.repeat(43), servers: ['local'] });
+  const cfg = fs.readFileSync(path.join(dir, 'profiles', 'kopi', 'config.yaml'), 'utf8');
+  assert.match(cfg, /reddie_local:\n    url: "http:\/\/app:4010\/mcp\/local"/);
+  assert.doesNotMatch(cfg, /reddie_google|reddie_apps/, 'trial Hermes gets the PC server only');
 });
