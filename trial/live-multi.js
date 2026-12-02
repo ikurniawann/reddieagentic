@@ -187,9 +187,9 @@ const lmapAgents=()=>[...(TRIAL.role==='trial'?[]:[{key:'main',pid:null,name:S.a
 async function lmapLoad(){
   const keys=lmapAgents().map(a=>a.key);
   const get=p=>liveApi('GET',p).catch(()=>null);
-  const [tg,wa,g,n,...cs]=await Promise.all([get('/api/telegram'),get('/api/whatsapp'),TRIAL.role==='trial'?null:get('/api/connections/google'),TRIAL.role==='trial'?null:get('/api/connections/notion'),
+  const [tg,wa,loc,g,n,...cs]=await Promise.all([get('/api/telegram'),get('/api/whatsapp'),get('/api/local'),TRIAL.role==='trial'?null:get('/api/connections/google'),TRIAL.role==='trial'?null:get('/api/connections/notion'),
     ...keys.map(k=>get('/api/console-agents/capabilities/'+encodeURIComponent(k)+'/connections').then(r=>[k,r?r.connections:[]]))]);
-  Object.assign(LMAP,{tg,wa,g,n,conn:Object.fromEntries(cs),loaded:true});
+  Object.assign(LMAP,{tg,wa,loc,g,n,conn:Object.fromEntries(cs),loaded:true});
 }
 async function lmapRefresh(){const seq=++LMAP.seq;await lmapLoad();if(seq!==LMAP.seq||page!=='multi')return;const w=$('#lmapWrap');if(w){w.outerHTML=lmapCard();lmapBind()}}
 // Nodes and edges from the settings.
@@ -209,15 +209,18 @@ function lmapModel(){
   const mk=(id,name,ico,brand,to,offSub,extra)=>({id,name,ico,brand,to,on:to.length>0,sub:to.length?(extra||'Dipakai '+to.length+' agent'):offSub});
   const gUse=uses('google',a=>conn(a.key,'google').ready&&conn(a.key,'google').enabled);
   const nUse=uses('notion',a=>conn(a.key,'notion').ready&&conn(a.key,'notion').enabled);
+  // EPIC-047: an agent reaches the PC only when a PC is given to it.
+  const pcs=(LMAP.loc&&LMAP.loc.devices)||[];
+  const lUse=uses('local',a=>conn(a.key,'local').ready&&conn(a.key,'local').enabled&&(!pcs.length||pcs.some(d=>!d.agents||d.agents.includes(a.key))));
   const tr=TRIAL.role==='trial';
   const integ=[
     mk('data','Data Room',ic('folder',17),false,ags.map(a=>a.key),'—','File kerja semua agent'),
     mk('web','Internet',ic('globe',17),false,uses('web',a=>LMA.caps&&LMA.caps[a.key]&&LMA.caps[a.key].web),'Nyalakan di kartu agent'),
-    mk('local','PC lokal',ic('monitor',17),false,uses('local',a=>conn(a.key,'local').ready&&conn(a.key,'local').enabled),'Belum dipakai'),
+    mk('local','PC lokal',ic('monitor',17),false,lUse,'Belum dipakai',lUse.length&&!pcs.length?'PC belum terhubung':null),
     mk('google','Google',LMA_LOGO.google,true,gUse,tr?'Belum untuk trial':'Belum dipakai',gUse.length&&!acct(LMAP.g)?'Akun Google belum dihubungkan':null),
     mk('notion','Notion',LMA_LOGO.notion,true,nUse,tr?'Belum untuk trial':'Belum dipakai',nUse.length&&!acct(LMAP.n)?'Token Notion belum dimasukkan':null)
   ];
-  integ.forEach(x=>{x.ready=x.id==='google'?acct(LMAP.g):x.id==='notion'?acct(LMAP.n):true});
+  integ.forEach(x=>{x.ready=x.id==='google'?acct(LMAP.g):x.id==='notion'?acct(LMAP.n):x.id==='local'?pcs.length>0:true});
   return {ags,ch,integ};
 }
 function lmapCard(){

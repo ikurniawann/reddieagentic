@@ -876,10 +876,16 @@ function handleLocalBridge(req, res, urlNoQuery) {
 }
 
 // The console's Local Connection page.
+// EPIC-047: the owner's active agents a PC can be given to ('main' = the team's main agent).
+function localAgentChoices(user) {
+  const a = trialAccounts.isTrial(user) ? (trialCtx ? trialCtx.api : null) : api;
+  return a ? a.agentChoices(user).map((x) => ({ key: x.personaId || 'main', name: x.name })) : [];
+}
+
 function handleLocalApi(req, res, user, urlNoQuery, reqUrl) {
   if (!localBridge) { req.resume(); return sendJson(res, 200, { available: false }); }
   const done = (fn) => { try { sendJson(res, 200, fn()); } catch (e) { sendJson(res, e.status || 500, { error: e.status ? e.message : 'internal error' }); } };
-  if (urlNoQuery === '/api/local' && req.method === 'GET') { req.resume(); return done(() => ({ available: true, server: PUBLIC_URL, ...localBridge.overview(user) })); }
+  if (urlNoQuery === '/api/local' && req.method === 'GET') { req.resume(); return done(() => ({ available: true, server: PUBLIC_URL, ...localBridge.overview(user), agents: localAgentChoices(user) })); }
   // Data Room "PC saya": browse, search, and fetch a file from the user's own PC.
   if (req.method === 'GET' && (urlNoQuery === '/api/local/browse' || urlNoQuery === '/api/local/search' || urlNoQuery === '/api/local/file')) {
     req.resume();
@@ -904,11 +910,12 @@ function handleLocalApi(req, res, user, urlNoQuery, reqUrl) {
   }
   if (req.method !== 'GET' && !/^application\/json\b/.test(req.headers['content-type'] || '')) { req.resume(); return sendJson(res, 415, { error: 'JSON only' }); }
   if (urlNoQuery === '/api/local/pair' && req.method === 'POST') { req.resume(); return done(() => localBridge.newPairCode(user)); }
-  const m = /^\/api\/local\/devices\/(\d+)(\/folders)?$/.exec(urlNoQuery);
+  const m = /^\/api\/local\/devices\/(\d+)(\/folders|\/agents)?$/.exec(urlNoQuery);
   if (m && m[2] && req.method === 'PUT') {
     return readBody(req, 16 * 1024, (raw) => {
       let body = {};
       try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+      if (m[2] === '/agents') return done(() => ({ device: localBridge.setAgents(user, m[1], body.agents === undefined ? null : body.agents, localAgentChoices(user)) }));
       done(() => ({ device: localBridge.setFolders(user, m[1], body.folders) }));
     });
   }

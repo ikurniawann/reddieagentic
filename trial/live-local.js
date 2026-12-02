@@ -12,7 +12,7 @@ const LLC_OS={
 const llcGuessOs=()=>{const u=navigator.userAgent;return /Windows/i.test(u)?'win':/Mac|iPhone|iPad/i.test(u)?'mac':'linux'};
 const llcAgo=ms=>{if(!ms)return '—';const s=Math.round((Date.now()-ms)/1000);return s<60?'baru saja':s<3600?Math.round(s/60)+' menit lalu':s<86400?Math.round(s/3600)+' jam lalu':Math.round(s/86400)+' hari lalu'};
 const llcTime=ms=>new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(ms);
-const LLC_TOOL={local_status:'Cek status',local_list:'Lihat folder',local_search:'Cari file',local_read:'Baca file',local_copy_to_dataroom:'Salin ke Data Room',pair:'PC dipasangkan',unpair:'PC diputuskan',folders:'Folder diubah'};
+const LLC_TOOL={local_status:'Cek status',local_list:'Lihat folder',local_search:'Cari file',local_read:'Baca file',local_copy_to_dataroom:'Salin ke Data Room',pair:'PC dipasangkan',unpair:'PC diputuskan',folders:'Folder diubah',agents:'Agent diubah'};
 
 function llcSync(){
   const on=LLC.data&&LLC.data.devices?LLC.data.devices.find(d=>d.online):null;
@@ -42,11 +42,29 @@ function llcDevice(d){
       <span class="chip ${d.online?'green':''}"><i class="dot ${d.online?'':'off'}"></i>${d.online?'Online':'Offline'}</span>
       <button class="btn btn-line btn-sm" data-llc-off="${d.id}" style="color:var(--red)">${ic('power',14)}Putuskan</button></div>
     ${d.online&&i.ram!=null?`<div class="grid g3" style="margin-top:18px;gap:14px">${meter('CPU',i.cpu,'',i.cpu==null?'—':Math.round(i.cpu)+'%')}${meter('RAM',i.ram,'green',Math.round(i.ram)+'%')}<div><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="hint">Disk kosong</span><b>${i.diskFreeGb==null?'—':Math.round(i.diskFreeGb)+' GB'}</b></div></div></div>`:''}
+    ${llcAgents(d)}
     <div class="field" style="margin-top:18px"><label>Folder yang boleh dibaca agent</label>
       ${(d.folders.length?d.folders:[]).map((f,k)=>`<div class="cmd" style="margin-bottom:6px;background:var(--surface-2);color:var(--text)"><code style="white-space:normal;word-break:break-all">${esc(f)}</code><button data-llc-rmf="${d.id}:${k}" title="Hapus folder">${ic('trash',15)}</button></div>`).join('')||'<div class="hint" style="margin-bottom:8px">Belum ada folder. Agent tidak bisa membaca apa pun di PC ini.</div>'}
       <div class="row" style="gap:8px;margin-top:8px"><input class="inp mono" id="llcNew${d.id}" placeholder="${d.os==='win'?'C:\\Users\\nama\\Documents\\Kantor':'/Users/nama/Documents/Kantor'}" style="flex:1"><button class="btn btn-line btn-sm" data-llc-addf="${d.id}">${ic('plus',14)}Tambah</button></div>
       <div class="hint" style="margin-top:6px">Tulis path lengkap seperti di PC itu. Seluruh disk atau folder home tidak bisa diizinkan; file tersembunyi, .env, dan kunci (.pem, .key, id_rsa) selalu ditolak.</div></div>
   </div>`;
+}
+// EPIC-047: which agents may use this PC. null = every agent.
+function llcAgents(d){
+  const all=(LLC.data&&LLC.data.agents)||[];
+  if(!all.length)return '';
+  const on=k=>!d.agents||d.agents.includes(k);
+  const names=d.agents?all.filter(a=>d.agents.includes(a.key)).map(a=>a.name):[];
+  const note=!d.agents?'Semua agent kamu bisa memakai PC ini, termasuk agent yang nanti dibuat.':names.length?'Hanya '+names.join(', ')+' yang bisa membuka PC ini. Agent lain tidak tahu PC ini ada.':'Belum ada agent yang boleh membuka PC ini. Kamu tetap bisa membukanya dari Data Room.';
+  return `<div class="field" style="margin-top:18px"><label>Agent yang boleh memakai PC ini</label>
+    <div class="row" style="gap:6px;flex-wrap:wrap">
+      <button class="chip llc-ag ${!d.agents?'green':''}" data-llc-agall="${d.id}">${!d.agents?ic('check',12):''}Semua agent</button>
+      ${all.map(a=>`<button class="chip llc-ag ${d.agents&&on(a.key)?'green':''}" data-llc-ag="${d.id}" data-k="${esc(a.key)}">${d.agents&&on(a.key)?ic('check',12):''}${esc(a.name)}</button>`).join('')}
+    </div>
+    <div class="hint" style="margin-top:6px">${esc(note)}</div></div>`;
+}
+async function llcSaveAgents(id,agents){
+  try{await liveApi('PUT','/api/local/devices/'+id+'/agents',{agents});toast('Agent PC disimpan');await llcReload()}catch(e){toast(e.message)}
 }
 function liveLocalPage(){
   const D=LLC.data;
@@ -88,6 +106,17 @@ function llcBind(){
     const d=LLC.data.devices.find(x=>x.id===Number(b.dataset.llcOff));
     if(!d||!confirm('Putuskan '+d.name+'? Agent tidak bisa lagi membaca file di PC ini, dan Reddie Bridge di PC itu berhenti.'))return;
     try{await liveApi('DELETE','/api/local/devices/'+d.id,{});toast(d.name+' diputuskan');await llcReload()}catch(e){toast(e.message)}
+  });
+  document.querySelectorAll('[data-llc-agall]').forEach(b=>b.onclick=()=>{
+    const d=LLC.data.devices.find(x=>x.id===Number(b.dataset.llcAgall));if(!d||!d.agents)return;
+    llcSaveAgents(d.id,null);
+  });
+  document.querySelectorAll('[data-llc-ag]').forEach(b=>b.onclick=()=>{
+    const d=LLC.data.devices.find(x=>x.id===Number(b.dataset.llcAg));if(!d)return;
+    const k=b.dataset.k;
+    // From "every agent", a click picks only this one; after that it toggles.
+    const cur=d.agents||[];
+    llcSaveAgents(d.id,!d.agents?[k]:cur.includes(k)?cur.filter(x=>x!==k):[...cur,k]);
   });
   document.querySelectorAll('[data-llc-rmf]').forEach(b=>b.onclick=()=>{
     const [id,k]=b.dataset.llcRmf.split(':').map(Number);const d=LLC.data.devices.find(x=>x.id===id);if(!d)return;

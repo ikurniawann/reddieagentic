@@ -289,7 +289,7 @@ test('EPIC-046: a trial account connects one PC of its own; its agent gets the P
   const c = (await srv.json(s.cookie, 'POST', '/api/conversations', { agentId: 'reddie', personaId: ag.id })).body.conversation;
   await srv.json(s.cookie, 'POST', `/api/conversations/${c.id}/messages`, { text: 'cari file proposal di laptop saya' });
   const sent = JSON.stringify(trialGw.calls[trialGw.calls.length - 1].body);
-  assert.match(sent, /PC lokal: Sari punya PC yang terhubung/, 'the trial agent is told about its owner PC');
+  assert.match(sent, /PC lokal: Sari memberi agent ini akses ke PC: /, 'the trial agent is told about its owner PC');
   const conns = (await srv.json(s.cookie, 'GET', `/api/console-agents/capabilities/${ag.id}/connections`)).body.connections;
   assert.deepStrictEqual(conns.find((x) => x.id === 'local').ready, true);
 
