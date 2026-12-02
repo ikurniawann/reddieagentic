@@ -1047,10 +1047,30 @@ function getCookie(req, name) {
 
 // Behind the Cloudflare tunnel every connection comes from cloudflared on
 // loopback, so the visitor's details are in Cloudflare's headers. Only trust
-// them from loopback; anything else is a direct connection.
+// them from loopback, or from CHAT_TRUSTED_PROXIES: in Docker, cloudflared on
+// the host reaches the published 127.0.0.1 port through the network's gateway,
+// so the compose file names "docker-gateway". Anything else is a direct connection.
+const TRUSTED_PROXIES = trustedProxies(process.env.CHAT_TRUSTED_PROXIES || '');
+function trustedProxies(spec) {
+  const out = new Set(['127.0.0.1', '::1']);
+  for (const item of spec.split(',').map((x) => x.trim()).filter(Boolean)) {
+    if (item === 'docker-gateway') { const gw = defaultGateway(); if (gw) out.add(gw); else console.error('CHAT_TRUSTED_PROXIES: no default gateway found'); }
+    else out.add(item.replace(/^::ffff:/, ''));
+  }
+  return out;
+}
+// The IPv4 default gateway from /proc/net/route (Linux), or null.
+function defaultGateway() {
+  try {
+    for (const line of fs.readFileSync('/proc/net/route', 'utf8').split('\n').slice(1)) {
+      const f = line.trim().split(/\s+/);
+      if (f[1] === '00000000' && /^[0-9A-F]{8}$/i.test(f[2] || '')) return f[2].match(/../g).reverse().map((h) => parseInt(h, 16)).join('.');
+    }
+  } catch (e) { /* not Linux */ }
+  return null;
+}
 function viaProxy(req) {
-  const remote = req.socket.remoteAddress || '';
-  return remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
+  return TRUSTED_PROXIES.has(String(req.socket.remoteAddress || '').replace(/^::ffff:/, ''));
 }
 
 function clientIp(req) {
