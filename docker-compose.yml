@@ -34,6 +34,10 @@ services:
       CHAT_TRIAL_HERMES_DATA: /app/data/hermes-trial
       CHAT_TRIAL_MEDIA_DIR: /app/data/media-trial
       CHAT_PUBLIC_URL: https://agenticreddie.reddie.id
+      # cloudflared di host masuk lewat gateway jaringan Docker, bukan loopback.
+      # Tanpa ini IP asli pengunjung hilang (semua login terlihat dari satu IP)
+      # dan cookie sesi tidak diberi tanda Secure.
+      CHAT_TRUSTED_PROXIES: docker-gateway
       # Akun tim bisa masuk sebagai <username>@reddie.id (mis. admin@reddie.id).
       CHAT_TEAM_EMAIL_DOMAIN: reddie.id
       # Local Connection (EPIC-036): agent membaca file di PC pengguna lewat
