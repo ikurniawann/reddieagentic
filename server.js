@@ -879,7 +879,7 @@ function handleLocalBridge(req, res, urlNoQuery) {
 // EPIC-047: the owner's active agents a PC can be given to ('main' = the team's main agent).
 function localAgentChoices(user) {
   const a = trialAccounts.isTrial(user) ? (trialCtx ? trialCtx.api : null) : api;
-  return a ? a.agentChoices(user).map((x) => ({ key: x.personaId || 'main', name: x.name })) : [];
+  return a ? a.agentChoices(user).map((x) => ({ key: x.personaId || 'main', name: x.name, color: x.color || null })) : [];
 }
 
 function handleLocalApi(req, res, user, urlNoQuery, reqUrl) {
