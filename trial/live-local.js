@@ -35,7 +35,7 @@ function llcInstall(){
   const n=ags.length?1:0;
   return `<div class="tabs" style="margin-bottom:16px">${Object.entries(LLC_OS).map(([k,o])=>`<button class="${os===k?'on':''}" data-llc-os="${k}">${o.n}</button>`).join('')}</div>
   ${ags.length?`<div class="row" style="gap:14px;align-items:flex-start;margin-bottom:14px"><div class="ico-box red">${ic('users')}</div><div style="flex:1"><b>1. Pilih agent untuk PC ini</b><div class="hint">${LLC.code?'Kode ini untuk: '+esc(picked)+'.':'Hanya agent yang kamu pilih yang bisa membuka PC ini. Bisa diubah nanti.'}</div>
-    ${LLC.code?'':`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="chip llc-ag ${pick===null?'green':''}" data-llc-pick="*">${pick===null?ic('check',12):''}Semua agent</button>${ags.map(a=>{const on=Array.isArray(pick)&&pick.includes(a.key);return `<button class="chip llc-ag ${on?'green':''}" data-llc-pick="${esc(a.key)}">${on?ic('check',12):''}${esc(a.name)}</button>`}).join('')}</div>`}</div></div>`:''}
+    ${LLC.code?'':`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${llcChip('data-llc-pick="*"',pick===null,null)}${ags.map(a=>llcChip(`data-llc-pick="${esc(a.key)}"`,pick===null||(Array.isArray(pick)&&pick.includes(a.key)),a)).join('')}</div>`}</div></div>`:''}
   <div class="row" style="gap:14px;align-items:flex-start;margin-bottom:14px"><div class="ico-box red">${ic('key')}</div><div style="flex:1"><b>${n+1}. Buat kode pairing</b><div class="hint">${ready?'Kode berlaku 10 menit dan hanya bisa dipakai sekali.':'Pilih agent dulu.'}</div></div>${LLC.code?`<b class="mono" style="font-size:20px;letter-spacing:2px">${esc(LLC.code)}</b>`:`<button class="btn btn-red btn-sm" id="llcCode" ${ready?'':'disabled style="opacity:.5;cursor:not-allowed"'}>${ic('key',14)}Buat kode</button>`}</div>
   <div class="row" style="gap:14px;align-items:flex-start;margin-bottom:10px"><div class="ico-box red">${ic('term')}</div><div><b>${n+2}. Buka ${LLC_OS[os].sh} di PC itu, tempel perintah ini, tekan Enter</b><div class="hint">Installer memasang Reddie Bridge di folder pengguna (tanpa admin/sudo), lalu menyala otomatis setiap PC hidup.</div></div></div>
   ${LLC.code?`<div class="cmd"><span class="p">${os==='win'?'PS&gt;':'$'}</span><code id="llcCmd" style="white-space:normal;word-break:break-all">${esc(cmd)}</code><button id="llcCp" title="Salin">${ic('copy',16)}</button></div><div class="hint" style="margin-top:6px">Kode kedaluwarsa dalam ${left} menit.</div>`:`<div class="hint" style="padding:12px;border:1px dashed var(--line);border-radius:12px">Perintah muncul di sini setelah kode dibuat.</div>`}
@@ -57,6 +57,11 @@ function llcDevice(d){
       <div class="hint" style="margin-top:6px">Tulis path lengkap seperti di PC itu. Seluruh disk atau folder home tidak bisa diizinkan; file tersembunyi, .env, dan kunci (.pem, .key, id_rsa) selalu ditolak.</div></div>
   </div>`;
 }
+// An agent chip: its avatar in color when chosen, grey when not; "Semua agent" is a shadow.
+function llcChip(attr,on,a){
+  const ava=a?`<span class="mas">${mascot(a.color||(S.agent&&S.agent.color)||'#c62d22',on?'happy':'sleep')}</span>`:`<span class="mas llc-shadow"><img src="${LOGO}" alt="" draggable="false"></span>`;
+  return `<button class="chip llc-ag ${on?'green':''}" ${attr}>${ava}${esc(a?a.name:'Semua agent')}</button>`;
+}
 // EPIC-047: which agents may use this PC. null = every agent.
 function llcAgents(d){
   const all=(LLC.data&&LLC.data.agents)||[];
@@ -66,8 +71,8 @@ function llcAgents(d){
   const note=!d.agents?'Semua agent kamu bisa memakai PC ini, termasuk agent yang nanti dibuat.':names.length?'Hanya '+names.join(', ')+' yang bisa membuka PC ini. Agent lain tidak tahu PC ini ada.':'Belum ada agent yang boleh membuka PC ini. Kamu tetap bisa membukanya dari Data Room.';
   return `<div class="field" style="margin-top:18px"><label>Agent yang boleh memakai PC ini</label>
     <div class="row" style="gap:6px;flex-wrap:wrap">
-      <button class="chip llc-ag ${!d.agents?'green':''}" data-llc-agall="${d.id}">${!d.agents?ic('check',12):''}Semua agent</button>
-      ${all.map(a=>`<button class="chip llc-ag ${d.agents&&on(a.key)?'green':''}" data-llc-ag="${d.id}" data-k="${esc(a.key)}">${d.agents&&on(a.key)?ic('check',12):''}${esc(a.name)}</button>`).join('')}
+      ${llcChip(`data-llc-agall="${d.id}"`,!d.agents,null)}
+      ${all.map(a=>llcChip(`data-llc-ag="${d.id}" data-k="${esc(a.key)}"`,!d.agents||on(a.key),a)).join('')}
     </div>
     <div class="hint" style="margin-top:6px">${esc(note)}</div></div>`;
 }
