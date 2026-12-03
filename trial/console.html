@@ -50,6 +50,19 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .brand .mas{width:40px;height:40px;flex-shrink:0}
 .brand b{font-size:23px;font-weight:800;letter-spacing:-.5px}
 .brand-sub{font-size:12px;color:var(--sb-muted);padding:6px 8px 16px;white-space:nowrap}
+/* EPIC-054: Agentic / ERP switcher (ERP is coming soon). */
+.app-sw{display:flex;background:var(--sb-2);border-radius:999px;padding:4px;margin:0 0 14px}
+.app-sw button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 0;border-radius:999px;font-weight:600;font-size:13.5px;color:var(--sb-muted);white-space:nowrap}
+.app-sw button.on{background:#fff;color:#111}
+.app-sw .soon{font-size:9.5px;font-weight:700;letter-spacing:.04em;padding:2px 6px;border-radius:6px;background:rgba(198,45,34,.25);color:#ff8a80}
+.app-sw button.on .soon{background:var(--red-soft);color:var(--red)}
+.erp-soon{padding:0;overflow:hidden}
+.erp-hero{padding:34px 32px;background:radial-gradient(circle at 85% 20%,rgba(198,45,34,.35),transparent 55%),var(--sb);color:#fff}
+.erp-hero h2{font-size:30px;font-weight:800;letter-spacing:-.6px;margin:12px 0 8px}
+.erp-hero p{color:#b9b9be;max-width:620px;line-height:1.6}
+.erp-mods{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;padding:22px}
+.erp-mod{display:flex;gap:12px;align-items:center;padding:14px;border-radius:16px;background:var(--surface-2)}
+.erp-mod>div:nth-child(2){flex:1;min-width:0}.erp-mod b{display:block;font-size:14px}.erp-mod small{color:var(--muted);font-size:12px}
 .nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;color:var(--sb-text);font-weight:500;font-size:14px;width:100%;text-align:left;margin-bottom:2px;white-space:nowrap;transition:background .15s}
 .nav-item:hover{background:var(--sb-2)}
 .nav-item>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -79,7 +92,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .collapse{display:flex;align-items:center;gap:10px;color:var(--sb-text);font-size:13.5px;padding:14px 12px 4px;white-space:nowrap}
 .collapse svg{width:18px;height:18px}
 .sb.mini{width:84px}
-.sb.mini .brand b,.sb.mini .brand-sub,.sb.mini .nav-item span,.sb.mini .nav-item .chev,.sb.mini .nav-item .badge,.sb.mini .nav-label,.sb.mini .sb-card div,.sb.mini .sb-card>svg,.sb.mini .collapse span{display:none}
+.sb.mini .brand b,.sb.mini .brand-sub,.sb.mini .app-sw,.sb.mini .nav-item span,.sb.mini .nav-item .chev,.sb.mini .nav-item .badge,.sb.mini .nav-label,.sb.mini .sb-card div,.sb.mini .sb-card>svg,.sb.mini .collapse span{display:none}
 .sb.mini .nav-item{justify-content:center;padding:12px 0}
 .sb.mini .nav-sep{margin:14px 8px}
 .sb.mini .sb-card{justify-content:center;padding:10px 0}
@@ -459,6 +472,10 @@ html[data-theme="dark"] .folder-chips button.on{background:#fff;color:#111}
   <aside class="sb" id="sb">
     <div class="brand"><span class="mas" id="sbMas"></span><b>Reddie</b></div>
     <div class="brand-sub">AI Agent Console · by WIT</div>
+    <div class="app-sw" id="appSw" role="tablist" aria-label="Pilih aplikasi">
+      <button class="on" data-app="agentic" role="tab">Agentic</button>
+      <button data-app="erp" role="tab">ERP<span class="soon">SEGERA</span></button>
+    </div>
     <div class="sb-scroll" id="nav"></div>
     <div class="sb-up" data-upgrade="1" role="button">
       <div class="sb-up-ic"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
@@ -2865,8 +2882,8 @@ const NAV=[
   {sec:'help',label:'BANTUAN',items:[
     {id:'tutorial',t:'Tutorial',i:'book'}]}
 ];
-const ALL=[{id:'home',t:'Beranda',i:'home'},...NAV.flatMap(s=>s.items)];
-const SUBS={home:'Ringkasan agent hari ini',chat:'Ngobrol & beri tugas ke agent',multi:'Kelola tim agent & orkestrasi',schedule:'Jadwal rutin & aturan otomatis',data:'Knowledge & file kerja agent',office:'Pantau agent bekerja secara live',wa:'Hubungkan WhatsApp untuk chat',wasum:'Ringkasan percakapan WhatsApp',tg:'Hubungkan bot Telegram',tgsum:'Ringkasan percakapan Telegram',local:'Runtime agent di PC lokal',tutorial:'Panduan setup langkah demi langkah'};
+const ALL=[{id:'home',t:'Beranda',i:'home'},...NAV.flatMap(s=>s.items),{id:'erp',t:'Reddie ERP',i:'grid'}];
+const SUBS={home:'Ringkasan agent hari ini',chat:'Ngobrol & beri tugas ke agent',multi:'Kelola tim agent & orkestrasi',schedule:'Jadwal rutin & aturan otomatis',data:'Knowledge & file kerja agent',office:'Pantau agent bekerja secara live',wa:'Hubungkan WhatsApp untuk chat',wasum:'Ringkasan percakapan WhatsApp',tg:'Hubungkan bot Telegram',tgsum:'Ringkasan percakapan Telegram',local:'Runtime agent di PC lokal',tutorial:'Panduan setup langkah demi langkah',erp:'POS, Inventory, Finance, HR'};
 
 function renderNav(){
   const st=it=>{
@@ -2878,6 +2895,7 @@ function renderNav(){
   $('#nav').innerHTML=`<button class="nav-item ${page==='home'?'on':''}" data-go="home" title="Beranda">${ic('home')}<span>Beranda</span></button>`+
   NAV.map(s=>`<div class="nav-label">${s.label}</div><div class="nav-sep"></div>`+s.items.map(it=>`<button class="nav-item ${page===it.id?'on':''}" data-go="${it.id}" title="${it.t}">${ic(it.i)}<span>${it.t}</span>${st(it)}</button>`).join('')).join('');
   $('#bnav').innerHTML=[['home','home','Beranda'],['chat','chat','Chat'],['office','office','Office'],['local','monitor','PC']].map(([id,i,t])=>`<button class="${page===id?'on':''}" data-go="${id}">${ic(i,20)}${t}</button>`).join('')+`<button data-menu="1">${ic('menu',20)}Menu</button>`;
+  document.querySelectorAll('#appSw button').forEach(b=>{const on=(b.dataset.app==='erp')===(page==='erp');b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   $('#sbMas').innerHTML=mascot(S.agent.color);
   $('#sbAgentMas').innerHTML=mascot(S.agent.color);
   $('#sbAgentName').textContent=S.agent.name;
@@ -2931,6 +2949,14 @@ const OS={mac:{n:'macOS',cmd:'curl -fsSL https://get.reddie.wit.id/install.sh | 
 
 /* ================= PAGES ================= */
 const PAGES={};const AFTER={};if(TRIAL.live)AFTER.home=liveHomeAfter;
+// EPIC-054: Reddie ERP opens here with its own menu later; for now a coming-soon page.
+PAGES.erp=()=>`<div class="card erp-soon">
+  <div class="erp-hero"><span class="chip red">${ic('clock',12)}Segera hadir</span>
+    <h2>Reddie ERP</h2>
+    <p>Kelola penjualan, stok, keuangan, dan karyawan di satu tempat, terhubung langsung dengan agent kamu. Saat ERP rilis, tombol ERP di sidebar membuka halaman ERP lengkap dengan menunya sendiri.</p>
+    <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:18px"><button class="btn btn-red" data-upgrade="1">${ic('zap',16)}Lihat Reddie ERP</button><button class="btn btn-line" data-go="home">${ic('chevL',16)}Kembali ke Agentic</button></div></div>
+  <div class="erp-mods">${[['monitor','POS','Kasir dan penjualan harian'],['folder','Inventory','Stok, gudang, dan mutasi barang'],['pie','Finance','Jurnal, laporan, dan faktur'],['users','HR','Karyawan, absensi, dan gaji'],['doc','Purchasing','Pesanan dan pemasok'],['bot','Agent ERP','Agent yang membaca data ERP']].map(([i,t,d])=>`<div class="erp-mod"><div class="ico-box">${ic(i,18)}</div><div><b>${t}</b><small>${d}</small></div><span class="chip">Segera</span></div>`).join('')}</div>
+</div>`;
 // EPIC-050: Tutorial (trial/live-tutorial.js, inlined by the build).
 PAGES.tutorial=()=>typeof tutPage==='function'?tutPage():'<div class="card empty">Tutorial tersedia di console.</div>';
 AFTER.tutorial=()=>{if(typeof tutAfter==='function')tutAfter()};
@@ -3775,6 +3801,7 @@ document.addEventListener('click',e=>{
 });
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 $('#scrim').onclick=()=>{$('#sb').classList.remove('open');$('#scrim').classList.remove('show')};
+document.querySelectorAll('#appSw button').forEach(b=>b.onclick=()=>go(b.dataset.app==='erp'?'erp':(page==='erp'?'home':page)));
 $('#collapseBtn').onclick=()=>{S.mini=!S.mini;save();renderNav()};
 $('#agentSwitch').onclick=()=>{modal(`<h3>Ganti agent aktif</h3><p class="sub">Agent yang dipilih akan menjawab di Console.</p>${S.agents.map(a=>`<button class="list-row" style="width:100%;text-align:left" data-pick="${a.id}"><span style="width:40px;height:40px;display:block">${mascot(a.color,a.on?'happy':'sleep')}</span><div class="t"><b>${esc(a.name)}</b><small>${esc(a.role)}</small></div>${a.name===S.agent.name?'<span class="chip green">Aktif</span>':''}</button>`).join('')}<div class="modal-foot"><button class="btn btn-line" data-close>Tutup</button></div>`);
   document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const a=S.agents.find(x=>x.id==b.dataset.pick);S.agent.name=a.name;S.agent.color=a.color;S.agent.role=a.role;save();closeModal();go(page);toast(a.name+' sekarang aktif')})};

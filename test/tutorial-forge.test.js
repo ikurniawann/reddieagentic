@@ -80,3 +80,13 @@ test('every preset avatar is a small WebP file the forge lists by category', () 
   // A preset is read as a data: URL and sent through the normal avatar upload.
   assert.match(FORGE_NOW, /data:await forgeAsData\(FG\.face\)/);
 });
+
+// EPIC-054: the Agentic / ERP switcher; ERP is a coming-soon page for now.
+test('the sidebar switches between Agentic and ERP, and ERP says it is coming soon', () => {
+  assert.match(SRC, /<div class="app-sw" id="appSw"[^>]*>\s*<button class="on" data-app="agentic"[^>]*>Agentic<\/button>\s*<button data-app="erp"[^>]*>ERP<span class="soon">SEGERA<\/span><\/button>/);
+  assert.match(SRC, /\{id:'erp',t:'Reddie ERP',i:'grid'\}\];/);
+  const erp = SRC.slice(SRC.indexOf('PAGES.erp=()=>'), SRC.indexOf('// EPIC-050: Tutorial'));
+  assert.match(erp, /Segera hadir/);
+  assert.match(erp, /data-go="home"/, 'a way back to Agentic');
+  assert.match(SRC, /go\(b\.dataset\.app==='erp'\?'erp':\(page==='erp'\?'home':page\)\)/);
+});
