@@ -7,7 +7,6 @@
    Inlined into trial/console.html by scripts/build-trial-page.js. */
 const isTrialAcc=TRIAL.role==='trial';
 const LWZ={step:0,steps:[],agent:{name:'',role:'Executive Assistant',persona:'',color:'#c62d22',style:'professional'},created:null,busy:false};
-const LWZ_ROLES=['Executive Assistant','Customer Support','Sales Assistant','Finance Assistant','Marketing Assistant','Research Assistant'];
 const LWZ_INFO={
   password:['Password','Untuk masuk lagi'],
   agent:['Identitas Agent','Nama & kepribadian'],
@@ -24,16 +23,21 @@ function liveWizard(){
   // A trial account created its password on /verify before logging in; only an
   // account from before that (no password yet) still gets the step here.
   LWZ.steps=[...(isTrialAcc&&!t.passwordSet?['password']:[]),'agent','brain','channel','done','wa','tour'];
-  LWZ.step=0;LWZ.created=null;LWZ.busy=false;LWZ.wa=null;
+  LWZ.step=0;LWZ.created=null;LWZ.busy=false;LWZ.wa=null;LWZ.face=null;
+  // EPIC-053: the agent step is the same form as "Tambah Agent" (live-agent-forge.js).
+  LWZ.agent=Object.assign({name:'',role:FORGE_CLASSES[0][0],persona:'',color:LMA_COLORS[0],style:'professional'},LWZ.agent,{avatar:null});
+  FG.cat='robot';forgeCss();
   $('#wz').classList.add('show');lwzRender();
 }
 function lwzClose(){$('#wz').classList.remove('show');clearInterval(LWZ.waTimer)}
 // The password step cannot be skipped: without it a trial account cannot log in again.
 const lwzCanClose=()=>!LWZ.busy&&LWZ.steps[LWZ.step]!=='password';
 
+// The new agent's face: the picked preset or upload, else the mascot.
+const lwzFace=()=>agentFace({color:LWZ.agent.color,avatar:LWZ.face||null});
 function lwzPreview(){
-  const a=LWZ.agent,name=($('#lwN')&&$('#lwN').value.trim())||a.name,role=($('#lwR')&&$('#lwR').value)||a.role;
-  return `<span class="mas">${mascot(a.color)}</span><div><b style="font-size:18px">${esc(name||'Nama agent')}</b><div class="hint">${esc(role)} · siap bekerja</div><div style="background:var(--surface);padding:10px 14px;border-radius:14px;margin-top:10px;font-size:13px">Halo! Aku ${esc(name||'agent kamu')}, ada yang bisa dibantu? 👋</div></div>`;
+  const a=LWZ.agent,name=a.name,role=a.role||'Agent';
+  return `<span class="mas">${lwzFace()}</span><div><b style="font-size:18px">${esc(name||'Nama agent')}</b><div class="hint">${esc(role)} · siap bekerja</div><div style="background:var(--surface);padding:10px 14px;border-radius:14px;margin-top:10px;font-size:13px">Halo! Aku ${esc(name||'agent kamu')}, ada yang bisa dibantu? 👋</div></div>`;
 }
 
 function lwzBody(s){
@@ -41,13 +45,11 @@ function lwzBody(s){
   if(s==='password')return `<h2>Buat password dulu</h2><p class="sub">Kamu masuk lagi nanti dengan email ${esc((TRIAL.trial||{}).email||'kamu')} dan password ini.</p>
     <div class="grid g2"><div class="field"><label>Password *</label><input class="inp" type="password" id="lwP1" autocomplete="new-password" minlength="${LWZ_MIN_PW}"><span class="hint">Minimal ${LWZ_MIN_PW} karakter.</span></div>
     <div class="field"><label>Ulangi password *</label><input class="inp" type="password" id="lwP2" autocomplete="new-password"></div></div>`;
+  // The shared form reads FG: point it at this wizard's agent first.
+  if(s==='agent'){FG.a=LWZ.agent;FG.ed=false;FG.face=LWZ.face;FG.scope='#wz'}
   if(s==='agent')return `<h2>Kenalan dulu dengan agent kamu</h2><p class="sub">Beri nama, peran, dan gaya bicara. Agent ini punya memori dan folder file sendiri.</p>
-    <div class="grid g2"><div class="field"><label>Nama agent *</label><input class="inp" id="lwN" maxlength="40" value="${esc(a.name)}" placeholder="mis. Reddie"></div>
-    <div class="field"><label>Peran</label><select class="inp" id="lwR">${LWZ_ROLES.map(r=>`<option ${r===a.role?'selected':''}>${r}</option>`).join('')}</select></div></div>
-    <div class="field"><label>Kepribadian & instruksi</label><textarea class="inp" id="lwI" rows="3" maxlength="2000" placeholder="mis. Ramah, ringkas, bahasa Indonesia santai tapi profesional.">${esc(a.persona)}</textarea><span class="hint">Contoh: "Selalu pakai bahasa Indonesia, panggil saya Pak Budi, jangan kirim pesan ke klien tanpa konfirmasi."</span></div>
-    <div class="field"><label>Gaya komunikasi</label><div class="lw-styles" id="lwS">${Object.entries(FORGE_STYLES).map(([k,st])=>`<button type="button" class="chip ${a.style===k?'red':''}" data-s="${k}" title="${esc(st.d)}">${ic(st.i,13)}${st.t}</button>`).join('')}</div><span class="hint" id="lwSHint">${esc((FORGE_STYLES[a.style]||{}).d||'')}</span></div>
-    <div class="field"><label>Warna maskot</label><div class="colors" id="lwC">${LMA_COLORS.map(c=>`<button type="button" style="background:${c}" class="${c===a.color?'on':''}" data-c="${c}" aria-label="Warna ${c}"></button>`).join('')}</div></div>
-    <div class="preview-agent" id="lwPrev">${lwzPreview()}</div>`;
+    <div class="preview-agent" id="lwPrev" style="margin-bottom:22px">${lwzPreview()}</div>
+    ${forgeForm()}`;
   if(s==='brain')return `<h2>Otak AI agent kamu</h2><p class="sub">${isTrialAcc?'Selama trial, agent memakai model yang disediakan Reddie. Kamu tidak perlu API key.':'Agent memakai model yang dipasang di server Reddie.'}</p>
     <div class="opt-grid"><div class="opt on"><span class="lg" style="background:#c62d22">R</span><b>Reddie AI</b><small>Disediakan Reddie</small></div>
     <div class="opt" style="opacity:.55"><span class="lg" style="background:#27272a">+</span><b>Model lain</b><small>Pakai API key sendiri · segera</small></div></div>
@@ -58,12 +60,12 @@ function lwzBody(s){
     <div class="ch-card"><div class="row"><div class="ico-box">${ic('tg')}</div><div style="flex:1"><b>Telegram</b><div class="hint">Pakai bot dari @BotFather. Hubungkan di menu Telegram Integrations setelah agent aktif.</div></div><span class="chip">Nanti</span></div></div>`;
   if(s==='wa')return lwzWaBody();
   if(s==='tour')return `<h2>Mau keliling sebentar?</h2><p class="sub">Tour singkat menunjukkan menu utama console satu per satu. Kamu bisa mengulangnya kapan saja lewat tombol <b>Tour</b> di kanan atas.</p>
-    <div class="preview-agent"><span class="mas">${mascot(a.color)}</span><div><b style="font-size:18px">${esc(a.name)} siap bekerja</b><div class="hint">${LTOUR_STEPS.length} langkah · sekitar satu menit</div></div></div>`;
+    <div class="preview-agent"><span class="mas">${lwzFace()}</span><div><b style="font-size:18px">${esc(a.name)} siap bekerja</b><div class="hint">${LTOUR_STEPS.length} langkah · sekitar satu menit</div></div></div>`;
   // done
   if(LWZ.created)return `<h2>${esc(a.name)} sudah aktif 🎉</h2><p class="sub">Berikutnya: tautkan WhatsApp supaya ${esc(a.name)} juga bisa diajak ngobrol dari HP.</p>
-    <div class="preview-agent"><span class="mas">${mascot(a.color)}</span><div><b style="font-size:20px">${esc(a.name)}</b><div class="hint">${esc(a.role)} · siap bekerja</div></div></div>`;
+    <div class="preview-agent"><span class="mas">${lwzFace()}</span><div><b style="font-size:20px">${esc(a.name)}</b><div class="hint">${esc(a.role)} · siap bekerja</div></div></div>`;
   return `<h2>Siap diaktifkan 🎉</h2><p class="sub">Cek lagi ringkasannya. Setelah aktif, ${esc(a.name)} langsung bisa diajak ngobrol di Console.</p>
-    <div class="preview-agent" style="margin-bottom:12px"><span class="mas">${mascot(a.color)}</span><div><b style="font-size:20px">${esc(a.name)}</b><div class="hint">${esc(a.role)}</div>${a.persona?`<div class="hint" style="margin-top:4px;max-width:480px">${esc(a.persona)}</div>`:''}</div></div>
+    <div class="preview-agent" style="margin-bottom:12px"><span class="mas">${lwzFace()}</span><div><b style="font-size:20px">${esc(a.name)}</b><div class="hint">${esc(a.role)} · ${esc((FORGE_STYLES[a.style]||{}).t||'')}</div>${a.persona?`<div class="hint" style="margin-top:4px;max-width:480px">${esc(a.persona)}</div>`:''}</div></div>
     ${[['spark','AI Brain','Reddie AI · disediakan Reddie',true],['folder','Folder Data Room','Folder "'+a.name+'" dibuat otomatis',true],['chat','Console','Aktif',true],['wa','WhatsApp','Ditautkan di langkah berikutnya',false],['tg','Telegram','Hubungkan di menu Telegram Integrations',false]].map(([i,t,sub,ok])=>`<div class="sum-row"><div class="ico-box ${ok?'green':'amber'}">${ic(i,18)}</div><div class="t"><b>${t}</b><small>${esc(sub)}</small></div>${ok?`<span class="chip green">${ic('check',12)}OK</span>`:`<span class="chip">${i==='wa'?'Berikutnya':'Nanti'}</span>`}</div>`).join('')}`;
 }
 
@@ -114,7 +116,7 @@ function lwzRender(){
     :s==='wa'&&!waOk?'Lewati, nanti saja'+ic('chevR',16):s==='tour'?ic('spark')+'Mulai tour':'Lanjut'+ic('chevR',16);
   $('#wz').innerHTML=`<div class="wz-box" role="dialog" aria-modal="true" aria-label="Setup agent">
     <div class="wz-rail">
-      <div class="row" style="position:relative;z-index:1"><span id="lwMas" style="width:40px;height:40px;display:block">${mascot(a.color)}</span><div><b style="font-size:19px;font-weight:800">Reddie Setup</b><div style="font-size:12px;color:#8b8b92">AI Agent Wizard</div></div></div>
+      <div class="row" style="position:relative;z-index:1"><span id="lwMas" style="width:40px;height:40px;display:block">${lwzFace()}</span><div><b style="font-size:19px;font-weight:800">Reddie Setup</b><div style="font-size:12px;color:#8b8b92">AI Agent Wizard</div></div></div>
       <p class="rail-desc" style="color:#9b9ba0;font-size:13px;line-height:1.6;margin-top:18px;position:relative;z-index:1">${n} langkah singkat untuk menyiapkan agent AI kamu. Agent bekerja di server Reddie dan bisa langsung diajak chat.</p>
       <div class="wz-steps">${LWZ.steps.map((k,i)=>{const on=i===LWZ.step,ok=i<LWZ.step||(done&&LWZ.created&&i===LWZ.step);return `<div class="wz-step ${on&&!ok?'on':ok?'done':''}"><span class="n">${ok?ic('check',16):i+1}</span><div><b>${LWZ_INFO[k][0]}</b><small>${LWZ_INFO[k][1]}</small></div></div>`}).join('')}</div>
       <div class="rail-foot" style="margin-top:auto;position:relative;z-index:1;font-size:12px;color:#76767c;display:flex;gap:8px;align-items:center">${ic('lock',15)}${isTrialAcc?'Agent dan file kamu terpisah dari akun lain':'Setiap agent punya memori dan folder sendiri'}</div>
@@ -134,8 +136,9 @@ function lwzRender(){
 }
 
 function lwzCollect(){
-  if(!$('#lwN'))return;
-  LWZ.agent.name=$('#lwN').value.trim();LWZ.agent.role=$('#lwR').value;LWZ.agent.persona=$('#lwI').value.trim();
+  if(!$('#wz #fgN'))return;
+  LWZ.agent.name=$('#fgN').value.trim();LWZ.agent.persona=$('#fgP').value.trim();
+  const r=$('#fgRole');if(r&&r.style.display!=='none')LWZ.agent.role=r.value.trim();
 }
 function lwzBind(s){
   const cl=$('#lwClose');if(cl)cl.onclick=lwzClose;
@@ -145,11 +148,10 @@ function lwzBind(s){
   if(s==='wa')lwzWaBind();
   if(s==='password'){$('#lwP1').focus();$('#lwP1').onkeydown=e=>{if(e.key==='Enter')$('#lwP2').focus()};$('#lwP2').onkeydown=e=>{if(e.key==='Enter')lwzNext()}}
   if(s==='agent'){
-    const upd=()=>{$('#lwPrev').innerHTML=lwzPreview()};
-    $('#lwN').oninput=upd;$('#lwR').onchange=upd;
-    document.querySelectorAll('#lwS button').forEach(b=>b.onclick=()=>{LWZ.agent.style=b.dataset.s;document.querySelectorAll('#lwS button').forEach(x=>x.classList.toggle('red',x===b));$('#lwSHint').textContent=FORGE_STYLES[b.dataset.s].d});
-    document.querySelectorAll('#lwC button').forEach(b=>b.onclick=()=>{LWZ.agent.color=b.dataset.c;document.querySelectorAll('#lwC button').forEach(x=>x.classList.toggle('on',x===b));upd();$('#lwMas').innerHTML=mascot(LWZ.agent.color)});
-    $('#lwN').focus();
+    FG.a=LWZ.agent;FG.ed=false;FG.face=LWZ.face;FG.scope='#wz';
+    FG.onChange=()=>{LWZ.face=FG.face||null;const p=$('#lwPrev');if(p)p.innerHTML=lwzPreview();const m=$('#lwMas');if(m)m.innerHTML=lwzFace()};
+    forgeBind();forgeStage();
+    $('#fgN').focus();
   }
 }
 
@@ -170,7 +172,7 @@ async function lwzNext(){
     location.href='/login?sandi=dibuat&email='+encodeURIComponent((r&&r.email)||(TRIAL.trial||{}).email||'');
     return;
   }else if(s==='agent'){
-    lwzCollect();if(!LWZ.agent.name){toast('Nama agent belum diisi');$('#lwN').focus();return}
+    lwzCollect();if(!LWZ.agent.name){toast('Nama agent belum diisi');$('#fgN').focus();return}
   }else if(s==='wa'){
     // Skipping while a QR is up cancels that pairing; a linked number stays.
     clearInterval(LWZ.waTimer);
@@ -181,8 +183,11 @@ async function lwzNext(){
   }else if(s==='done'){
     if(LWZ.created){LWZ.step++;lwzRender();return}
     LWZ.busy=true;btn.disabled=true;btn.textContent='Mengaktifkan…';
-    try{const d=await liveApi('POST','/api/console-agents',LWZ.agent);LWZ.created=d.agent}
+    const a=LWZ.agent;
+    try{const d=await liveApi('POST','/api/console-agents',{name:a.name,role:a.role,persona:a.persona,color:a.color,style:a.style});LWZ.created=d.agent}
     catch(e){toast(e.message);LWZ.busy=false;lwzRender();return}
+    // The picture after the agent exists; a failed upload keeps the agent.
+    if(LWZ.face){btn.textContent='Menyimpan avatar…';try{await liveApi('PUT','/api/console-agents/'+LWZ.created.id+'/avatar',{data:await forgeAsData(LWZ.face)})}catch(e){toast('Agent aktif, tapi avatar gagal: '+e.message)}}
     LWZ.busy=false;
     try{await lmaLoad()}catch(e){}
     lwzRender();return;

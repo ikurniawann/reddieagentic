@@ -45,9 +45,13 @@ test('the forge uploads the avatar only after the agent exists, as a shrunk squa
   assert.match(read('trial/live-multi.js'), /function lmaModal\(a\)\{forgeOpen\(a\|\|null\)\}/);
 });
 
-test('the wizard sends a style with the first agent', () => {
-  assert.match(read('trial/live-wizard.js'), /style:'professional'\}/);
-  assert.match(read('trial/live-wizard.js'), /#lwS button/);
+test('the wizard agent step is the same form as "Tambah Agent" and saves style and avatar', () => {
+  const WIZ = read('trial/live-wizard.js');
+  assert.match(WIZ, /\$\{forgeForm\(\)\}/);
+  assert.match(WIZ, /FG\.scope='#wz'/);
+  assert.match(WIZ, /\{name:a\.name,role:a\.role,persona:a\.persona,color:a\.color,style:a\.style\}/);
+  assert.match(WIZ, /\/avatar',\{data:await forgeAsData\(LWZ\.face\)\}/);
+  assert.doesNotMatch(WIZ, /id="lwN"|LWZ_ROLES/, 'the old fields are gone');
 });
 
 test('the built page carries the tutorial, the forge and agent faces', () => {
