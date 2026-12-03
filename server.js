@@ -485,7 +485,7 @@ const googleSso = createGoogleSso({
 // The only API routes a trial account can reach.
 const TRIAL_ALLOW = [
   /^\/api\/conversations(\/|$)/, /^\/api\/files\//, /^\/api\/agents\/[^/]+\/files(\/|$)/,
-  /^\/api\/dataroom\/folders(\/|$)/, /^\/api\/console\/summary$/, /^\/api\/office$/, /^\/api\/console-agents(\/|$)/, /^\/api\/trial\//
+  /^\/api\/dataroom\/folders(\/|$)/, /^\/api\/console\/summary$/, /^\/api\/office$/, /^\/api\/brain(\/|$)/, /^\/api\/console-agents(\/|$)/, /^\/api\/trial\//
 ];
 let trialCtx = null;
 if (TRIAL_SIGNUP) {
