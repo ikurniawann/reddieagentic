@@ -51,3 +51,5 @@ kategori, selain mengunggah foto sendiri.
   - Doodle belum punya gambar, jadi tabnya tidak tampil sampai ada file.
   - Agent yang sudah memakai preset lama tidak berubah, karena gambarnya tersimpan sebagai avatar agent.
   - 348 tes lulus.
+- 2026-12-03: Realistis ditambah 2 gambar pria (`realistis-3`, `realistis-4`), jadi berisi 4 gambar.
+  Doodle masih menunggu gambar.

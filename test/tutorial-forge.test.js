@@ -70,7 +70,7 @@ test('every preset avatar is a small WebP file the forge lists by category', () 
   assert.deepStrictEqual([...cats.matchAll(/^\s{2}\['(\w+)','([^']+)'/gm)].map((m) => m[2]), ['Robot', 'Realistis', 'Doodle', 'Cartoon']);
   assert.match(cats, /\.filter\(c=>c\[0\]==='robot'\|\|c\[2\]\.length\)/, 'an empty category shows no tab');
   const keys = [...cats.matchAll(/'((?:doodle|cartoon|realistis)-\d+)'/g)].map((m) => m[1]);
-  assert.strictEqual(keys.length, 7);
+  assert.strictEqual(keys.length, 9);
   assert.deepStrictEqual(fs.readdirSync(path.join(ROOT, 'public', 'assets', 'avatars')).sort(), keys.map((k) => k + '.webp').sort(), 'no file without a tab, no tab without a file');
   for (const k of keys) {
     const buf = fs.readFileSync(path.join(ROOT, 'public', 'assets', 'avatars', k + '.webp'));
