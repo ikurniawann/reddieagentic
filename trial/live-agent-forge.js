@@ -23,11 +23,11 @@ const FORGE_STATS=['Formal','Ramah','Detail'];
 // EPIC-052: ready-made faces, by category. Picking one uploads it as the
 // agent's own avatar, so it shows everywhere an uploaded picture does.
 // Owner's categories (2026-12-03): Robot, Realistis, Doodle, Cartoon. A
-// category without pictures yet (Doodle) shows no tab until files are added.
+// category without pictures shows no tab.
 const FORGE_FACE_CATS=[
   ['robot','Robot'],
   ['real','Realistis',['realistis-3','realistis-1','realistis-4','realistis-2']],
-  ['doodle','Doodle',[]],
+  ['doodle','Doodle',['doodle-1','doodle-2']],
   ['cartoon','Cartoon',['cartoon-1','cartoon-2','cartoon-3','cartoon-4','cartoon-5']]
 ].filter(c=>c[0]==='robot'||c[2].length);
 const forgePresetUrl=k=>'/assets/avatars/'+k+'.webp';

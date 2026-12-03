@@ -53,3 +53,5 @@ kategori, selain mengunggah foto sendiri.
   - 348 tes lulus.
 - 2026-12-03: Realistis ditambah 2 gambar pria (`realistis-3`, `realistis-4`), jadi berisi 4 gambar.
   Doodle masih menunggu gambar.
+- 2026-12-03: Doodle diisi 2 gambar (`doodle-1`, `doodle-2`, wanita dan pria berkacamata gaya 3D lembut).
+  Keempat tab (Robot, Realistis, Doodle, Cartoon) kini tampil.
