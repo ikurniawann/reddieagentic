@@ -123,6 +123,8 @@ test('a trial account reaches only the console and its own API', async () => {
   assert.strictEqual(preset.status, 200);
   assert.strictEqual(preset.headers.get('content-type'), 'image/webp');
   assert.strictEqual((await srv.request('/assets/avatars/../hg-logo.png', { headers: { cookie } })).status, 303, 'only the avatar files');
+  // EPIC-056: the ERP setup wizard opens for a trial account too.
+  assert.strictEqual((await srv.request('/erp-wizard', { headers: { cookie } })).status, 200);
 });
 
 test('a new trial account is an admin of its own workspace only, never of the team', async () => {
