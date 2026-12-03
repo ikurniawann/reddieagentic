@@ -66,11 +66,12 @@ test('the built page carries the tutorial, the forge and agent faces', () => {
 test('every preset avatar is a small WebP file the forge lists by category', () => {
   const FORGE_NOW = read('trial/live-agent-forge.js');
   const cats = FORGE_NOW.slice(FORGE_NOW.indexOf('const FORGE_FACE_CATS=['), FORGE_NOW.indexOf('const forgePresetUrl'));
-  assert.match(cats, /\['robot','Robot Reddie'\]/);
-  assert.match(cats, /\['doodle','Doodle',\[/);
-  assert.match(cats, /\['real','Realistis',\[/);
-  const keys = [...cats.matchAll(/'((?:doodle|realistis)-\d+)'/g)].map((m) => m[1]);
-  assert.strictEqual(keys.length, 5);
+  // Owner's four categories, in this order; Doodle has no pictures yet.
+  assert.deepStrictEqual([...cats.matchAll(/^\s{2}\['(\w+)','([^']+)'/gm)].map((m) => m[2]), ['Robot', 'Realistis', 'Doodle', 'Cartoon']);
+  assert.match(cats, /\.filter\(c=>c\[0\]==='robot'\|\|c\[2\]\.length\)/, 'an empty category shows no tab');
+  const keys = [...cats.matchAll(/'((?:doodle|cartoon|realistis)-\d+)'/g)].map((m) => m[1]);
+  assert.strictEqual(keys.length, 7);
+  assert.deepStrictEqual(fs.readdirSync(path.join(ROOT, 'public', 'assets', 'avatars')).sort(), keys.map((k) => k + '.webp').sort(), 'no file without a tab, no tab without a file');
   for (const k of keys) {
     const buf = fs.readFileSync(path.join(ROOT, 'public', 'assets', 'avatars', k + '.webp'));
     assert.strictEqual(buf.toString('latin1', 0, 4) + buf.toString('latin1', 8, 12), 'RIFFWEBP', k);
