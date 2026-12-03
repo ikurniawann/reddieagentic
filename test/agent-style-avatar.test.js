@@ -131,10 +131,10 @@ test('an admin uploads, replaces and removes an avatar; others only see it', asy
 });
 
 test('preset avatars are served to signed-in users only', async () => {
-  const res = await srv.request('/assets/avatars/doodle-1.webp', { headers: { cookie: member } });
+  const res = await srv.request('/assets/avatars/cartoon-1.webp', { headers: { cookie: member } });
   assert.strictEqual(res.status, 200);
   assert.strictEqual(res.headers.get('content-type'), 'image/webp');
-  assert.notStrictEqual((await srv.request('/assets/avatars/doodle-1.webp')).status, 200);
+  assert.notStrictEqual((await srv.request('/assets/avatars/cartoon-1.webp')).status, 200);
 });
 
 test('an SVG, a disguised file, or a picture over 256 KB is refused', async () => {

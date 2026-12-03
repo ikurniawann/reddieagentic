@@ -22,11 +22,14 @@ const FORGE_STYLES={
 const FORGE_STATS=['Formal','Ramah','Detail'];
 // EPIC-052: ready-made faces, by category. Picking one uploads it as the
 // agent's own avatar, so it shows everywhere an uploaded picture does.
+// Owner's categories (2026-12-03): Robot, Realistis, Doodle, Cartoon. A
+// category without pictures yet (Doodle) shows no tab until files are added.
 const FORGE_FACE_CATS=[
-  ['robot','Robot Reddie'],
-  ['doodle','Doodle',['doodle-1','doodle-2','doodle-3','doodle-4']],
-  ['real','Realistis',['realistis-1']]
-];
+  ['robot','Robot'],
+  ['real','Realistis',['realistis-1','realistis-2']],
+  ['doodle','Doodle',[]],
+  ['cartoon','Cartoon',['cartoon-1','cartoon-2','cartoon-3','cartoon-4','cartoon-5']]
+].filter(c=>c[0]==='robot'||c[2].length);
 const forgePresetUrl=k=>'/assets/avatars/'+k+'.webp';
 // scope: where the form lives ('#forge' dialog, or '#wz' for the setup wizard's agent step).
 // onChange: called after every change (the wizard redraws its preview).
@@ -91,7 +94,7 @@ function forgeCss(){
 
 function forgeOpen(a){
   forgeCss();
-  FG.ed=!!a;FG.face=undefined;FG.busy=false;FG.cat=a&&a.avatar?'doodle':'robot';FG.scope='#forge';FG.onChange=null;
+  FG.ed=!!a;FG.face=undefined;FG.busy=false;FG.cat=a&&a.avatar?'cartoon':'robot';FG.scope='#forge';FG.onChange=null;
   FG.a=Object.assign({name:'',role:FORGE_CLASSES[0][0],persona:'',color:LMA_COLORS[0],style:'professional',avatar:null},a||{});
   if(FG.ed&&!FG.a.style)FG.a.style=null;
   let box=$('#forge');

@@ -45,3 +45,9 @@ kategori, selain mengunggah foto sendiri.
     trial ke `/console`. Sekarang `/assets/avatars/*.webp` disajikan untuk semua akun yang sudah login.
   - Kategori "Bukan doodle" diganti nama menjadi "Realistis".
   - Tes baru di `test/trial-accounts.test.js`. 348 tes lulus.
+- 2026-12-03: kategori diganti sesuai owner menjadi Robot, Realistis, Doodle, Cartoon.
+  - Cartoon berisi 5 gambar (`cartoon-1..5.webp`, termasuk 3 gambar yang dulu di tab Doodle).
+  - Realistis berisi `realistis-1` dan `realistis-2` (wanita bergaun merah, dulu `doodle-2`).
+  - Doodle belum punya gambar, jadi tabnya tidak tampil sampai ada file.
+  - Agent yang sudah memakai preset lama tidak berubah, karena gambarnya tersimpan sebagai avatar agent.
+  - 348 tes lulus.
