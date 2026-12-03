@@ -1109,6 +1109,20 @@ function servePreset(res, urlPath) {
     res.end(data);
   });
 }
+// EPIC-056: the owner's Reddie ERP setup wizard, shown in the console's upgrade
+// dialog (an iframe). Its own CSP: the console may frame it, it loads Google
+// Fonts and the agent pictures from the owner's site, and it talks to nothing.
+const ERP_WIZARD = path.join(ROOT, 'trial', 'erp-wizard.html');
+const ERP_WIZARD_CSP = ["default-src 'none'", "script-src 'unsafe-inline'", "style-src 'unsafe-inline' https://fonts.googleapis.com",
+  'font-src https://fonts.gstatic.com', "img-src 'self' data: https://irfanarsandi.com", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'self'"].join('; ');
+function serveErpWizard(res) {
+  fs.readFile(ERP_WIZARD, (err, data) => {
+    if (err) { res.writeHead(404); res.end('Not found'); return; }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': ERP_WIZARD_CSP,
+      'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'private, no-cache' });
+    res.end(data);
+  });
+}
 const PUBLIC_PATHS = new Set(['/assets/hg-logo.png', '/assets/login/reddie-logotype.webp', '/assets/login/reddie-character.webp']);
 const HOST_RE = /^[A-Za-z0-9.-]+(:\d{1,5})?$/;
 
@@ -1280,6 +1294,7 @@ const server = http.createServer((req, res) => {
     if (urlNoQuery === '/console' && req.method === 'GET') { handleConsolePage(req, res, user, true); return; }
     // EPIC-052: the preset avatars of the agent form (static files).
     if (req.method === 'GET' && AVATAR_PRESET_RE.test(urlNoQuery)) { req.resume(); servePreset(res, urlNoQuery); return; }
+    if (req.method === 'GET' && urlNoQuery === '/erp-wizard') { req.resume(); serveErpWizard(res); return; }
     if (urlNoQuery === '/upload' && req.method === 'POST') { handleUpload(req, res, user, trialCtx); return; }
     if (urlNoQuery === '/api/me' && req.method === 'GET') {
       req.resume();
@@ -1350,6 +1365,8 @@ const server = http.createServer((req, res) => {
   // Local Connection page of the console (EPIC-036). Team accounts only:
   // trial accounts never get past the trial block above.
   if (urlNoQuery === '/api/local' || urlNoQuery.startsWith('/api/local/')) { handleLocalApi(req, res, user, urlNoQuery, reqUrl); return; }
+
+  if (req.method === 'GET' && urlNoQuery === '/erp-wizard') { req.resume(); serveErpWizard(res); return; }
 
   // Console (EPIC-027). Below the login gate: `user` is set here.
   if (CONSOLE_ON && urlNoQuery === '/console' && req.method === 'GET') { handleConsolePage(req, res, user); return; }

@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reddie ERP &amp; OS — Setup Wizard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#141416}
+a{text-decoration:none}
+/* WIT OS onboarding (First Boot) */
+/* ══════════════════════════════════════════
+   FIRST BOOT WIZARD — Napster OS design language
+   (Plus Jakarta Sans · dune wallpapers · light glass windows · gradient tile icons)
+══════════════════════════════════════════ */
+#fb-wizard{
+  --accent:#d7372b; --spring:cubic-bezier(.34,1.4,.55,1); --smooth:cubic-bezier(.22,.8,.24,1);
+  --a-bg:#f6f6f5; --a-card:#ffffff; --a-card2:#f4f4f5; --a-line:rgba(24,24,27,.08);
+  --a-tx:#18181b; --a-tx2:#71717a; --a-hover:rgba(24,24,27,.045); --a-sel:color-mix(in srgb,var(--accent) 9%,transparent);
+  --w-glass:#f6f6f5; --a-bar:#ffffff; --a-wbd:rgba(24,24,27,.08);
+  --p-bg:#ffffff; --p-bd:rgba(24,24,27,.08);
+  --sb-bg:#1c1c1e; --sb-hover:#2a2a2d; --sb-tx:#f4f4f5; --sb-tx2:#a1a1aa; --sb-line:rgba(255,255,255,.08);
+  zoom:.85;
+  position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;overflow:hidden;
+  font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:#fff;-webkit-font-smoothing:antialiased;
+}
+#fb-wizard.dark{
+  --a-bg:#141416; --a-card:#1f1f22; --a-card2:#27272a; --a-line:rgba(255,255,255,.08);
+  --a-tx:#f4f4f5; --a-tx2:#a1a1aa; --a-hover:rgba(255,255,255,.06); --a-sel:color-mix(in srgb,var(--accent) 20%,transparent);
+  --w-glass:#141416; --a-bar:#1a1a1d; --a-wbd:rgba(255,255,255,.08);
+  --p-bg:#1f1f22; --p-bd:rgba(255,255,255,.08); --sb-bg:#0f0f11;
+}
+#fb-wizard.show{display:flex}
+#fb-wizard button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#fb-wizard input{font-family:inherit}
+#fb-wizard svg{display:block}
+#fb-wizard .ico{flex:none}
+
+/* wallpaper */
+#fbw-wall{position:absolute;inset:0;z-index:0;background:radial-gradient(1100px 520px at 88% -8%,rgba(255,196,186,.55),transparent 60%),radial-gradient(900px 500px at 5% 110%,rgba(228,228,231,.9),transparent 60%),#efefee}
+#fb-wizard.dark #fbw-wall{background:radial-gradient(1100px 520px at 88% -8%,rgba(215,55,43,.18),transparent 60%),#0c0c0e}
+#fbw-wall>div{position:absolute;inset:0;transition:opacity .8s ease}
+#fbw-wall svg{width:100%;height:100%}
+
+@keyframes fbwIn{from{opacity:0;transform:translateY(24px) scale(.96)}}
+@keyframes fbwUp{from{opacity:0;transform:translateY(12px)}}
+@keyframes fbwSpin{to{transform:rotate(360deg)}}
+
+/* ── WELCOME (lock-screen style) ───────────────── */
+.fb-welcome{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 20px 120px;overflow:auto}
+.fbw-clock{text-align:center;margin-bottom:34px;animation:fbwUp .6s var(--smooth)}
+.fbw-clock{color:#fff;text-shadow:0 6px 30px rgba(40,0,0,.35)}
+.fbw-clock b{display:block;font-size:84px;font-weight:300;letter-spacing:-.03em;line-height:1}
+.fbw-clock span{display:block;font-size:14px;font-weight:500;margin-top:8px;color:rgba(255,255,255,.82)}
+.fbw-hero{position:relative;width:440px;max-width:100%;animation:fbwIn .6s var(--spring)}
+.fbw-card{position:relative;z-index:1;border-radius:22px;padding:30px 30px 24px;background:var(--p-bg);color:var(--a-tx);border:1px solid var(--p-bd);
+  box-shadow:0 1px 2px rgba(24,24,27,.04),0 24px 60px -28px rgba(24,24,27,.28);text-align:center}
+.fbw-brand{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:18px}
+.fbw-brand .mk{width:58px;height:58px}
+.fbw-brand .wm{font-size:26px;font-weight:800;letter-spacing:-.03em}
+.fbw-brand .wm em,.fbw-bar .wm em,.fbw-nav-brand em{color:#ef4444;font-style:normal}
+.fbw-small{font-size:13px;color:var(--a-tx2);font-weight:500}
+.fbw-title{font-size:36px;font-weight:800;letter-spacing:-.03em;line-height:1.05;margin:2px 0 10px;color:var(--a-tx)}
+.fbw-title em{font-style:normal;color:var(--accent)}
+.fbw-sub{font-size:14px;color:var(--a-tx2);line-height:1.55;margin-bottom:20px}
+.fbw-pass{display:flex;align-items:center;gap:10px;height:46px;padding:0 5px 0 14px;border-radius:13px;background:var(--a-card);border:1px solid var(--a-line);color:var(--a-tx2);transition:box-shadow .2s,border-color .2s}
+.fbw-pass:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.fbw-pass input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--a-tx);font-size:13.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.fbw-pass input::placeholder{color:var(--a-tx2);letter-spacing:0;text-transform:none;font-weight:500}
+.fbw-unlock{height:36px;padding:0 14px;border-radius:9px;font-size:12.5px;font-weight:700;background:var(--a-card);color:var(--a-tx);border:1px solid var(--a-line)!important;transition:background .2s}
+.fbw-unlock:hover{background:var(--a-hover)}
+.fb-voucher-msg{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600;min-height:18px;margin:9px 0 6px}
+.fb-voucher-msg.ok{color:#16a34a}
+.fb-voucher-msg.err{color:#e5484d}
+#fb-start-btn{width:100%;height:46px;border-radius:13px;font-size:14px;font-weight:700;color:#fff!important;display:flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--accent)!important;box-shadow:0 12px 24px -12px color-mix(in srgb,var(--accent) 85%,transparent);transition:transform .25s var(--spring),opacity .2s,box-shadow .2s;opacity:.45;pointer-events:none}
+#fb-start-btn.on{opacity:1;pointer-events:auto}
+#fb-start-btn.on:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.fbw-hint{font-size:11.5px;color:var(--a-tx2);margin-top:12px}
+.fbw-feats{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:2;display:flex;gap:10px;padding:8px;border-radius:22px;
+  background:var(--sb-bg);border:1px solid rgba(255,255,255,.06);color:var(--sb-tx);
+  box-shadow:0 20px 44px -20px rgba(24,24,27,.55);animation:fbwUp .7s var(--smooth) .1s both}
+.fbw-feat{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:14px;width:220px;transition:background .2s}
+.fbw-feat:hover{background:var(--sb-hover)}
+.fbw-feat .ic{width:38px;height:38px;flex:none;border-radius:11px;display:grid;place-items:center;background:var(--sb-hover);color:#fff}
+.fbw-feat .ic svg{width:19px;height:19px}
+.fbw-feat b{display:block;font-size:12.5px;font-weight:700}
+.fbw-feat small{display:block;font-size:10.5px;color:var(--sb-tx2);line-height:1.35;margin-top:1px}
+
+/* ── SETUP WINDOW ─────────────────────────────── */
+.fb-layout{position:relative;z-index:2;flex:1;display:flex;align-items:center;justify-content:center;padding:22px;min-height:0}
+.fbw-win{width:min(1280px,100%);height:100%;max-height:860px;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;
+  background:var(--w-glass);color:var(--a-tx);border:1px solid var(--a-wbd);box-shadow:0 30px 80px -30px rgba(24,24,27,.45);animation:fbwIn .5s var(--spring)}
+.fbw-bar{display:flex;align-items:center;gap:10px;height:46px;padding:0 8px 0 14px;flex:none;background:var(--a-bar);border-bottom:1px solid var(--a-line)}
+.fbw-bar .mk{width:22px;height:22px}
+.fbw-bar .wm{font-size:13px;font-weight:700}
+.fbw-bar .wm span{font-weight:500;color:var(--a-tx2);margin-left:6px}
+.fbw-bar .pill{margin-left:10px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;background:var(--a-sel);color:var(--accent)}
+.fbw-ctl .seg{display:flex;padding:3px;border-radius:9px;background:var(--a-card2);margin-right:4px}
+.fbw-ctl{margin-left:auto;display:flex;gap:2px}
+.fbw-ctl button{height:30px;min-width:34px;padding:0 8px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600;color:var(--a-tx)!important}
+.fbw-ctl button:hover{background:var(--a-hover)}
+.fbw-ctl button.x:hover{background:var(--accent);color:#fff!important}
+.fbw-body{flex:1;display:grid;grid-template-columns:268px 1fr;min-height:0}
+
+/* sidebar (Settings-style nav) */
+.fb-sidebar{display:flex;flex-direction:column;padding:18px 12px 12px;background:var(--sb-bg);color:var(--sb-tx);overflow:auto;scrollbar-width:none}
+.fb-sidebar::-webkit-scrollbar{display:none}
+.fb-sb-head{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sb-tx2);padding:0 12px;margin-bottom:8px}
+.fb-sb-prog{height:5px;border-radius:5px;background:var(--sb-hover);margin:0 12px 14px;overflow:hidden}
+.fb-sb-prog i{display:block;height:100%;border-radius:5px;background:var(--accent);transition:width .5s var(--smooth)}
+.fb-steps{display:flex;flex-direction:column;gap:1px;flex:1}
+.fb-step{position:relative;display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:10px;transition:background .2s}
+.fb-step.active{background:var(--sb-hover)}
+.fb-step.active::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:3px;background:var(--accent)}
+.fb-step-num{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11.5px;font-weight:700;color:var(--sb-tx2);box-shadow:inset 0 0 0 1.5px var(--sb-line);transition:all .25s}
+.fb-step.active .fb-step-num{background:var(--accent);color:#fff;box-shadow:0 4px 12px -4px color-mix(in srgb,var(--accent) 80%,transparent)}
+.fb-step.done .fb-step-num{background:color-mix(in srgb,var(--accent) 22%,transparent);color:#ff8a80;box-shadow:none}
+.fb-step-info{min-width:0}
+.fb-step-t{font-size:13px;font-weight:600;color:var(--sb-tx)}
+.fb-step:not(.active):not(.done) .fb-step-t{color:var(--sb-tx2);font-weight:500}
+.fb-step-d{font-size:11px;color:var(--sb-tx2);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-step.done .fb-step-d{color:#ff8a80;font-weight:600;opacity:1}
+.fb-help{display:flex;align-items:center;gap:11px;margin:12px 0 0;padding:12px;border-radius:12px;background:var(--sb-hover)}
+.fb-help .ic{width:32px;height:32px;flex:none;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.08);color:#fff}
+.fb-help .ic svg{width:17px;height:17px}
+.fb-help-t{font-size:12.5px;font-weight:700}
+.fb-help-d{font-size:11px;color:var(--sb-tx2)}
+
+/* main */
+.fb-main{position:relative;display:flex;flex-direction:column;overflow-y:auto;min-width:0;background:var(--a-bg);padding:26px 32px 0;scrollbar-width:thin}
+.fb-main>*{animation:fbwUp .4s var(--smooth) both}
+.fb-main.same>*{animation:none}
+.fb-step-label{display:inline-flex;align-self:flex-start;font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;background:var(--a-sel);color:var(--accent);margin-bottom:10px}
+.fb-title{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin-bottom:8px}
+.fb-desc{font-size:13.5px;color:var(--a-tx2);line-height:1.55;margin-bottom:22px;max-width:580px}
+
+.fb-grid{display:grid;gap:12px;margin-bottom:18px}
+.fb-grid.cols-4{grid-template-columns:repeat(4,1fr)}
+.fb-grid.cols-5{grid-template-columns:repeat(5,1fr)}
+.fb-grid.cols-3{grid-template-columns:repeat(3,1fr)}
+.fb-grid.cols-2{grid-template-columns:repeat(2,1fr)}
+.fb-card{position:relative;border-radius:14px;padding:18px 16px;cursor:pointer;background:var(--a-card);border:1px solid var(--a-line);text-align:center;color:var(--a-tx);
+  transition:transform .3s var(--spring),box-shadow .2s,border-color .2s,background .2s}
+.fb-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px -12px rgba(20,10,40,.28)}
+.fb-card.sel{border-color:var(--accent);background:linear-gradient(var(--a-sel),var(--a-sel)),var(--a-card);box-shadow:0 0 0 1px var(--accent),0 12px 26px -14px color-mix(in srgb,var(--accent) 60%,transparent)}
+.fb-card-check{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;transform:scale(0);transition:transform .3s var(--spring);z-index:3}
+.fb-card.sel .fb-card-check{transform:scale(1)}
+.fb-card .ic{width:54px;height:54px;margin:2px auto 12px}
+.fb-card-t{font-size:15px;font-weight:700;margin-bottom:5px}
+.fb-card-d{font-size:12px;color:var(--a-tx2);line-height:1.45;margin-bottom:12px;min-height:34px}
+.fb-card-tags{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}
+.fb-card-tags span{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;padding:3px 8px 3px 6px;border-radius:7px;background:var(--a-card2);color:var(--a-tx2)}
+.fb-size-foot{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--a-tx2);border-top:1px solid var(--a-line);padding-top:10px}
+
+/* department check cards */
+.fb-check-card{display:flex;gap:13px;align-items:flex-start;text-align:left;padding:14px 14px}
+.fb-check-card .ic{width:42px;height:42px;margin:0;flex:none}
+.fb-cc-body{flex:1;min-width:0}
+.fb-cc-t{font-size:13.5px;font-weight:700;margin-bottom:3px}
+.fb-cc-d{font-size:11.5px;color:var(--a-tx2);line-height:1.45}
+.fb-cc-check,.fb-app-cb{width:20px;height:20px;border-radius:6px;flex:none;display:grid;place-items:center;color:transparent;box-shadow:inset 0 0 0 1.5px var(--a-tx2);opacity:.85;transition:background .2s,box-shadow .2s,color .2s,transform .25s var(--spring)}
+.fb-check-card.sel .fb-cc-check,.fb-app-cb.on{background:var(--accent);box-shadow:none;color:#fff;opacity:1}
+.fb-check-card.sel{box-shadow:0 0 0 1px var(--accent)}
+
+/* apps */
+.fb-tools{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:-6px 0 14px}
+.fb-tools small{font-size:12px;color:var(--a-tx2)}
+.fb-app-group{text-align:left;cursor:default;padding:14px}
+.fb-app-group:hover{transform:none;box-shadow:none}
+.fb-app-head{display:flex;gap:10px;align-items:center;margin-bottom:8px;padding-bottom:10px;border-bottom:1px solid var(--a-line)}
+.fb-app-head .ic{width:34px;height:34px;margin:0}
+.fb-app-head b{font-size:13.5px;font-weight:700}
+.fb-app-head small{display:block;font-size:11px;color:var(--a-tx2)}
+.fb-app-item{display:flex;align-items:center;gap:9px;padding:5px 6px;margin:0 -6px;border-radius:8px;cursor:pointer;font-size:12.5px;color:var(--a-tx)}
+.fb-app-item:hover{background:var(--a-hover)}
+.fb-app-item:active .fb-app-cb{transform:scale(.88)}
+
+/* buttons */
+.fb-btn{height:40px;padding:0 18px;border-radius:11px;font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;
+  background:var(--a-card)!important;color:var(--a-tx)!important;border:1px solid var(--a-line)!important;transition:background .2s,transform .25s var(--spring)}
+.fb-btn:hover{background:var(--a-card2)!important}
+.fb-btn.sm{height:34px;padding:0 13px;font-size:12.5px;border-radius:9px}
+.fb-btn-next{height:42px;padding:0 22px;border-radius:11px;font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;
+  background:var(--accent)!important;color:#fff!important;box-shadow:0 10px 22px -10px color-mix(in srgb,var(--accent) 90%,transparent);transition:transform .25s var(--spring),filter .2s,opacity .2s}
+.fb-btn-next:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.fb-btn-next:disabled{opacity:.4;cursor:not-allowed;transform:none;filter:none;box-shadow:none}
+.fb-btn-next.grad{background:var(--accent)!important}
+
+/* footer (sticky action bar) */
+.fb-footer{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:auto -32px 0;padding:14px 32px;
+  background:color-mix(in srgb,var(--a-bg) 82%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--a-line)}
+.fb-spacer{height:6px;flex:none}
+.fb-selbar{display:flex;align-items:center;gap:12px;flex:1;padding:10px 14px;border-radius:12px;background:var(--a-card);border:1px solid var(--a-line);min-width:0}
+.fb-selbar .ic{width:32px;height:32px;flex:none}
+.fb-selbar-t{font-size:12.5px;font-weight:700}
+.fb-selbar-d{font-size:11.5px;color:var(--a-tx2);line-height:1.4}
+.fb-footer .fb-selbar{padding:7px 12px}
+
+/* plans */
+.fb-plan-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:8px 0 16px}
+.fb-plan{position:relative;border-radius:16px;padding:20px 16px 16px;cursor:pointer;background:var(--a-card);border:1px solid var(--a-line);display:flex;flex-direction:column;
+  transition:transform .3s var(--spring),box-shadow .2s,border-color .2s}
+.fb-plan:hover{transform:translateY(-3px);box-shadow:0 14px 30px -14px rgba(20,10,40,.3)}
+.fb-plan.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 16px 34px -18px color-mix(in srgb,var(--accent) 70%,transparent)}
+.fb-plan-badge{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;letter-spacing:.05em;padding:4px 11px;border-radius:7px;white-space:nowrap;color:#fff;background:var(--accent)}
+.fb-plan-top{display:flex;align-items:center;gap:11px;margin-bottom:14px}
+.fb-plan-top .ic{width:42px;height:42px}
+.fb-plan-name{font-size:18px;font-weight:800;letter-spacing:-.01em}
+.fb-plan-tag{font-size:11.5px;color:var(--a-tx2)}
+.fb-plan-price{font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--a-tx)}
+.fb-plan-price .cur{font-size:13px;font-weight:700}
+.fb-plan-price .per{font-size:11.5px;color:var(--a-tx2);font-weight:500}
+.fb-plan-sub{font-size:11px;color:var(--a-tx2);margin-top:2px}
+.fb-plan-feats{margin:12px 0;flex:1}
+.fb-plan-feat{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--a-tx);padding:3.5px 0}
+.fb-plan-feat .ico{color:#16a34a}
+.fb-plan-fit{border-top:1px solid var(--a-line);padding-top:11px;margin-bottom:12px}
+.fb-plan-fit-label{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--a-tx2);margin-bottom:7px}
+.fb-plan-fit-tags{display:flex;flex-wrap:wrap;gap:5px}
+.fb-plan-fit-tags span{font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:7px;background:var(--a-card2);color:var(--a-tx2)}
+.fb-plan-cta{width:100%;height:38px;border-radius:10px;font-size:13px;font-weight:700;color:var(--accent)!important;background:var(--a-card)!important;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent)!important;transition:filter .2s,background .2s}
+.fb-plan.sel .fb-plan-cta{background:var(--accent)!important;color:#fff!important;border-color:transparent!important}
+.fb-plan-cta:hover{filter:brightness(1.1)}
+.fb-plan-trial{text-align:center;font-size:11px;color:var(--a-tx2);margin-top:7px}
+.fb-trust{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px;border-radius:14px;background:var(--a-card);border:1px solid var(--a-line);margin-bottom:18px}
+.fb-trust-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px}
+.fb-trust-item>.ico{color:var(--accent)}
+.fb-trust-t{font-size:12px;font-weight:700}
+.fb-trust-d{font-size:10.5px;color:var(--a-tx2)}
+
+/* payment */
+.fb-pay-wrap{display:grid;grid-template-columns:1fr 310px;gap:16px;margin-bottom:18px}
+.fb-plan-summary{display:flex;align-items:center;gap:14px;padding:16px;border-radius:14px;background:var(--a-card);border:1px solid var(--a-line)}
+.fb-plan-summary .ic{width:44px;height:44px;flex:none}
+.fb-sec-t{font-size:14px;font-weight:700;margin:20px 0 10px}
+.fb-pay-methods{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.fb-pay-card{position:relative;border-radius:14px;padding:14px 10px 12px;cursor:pointer;background:var(--a-card);border:1px solid var(--a-line);text-align:center;transition:transform .3s var(--spring),box-shadow .2s,border-color .2s}
+.fb-pay-card:hover{transform:translateY(-2px)}
+.fb-pay-card.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:linear-gradient(var(--a-sel),var(--a-sel)),var(--a-card)}
+.fb-pay-card .fb-card-check{top:8px;right:8px;width:20px;height:20px}
+.fb-pay-card.sel .fb-card-check{transform:scale(1)}
+.fb-pay-card .ic{width:40px;height:40px;margin:0 auto 10px}
+.fb-pay-name{font-size:12.5px;font-weight:700;margin-bottom:5px}
+.fb-pay-d{font-size:10.5px;color:var(--a-tx2);line-height:1.4;margin-bottom:8px;min-height:44px}
+.fb-pay-brands{font-size:10px;font-weight:600;color:var(--a-tx2);line-height:1.5}
+.fb-pay-notes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.fb-pay-note{display:flex;gap:12px;align-items:flex-start;padding:13px;border-radius:12px;background:var(--a-card);border:1px solid var(--a-line)}
+.fb-pay-note .ic{width:34px;height:34px;flex:none}
+.fb-pay-note-t{font-size:12.5px;font-weight:700}
+.fb-pay-note-d{font-size:11px;color:var(--a-tx2);line-height:1.45}
+.fb-pay-right{padding:20px;border-radius:16px;background:var(--a-card);border:1px solid var(--a-line);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 25%,transparent),0 18px 40px -20px rgba(20,10,40,.35);text-align:center;align-self:start}
+.fb-qris-title{font-size:15px;font-weight:800;margin-bottom:4px}
+.fb-qris-sub{font-size:11.5px;color:var(--a-tx2);line-height:1.45;margin-bottom:16px}
+.fb-qris-box{background:#fff;border-radius:14px;padding:16px;margin:0 auto 14px;width:200px;height:200px;display:grid;place-items:center;border:1px solid rgba(15,23,42,.08)}
+.fb-qris-box svg{width:100%;height:100%}
+.fb-qris-box .ic{width:84px;height:84px}
+.fb-qris-row{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--a-tx2);padding:9px 12px;border-radius:10px;background:var(--a-card2);margin-bottom:8px}
+.fb-qris-row b{color:var(--a-tx);font-weight:700}
+.fb-qris-timer{padding:10px;border-radius:10px;background:var(--a-card2)}
+.fb-qris-timer small{display:block;font-size:11px;color:var(--a-tx2)}
+.fb-qris-timer b{font-size:22px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.fb-vat{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--a-tx2)}
+
+/* AI agents */
+.fb-agent-ico{width:100%;height:132px;border-radius:12px;margin:0 0 12px;display:grid;place-items:center;position:relative;overflow:hidden}
+.fb-agent-ico .ic{width:56px;height:56px;margin:0}
+.fb-agent-img{height:100%;width:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 10px 14px rgba(20,10,40,.3))}
+.fb-agent-name{display:flex;align-items:center;justify-content:center;gap:7px}
+.fb-agent-name .ic{width:20px;height:20px;margin:0}
+.fb-agent-tags{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+.fb-agent-tag{font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:7px;background:var(--a-card2);color:var(--a-tx2)}
+.fb-telegram{margin:4px 0 18px;padding:16px 18px;border-radius:14px;background:var(--a-card);border:1px solid var(--a-line)}
+.fb-tg-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.fb-tg-head .ic{width:40px;height:40px;flex:none}
+.fb-tg-t{font-size:14px;font-weight:700}
+.fb-tg-d{font-size:12px;color:var(--a-tx2);line-height:1.4}
+.fb-tg-status{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:7px;background:var(--a-card2);color:var(--a-tx2);white-space:nowrap}
+.fb-tg-status.ok{background:rgba(22,163,74,.12);color:#16a34a}
+.fb-tg-status.err{background:rgba(229,72,77,.12);color:#e5484d}
+.fb-tg-fields{display:flex;gap:12px;align-items:flex-end}
+.fb-tg-field{flex:1}
+.fb-tg-field label{display:block;font-size:11.5px;font-weight:600;color:var(--a-tx2);margin-bottom:6px}
+.fb-tg-field input{width:100%;height:38px;padding:0 12px;border-radius:9px;background:var(--a-card2);color:var(--a-tx);border:1px solid var(--a-line);font-size:12.5px;font-weight:500;outline:none;transition:border-color .2s,box-shadow .2s}
+.fb-tg-field input::placeholder{color:var(--a-tx2)}
+.fb-tg-field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent)}
+.fb-tg-btn{height:38px;padding:0 18px;border-radius:9px;display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:#fff!important;background:var(--sb-bg)!important;transition:filter .2s,transform .25s var(--spring)}
+.fb-tg-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+
+/* themes */
+.fb-theme-card{padding:0;overflow:hidden;text-align:left}
+.fb-theme-img{height:124px;position:relative;overflow:hidden;border-bottom:1px solid var(--a-line)}
+.fb-theme-img svg{width:100%;height:100%}
+.fb-theme-img .mini{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:4px;padding:4px 6px;border-radius:9px;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(8px)}
+.fb-theme-img .mini i{width:14px;height:14px;border-radius:4px;background:rgba(255,255,255,.8)}
+.fb-theme-body{padding:13px 15px 15px}
+.fb-theme-t{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
+.fb-theme-badge{font-size:9.5px;font-weight:800;letter-spacing:.04em;padding:2px 7px;border-radius:6px;background:var(--a-sel);color:var(--accent)}
+.fb-theme-d{font-size:11.5px;color:var(--a-tx2);line-height:1.45}
+.fb-theme-dots{display:flex;gap:5px;margin-top:10px}
+.fb-theme-dot{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+
+/* install */
+.fb-prog-card{padding:16px 18px;border-radius:14px;background:var(--a-card);border:1px solid var(--a-line);margin-bottom:12px}
+.fb-prog-head{display:flex;justify-content:space-between;align-items:center}
+.fb-prog-head b{font-size:14px;font-weight:700}
+.fb-prog-head span{font-size:18px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.fb-progress-bar{height:8px;border-radius:8px;background:var(--a-card2);overflow:hidden;margin:10px 0 7px}
+.fb-progress-fill{height:100%;border-radius:8px;background:var(--accent);width:0%;transition:width .3s ease}
+.fb-eta{font-size:11.5px;color:var(--a-tx2)}
+.fb-install-list{border-radius:14px;background:var(--a-card);border:1px solid var(--a-line);padding:4px 16px;margin-bottom:14px}
+.fb-install-row{display:flex;align-items:center;gap:13px;padding:11px 0;border-bottom:1px solid var(--a-line)}
+.fb-install-row:last-child{border-bottom:0}
+.fb-install-row .ic{width:38px;height:38px;flex:none}
+.fb-install-info{flex:1;min-width:0}
+.fb-install-t{font-size:13px;font-weight:700}
+.fb-install-d{font-size:11.5px;color:var(--a-tx2)}
+.fb-install-stat{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--a-tx2);font-variant-numeric:tabular-nums}
+.fb-install-stat.run{color:var(--accent)}
+.fb-install-stat.ok{color:#16a34a}
+.fb-spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:fbwSpin .8s linear infinite;opacity:.9}
+.fb-spin.idle{animation:none;opacity:.35;border-right-color:currentColor}
+
+/* done */
+.fb-done-hero{display:flex;align-items:center;gap:18px;padding:18px;border-radius:16px;margin-bottom:12px;color:#fff;position:relative;overflow:hidden;background:radial-gradient(500px 200px at 100% 0,color-mix(in srgb,var(--accent) 45%,transparent),transparent 70%),var(--sb-bg)}
+.fb-done-hero::before{content:"";position:absolute;inset:-20%;background:repeating-linear-gradient(115deg,transparent 0 16px,rgba(255,255,255,.05) 16px 32px)}
+.fb-done-hero .mk{width:56px;height:56px;position:relative}
+.fb-done-hero b{display:block;font-size:16px;font-weight:800;position:relative}
+.fb-done-hero small{display:block;font-size:12px;opacity:.8;position:relative}
+.fb-done-list{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.fb-done-row{display:flex;align-items:center;gap:13px;padding:14px 16px;border-radius:14px;background:var(--a-card);border:1px solid var(--a-line);animation:fbwUp .45s var(--spring) both}
+.fb-done-row .ic{width:40px;height:40px;flex:none}
+.fb-done-info{flex:1;min-width:0}
+.fb-done-t{font-size:13.5px;font-weight:700}
+.fb-done-d{font-size:11.5px;color:var(--a-tx2)}
+.fb-done-check{width:24px;height:24px;border-radius:50%;background:#16a34a;color:#fff;display:grid;place-items:center;flex:none}
+.fb-kbd{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 5px;border-radius:5px;border:1px solid var(--a-line);background:var(--a-card2);font-size:10.5px;font-weight:700;color:var(--a-tx)}
+
+/* mobile progress strip (shown when sidebar hidden) */
+.fb-mprog{display:none}
+
+@media(max-width:1100px){
+  .fb-grid.cols-5{grid-template-columns:repeat(3,1fr)}
+  .fb-plan-grid{grid-template-columns:repeat(2,1fr)}
+  .fb-pay-methods{grid-template-columns:repeat(3,1fr)}
+  .fb-trust{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:900px){
+  .fb-layout{padding:0}
+  .fbw-win{max-height:none;border-radius:0;border:0}
+  .fbw-body{grid-template-columns:1fr}
+  .fb-sidebar{display:none}
+  .fbw-bar .wm span{display:none}
+  .fb-mprog{display:block;padding:10px 14px;background:var(--a-side);border-bottom:1px solid var(--a-line)}
+  .fb-mprog .t{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;margin-bottom:7px}
+  .fb-mprog .t span{color:var(--a-tx2);font-weight:600}
+  .fb-mprog .fb-sb-prog{margin:0}
+  .fb-main{padding:20px 18px 0}
+  .fb-footer{margin:auto -18px 0;padding:12px 18px;flex-direction:column;align-items:stretch;gap:8px}
+  .fb-footer .fb-selbar{order:-1;flex:none;width:100%}
+  .fb-footer .fb-btn-next{order:1;width:100%}
+  .fb-footer .fb-btn{order:2;width:100%}
+  .fb-title{font-size:24px}
+  .fb-desc{font-size:13px;margin-bottom:18px}
+  .fb-grid.cols-4,.fb-grid.cols-5,.fb-grid.cols-3{grid-template-columns:repeat(2,1fr)}
+  .fb-pay-wrap{grid-template-columns:1fr}
+  .fb-pay-right{order:-1}
+  .fb-done-list{grid-template-columns:1fr}
+  .fbw-feats{display:none}
+  .fb-welcome{padding-bottom:40px}
+  .fbw-clock b{font-size:64px}
+}
+@media(max-width:560px){
+  .fb-title br{display:none}
+  .fb-grid.cols-4,.fb-grid.cols-5,.fb-grid.cols-3,.fb-grid.cols-2,.fb-plan-grid{grid-template-columns:1fr;gap:10px}
+  .fb-card-d{min-height:0}
+  .fb-pay-methods{grid-template-columns:repeat(2,1fr);gap:8px}
+  .fb-pay-d{min-height:0}
+  .fb-pay-notes{grid-template-columns:1fr}
+  .fb-trust{grid-template-columns:1fr 1fr}
+  .fb-tg-fields{flex-direction:column;align-items:stretch}
+  .fb-tg-head{flex-wrap:wrap}
+  .fb-tools{flex-direction:column;align-items:flex-start}
+  .fbw-card{padding:26px 20px 20px}
+  .fbw-title{font-size:34px}
+  .fbw-clock{margin-bottom:28px}
+  .fbw-clock b{font-size:54px}
+  .fbw-bar .pill{display:none}
+  .fbw-ctl .lbl{display:none}
+}
+
+
+#fb-wizard{transition:opacity .5s ease}
+#fb-wizard.leaving{opacity:0;pointer-events:none}
+
+
+/* Reddie-style soft icon boxes (neutral; accent when selected) */
+#fb-wizard .fbi{display:grid;place-items:center;border-radius:28%;background:var(--a-card2);color:var(--a-tx);transition:background .2s,color .2s}
+#fb-wizard .fbi svg{width:46%;height:46%}
+#fb-wizard .sel .fbi,#fb-wizard .fbi.acc{background:color-mix(in srgb,var(--accent) 11%,transparent);color:var(--accent)}
+#fb-wizard .fbi.dark{background:var(--sb-bg);color:#fff}
+#fb-wizard .fbi.ok{background:rgba(22,163,74,.1);color:#16a34a}
+.fb-btn.out{color:var(--accent)!important;border-color:color-mix(in srgb,var(--accent) 45%,transparent)!important}
+.fb-btn.out:hover{background:var(--a-sel)!important}
+.fb-qris-timer b{color:var(--a-tx)}
+#fb-wizard .ic>.fbi{width:100%;height:100%}
+
+/* Plan step — compact single view */
+.fb-plan-grid{margin:6px 0 12px}
+.fb-plan{padding:18px 16px 14px;cursor:pointer}
+.fb-plan .fb-card-check{top:12px;right:12px}
+.fb-plan.sel .fb-card-check{transform:scale(1)}
+.fb-plan-top{margin-bottom:12px}
+.fb-plan-top .ic{width:38px;height:38px;flex:none}
+.fb-plan-price{font-size:21px}
+.fb-plan-price .per{font-size:11.5px;color:var(--a-tx2);font-weight:500}
+.fb-plan-feats{margin:10px 0 10px;flex:1}
+.fb-plan-feat{padding:3px 0}
+.fb-plan-more{font-size:11.5px;font-weight:600;color:var(--accent);padding:5px 0 0 22px}
+.fb-plan-fit{display:flex;flex-wrap:wrap;gap:5px;border-top:1px solid var(--a-line);padding-top:10px;margin:0}
+.fb-plan-fit span{font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:7px;background:var(--a-card2);color:var(--a-tx2)}
+.fb-trust{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:10px 16px;margin-bottom:10px}
+.fb-trust-item{padding:0;gap:7px;font-size:12px;font-weight:600;color:var(--a-tx2)}
+/* hover fixes — beat the #fb-wizard button reset */
+#fb-wizard .fbw-ctl button:hover{background:var(--a-hover)}
+#fb-wizard .fbw-ctl button.x{color:var(--a-tx)!important}
+#fb-wizard .fbw-ctl button.x:hover{background:var(--accent);color:#fff!important}
+#fb-wizard .fbw-unlock{background:var(--a-card)}
+#fb-wizard .fbw-unlock:hover{background:var(--a-hover)}
+
+/* ===== Step 0 — setup mode + Reddie Agent chat ===== */
+.fb-mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:900px;margin-bottom:18px}
+.fb-mode{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:24px 22px 20px;border-radius:18px;background:var(--a-card);border:1px solid var(--a-line);cursor:pointer;transition:transform .3s var(--spring),box-shadow .2s,border-color .2s}
+.fb-mode:hover{transform:translateY(-3px);box-shadow:0 16px 34px -18px rgba(24,24,27,.35)}
+.fb-mode.rec{border-color:color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent)}
+.fb-mode .fb-plan-badge{left:22px;transform:none}
+.fb-mode .ic{width:52px;height:52px}
+.fb-mode-t{font-size:18px;font-weight:800;letter-spacing:-.01em}
+.fb-mode-d{font-size:13px;color:var(--a-tx2);line-height:1.55;flex:1}
+.fb-mode-meta{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--a-tx2)}
+.fb-mode .fb-btn,.fb-mode .fb-btn-next{margin-top:6px;align-self:stretch}
+
+.fb-main.chatmode{overflow:hidden;padding-bottom:0}
+.fb-main.chatmode>*{animation:none}
+.fb-chat-head{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex:none}
+.fb-chat-av,.fb-msg-av{display:grid;place-items:center;flex:none;border-radius:12px;background:var(--sb-bg)}
+.fb-chat-av{width:42px;height:42px}.fb-chat-av svg{width:28px;height:28px}
+.fb-chat-head b{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800}
+.fb-chat-head small{display:block;font-size:12px;color:var(--a-tx2)}
+.fb-chat-head .fb-btn{margin-left:auto}
+.fb-live{font-style:normal;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:6px;background:rgba(22,163,74,.1);color:#16a34a}
+.fb-chat{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:16px;background:var(--a-card);border:1px solid var(--a-line);overflow:hidden;margin-bottom:12px}
+.fb-chat-log{flex:1;overflow-y:auto;padding:18px 18px 8px;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin}
+.fb-msg{display:flex;gap:10px;align-items:flex-end;max-width:100%;animation:fbwUp .3s var(--smooth)}
+.fb-msg.me{justify-content:flex-end}
+.fb-msg-av{width:30px;height:30px;border-radius:9px}.fb-msg-av svg{width:20px;height:20px}
+.fb-bub{max-width:min(620px,80%);padding:11px 14px;border-radius:16px 16px 16px 5px;background:var(--a-card2);font-size:13.5px;line-height:1.55}
+.fb-msg.me .fb-bub{border-radius:16px 16px 5px 16px;background:var(--accent);color:#fff}
+.fb-bub.wide{max-width:min(720px,92%);width:100%;background:var(--a-card);border:1px solid var(--a-line);box-shadow:0 10px 30px -20px rgba(24,24,27,.35)}
+.fb-bub.think{display:flex;align-items:center;gap:10px;color:var(--a-tx2);font-size:12.5px}
+.fb-dots{display:inline-flex;gap:4px}.fb-dots i{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:fbDot 1s infinite ease-in-out}
+.fb-dots i:nth-child(2){animation-delay:.15s}.fb-dots i:nth-child(3){animation-delay:.3s}
+@keyframes fbDot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.fb-chat-chips{display:flex;flex-wrap:wrap;gap:6px;padding:6px 16px 10px}
+.fb-chat-chips:empty{display:none}
+.fb-chat-chips button{font-size:12px;font-weight:600;padding:6px 11px;border-radius:999px;background:var(--a-card)!important;border:1px solid var(--a-line)!important;color:var(--a-tx)!important;transition:border-color .2s,color .2s}
+.fb-chat-chips button:hover{border-color:var(--accent)!important;color:var(--accent)!important}
+.fb-chat-in{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 16px;border-top:1px solid var(--a-line)}
+.fb-chat-in input{flex:1;min-width:0;height:38px;background:none;border:0;outline:none;color:var(--a-tx);font-size:13.5px;font-weight:500}
+.fb-chat-in input::placeholder{color:var(--a-tx2)}
+.fb-chat-send{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--accent)!important;color:#fff!important;flex:none;transition:filter .2s}
+.fb-chat-send:hover{filter:brightness(1.08)}
+.fb-main.chatmode .fb-footer{margin-top:0}
+
+.fb-sum-h b{display:block;font-size:14.5px;font-weight:800}
+.fb-sum-h small{display:block;font-size:12px;color:var(--a-tx2);margin:2px 0 10px}
+.fb-sum{border:1px solid var(--a-line);border-radius:12px;overflow:hidden}
+.fb-sum-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--a-line)}
+.fb-sum-row:last-child{border-bottom:0}
+.fb-sum-row .ic{width:34px;height:34px;flex:none}
+.fb-sum-k{flex:1;min-width:0}
+.fb-sum-k small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--a-tx2)}
+.fb-sum-k b{display:block;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-sum-k i{display:block;font-style:normal;font-size:11.5px;color:var(--a-tx2)}
+.fb-sum-note{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--a-tx2);margin:10px 2px}
+.fb-sum-acts{display:flex;gap:8px}
+.fb-sum-acts .fb-btn-next{flex:1}
+.fb-step.agentfill .fb-step-num{background:color-mix(in srgb,var(--accent) 22%,transparent);color:#ff8a80;box-shadow:none}
+.fb-step.agentfill .fb-step-d{color:#ff8a80;opacity:1}
+@media(max-width:900px){ .fb-mode-grid{grid-template-columns:1fr} .fb-bub{max-width:88%} .fb-main.chatmode{padding-bottom:0} }
+
+/* font sizes beat the #fb-wizard button{font:inherit} reset */
+#fb-wizard .fb-btn{font-size:13px;font-weight:700}
+#fb-wizard .fb-btn.sm{font-size:12.5px}
+#fb-wizard .fb-btn-next{font-size:13.5px;font-weight:700}
+#fb-wizard .fb-chat-chips button{font-size:12px;font-weight:600}
+#fb-wizard .fb-plan-cta,#fb-wizard .fb-tg-btn{font-size:12.5px;font-weight:700}
+
+/* standalone completion screen */
+.fb-fin{margin:auto;max-width:620px;text-align:center;display:flex;flex-direction:column;align-items:center;padding:40px 0}
+.fb-fin .mk{width:72px;height:72px;margin-bottom:18px}
+.fb-fin .fb-step-label{align-self:center}
+.fb-fin .fb-desc{margin:0 auto 22px}
+.fb-fin-acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+</style>
+</head>
+<body>
+<div id="fb-wizard" oncontextmenu="event.stopPropagation()">
+  <div id="fbw-wall"></div>
+
+  <!-- STEP 0: WELCOME (lock-screen style) -->
+  <div class="fb-welcome" id="fb-welcome">
+    <div class="fbw-clock"><b id="fbw-time">--:--</b><span id="fbw-date"></span></div>
+    <div class="fbw-hero">
+      <div class="fbw-card">
+        <div class="fbw-brand"><span class="mk" data-fbic="logo"></span></div>
+        <div class="fbw-small">Welcome to</div>
+        <div class="fbw-title">Reddie ERP <em>&amp;</em> OS</div>
+        <div class="fbw-sub">The Business Operating System for Modern Companies.<br>All your teams, processes, and data — connected, integrated, intelligent.</div>
+        <div class="fbw-pass">
+          <span data-fbl="lock"></span>
+          <input id="fb-voucher-input" type="text" placeholder="Enter passcode to continue" autocomplete="off" oninput="this.value=this.value.toUpperCase();fbCheckPasscode()" onkeydown="if(event.key==='Enter')fbStart()">
+          <button class="fbw-unlock" onclick="fbCheckPasscode(true)">Unlock</button>
+        </div>
+        <div class="fb-voucher-msg" id="fb-voucher-msg"></div>
+        <button id="fb-start-btn" onclick="fbStart()">Get Started <span data-fbl="fwd"></span></button>
+        <div class="fbw-hint">Setup takes about 3 minutes · 10 steps</div>
+      </div>
+    </div>
+    <div class="fbw-feats">
+      <div class="fbw-feat"><span class="ic" data-fbt="grip|#38bdf8|#1d4ed8"></span><div><b>All-in-One Platform</b><small>Everything your business needs in one place.</small></div></div>
+      <div class="fbw-feat"><span class="ic" data-fbt="shield-halved|#a855f7|#6d28d9"></span><div><b>Secure &amp; Private</b><small>Enterprise-grade security for your data.</small></div></div>
+      <div class="fbw-feat"><span class="ic" data-fbt="wand-magic-sparkles|#ff5f8f|#ff7a45"></span><div><b>AI-Powered</b><small>Smart assistant to help you grow faster.</small></div></div>
+      <div class="fbw-feat"><span class="ic" data-fbt="cloud|#34d399|#0d9488"></span><div><b>Cloud Native</b><small>Access anywhere, on any device.</small></div></div>
+    </div>
+  </div>
+
+  <!-- STEPS 1-10: setup window -->
+  <div class="fb-layout" id="fb-layout" style="display:none">
+    <div class="fbw-win">
+      <div class="fbw-bar">
+        <span class="mk" data-fbic="logo"></span>
+        <span class="wm">Reddie ERP &amp; OS<span>First Boot Experience</span></span>
+        <span class="pill" id="fbw-pill">Step 1 of 10</span>
+        <div class="fbw-ctl">
+          <button onclick="fbToggleDark()" title="Light / dark"><span id="fbw-mode" style="display:grid"><span data-fbl="moon"></span></span></button>
+          <button class="x" id="fb-exit-btn" onclick="fbSkip()" title="Exit setup"><span class="lbl">Exit Setup</span><span data-fbl="x"></span></button>
+        </div>
+      </div>
+      <div class="fb-mprog"><div class="t"><b id="fbw-mstep">Business Type</b><span id="fbw-mcount">1 / 10</span></div><div class="fb-sb-prog"><i id="fbw-mbar"></i></div></div>
+      <div class="fbw-body">
+        <div class="fb-sidebar">
+          <div class="fb-sb-head"><span>Setup progress</span><span id="fbw-pct-nav">10%</span></div>
+          <div class="fb-sb-prog"><i id="fbw-navbar"></i></div>
+          <div class="fb-steps" id="fb-steps"></div>
+          <div class="fb-help">
+            <span class="ic" data-fbt="headset|#38bdf8|#2563eb"></span>
+            <div><div class="fb-help-t">Need help?</div><div class="fb-help-d">Our team is here for you</div></div>
+          </div>
+        </div>
+        <div class="fb-main" id="fb-main"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* WIT OS onboarding engine */
+const FB_STEPS = [
+  {t:'Business Type',   d:'Choose your business category'},
+  {t:'Company Size',    d:'Tell us about your company'},
+  {t:'Departments',     d:'Select your departments'},
+  {t:'Select Apps',     d:'Choose the apps you need'},
+  {t:'Choose Plan',     d:'Pick the perfect plan'},
+  {t:'Payment',         d:'Complete your subscription'},
+  {t:'AI Assistant',    d:'Choose your AI agent'},
+  {t:'Workspace Theme', d:'Choose your workspace style'},
+  {t:'Installing Apps', d:"We're setting things up for you"},
+  {t:'All Set!',        d:'Your OS is ready to go'},
+];
+const TOTAL_STEPS = 10;
+const FB_BG = {
+  1:'bg.webp', 2:'bg3.webp', 3:'bg2.webp', 4:'bg2.webp', 5:'bg.webp', 6:'bg3.webp', 7:'bg2.webp', 8:'bg5.webp', 9:'bg4.webp', 10:'bg4.webp'
+};
+
+const PLANS = [
+  {id:'basic',name:'Basic',icon:'fa-cube',c:'#3b82f6',price:'499.000',tagline:'Untuk UMKM dan startup awal',cta:'Start Small',features:['10 Users','Finance Lite','CRM Lite','HR Lite','File Storage 50 GB','1 AI Agent','Mobile App','Email Support'],fit:['UMKM','Startup','Agency kecil']},
+  {id:'standard',name:'Standard',icon:'fa-star',c:'#8b5cf6',price:'1.999.000',tagline:'Paling populer',popular:true,cta:'Start Growing',features:['50 Users','Finance','CRM','HR','Inventory','Procurement','File Storage 500 GB','3 AI Agents','Workflow Automation','WhatsApp Integration'],fit:['Retail','Distributor','Service Company']},
+  {id:'pro',name:'Pro',icon:'fa-gem',c:'#22c55e',price:'5.999.000',tagline:'Untuk perusahaan berkembang',cta:'Scale Your Business',features:['250 Users','Full ERP','Production','MRP','Quality Control','Project Management','Multi Branch','AI Analytics','Approval Workflow','API Access'],fit:['Manufacturing','Construction','Healthcare','Education']},
+  {id:'beast',name:'Beast',icon:'fa-crown',c:'#f59e0b',price:'Contact Sales',sub:'atau Rp 24.999.000+ / bulan',tagline:'Enterprise Edition',cta:'Build Your Empire',features:['Unlimited Users','Unlimited AI Agents','Multi Company','Venture Capital Module','Academy Module','Hotel Module','Spa Module','White Label','Custom AI Model','Private Cloud','On Premise Deployment','Dedicated Success Manager','Enterprise SLA'],fit:['Group Company','Holding Company','Enterprise','Government']},
+];
+const PAY_METHODS = [
+  {id:'card',name:'Credit / Debit Card',ico:'fa-credit-card',d:'Pay securely using your Visa, Mastercard, or JCB card',brands:'VISA · Mastercard · JCB'},
+  {id:'va',name:'Virtual Account',ico:'fa-building-columns',d:'Transfer from any bank via virtual account',brands:'BCA · Mandiri · BNI · BRI'},
+  {id:'ewallet',name:'E-Wallet',ico:'fa-wallet',d:'Pay easily using your favorite e-wallet',brands:'GoPay · OVO · DANA · ShopeePay'},
+  {id:'qris',name:'QRIS',ico:'fa-qrcode',d:'Instant payment by scanning QR code',brands:'All e-wallets & m-banking'},
+];
+
+const BUSINESS_TYPES = [
+  {id:'manufacturing',name:'Manufacturing',d:'Produce goods at scale with quality and efficiency',ico:'fa-industry',c:'linear-gradient(145deg,#8b5cf6,#6366f1)',tags:[['fa-gauge-high','Production'],['fa-boxes-stacked','Inventory'],['fa-shield-halved','QC'],['fa-wrench','Maintenance']]},
+  {id:'retail',name:'Retail',d:'Sell products across stores and channels',ico:'fa-bag-shopping',c:'linear-gradient(145deg,#10b981,#059669)',tags:[['fa-cash-register','POS'],['fa-boxes-stacked','Inventory'],['fa-address-book','CRM'],['fa-heart','Loyalty']]},
+  {id:'services',name:'Services',d:'Deliver services and manage client relationships',ico:'fa-users',c:'linear-gradient(145deg,#3b82f6,#2563eb)',tags:[['fa-diagram-project','Projects'],['fa-address-book','CRM'],['fa-file-invoice','Billing'],['fa-headset','Support']]},
+  {id:'construction',name:'Construction',d:'Manage projects from planning to handover',ico:'fa-helmet-safety',c:'linear-gradient(145deg,#f59e0b,#d97706)',tags:[['fa-diagram-project','Projects'],['fa-coins','Budget'],['fa-truck','Procurement'],['fa-users','Field Team']]},
+  {id:'healthcare',name:'Healthcare',d:'Care for patients and manage operations',ico:'fa-heart-pulse',c:'linear-gradient(145deg,#f43f5e,#e11d48)',tags:[['fa-user-injured','Patient'],['fa-calendar-check','Scheduling'],['fa-file-invoice','Billing'],['fa-chart-bar','Reports']]},
+  {id:'education',name:'Education',d:'Educate students and manage institutions',ico:'fa-graduation-cap',c:'linear-gradient(145deg,#a855f7,#7c3aed)',tags:[['fa-user-graduate','Students'],['fa-chalkboard-user','Teachers'],['fa-coins','Finance'],['fa-book','Library']]},
+  {id:'hospitality',name:'Hospitality',d:'Deliver memorable guest experiences',ico:'fa-hotel',c:'linear-gradient(145deg,#0ea5e9,#0284c7)',tags:[['fa-calendar','Reservations'],['fa-cash-register','POS'],['fa-broom','Housekeeping'],['fa-address-book','CRM']]},
+  {id:'custom',name:'Custom Business',d:"I'll choose my apps and build from scratch",ico:'fa-shapes',c:'rgba(255,255,255,0.10)',tags:[['fa-plus','Start with blank setup']]},
+];
+const COMPANY_SIZES = [
+  {id:'1-10',name:'1 - 10',d:'Just getting started',ico:'fa-store',c:'linear-gradient(145deg,#3b82f6,#2563eb)'},
+  {id:'11-50',name:'11 - 50',d:'Small growing business',ico:'fa-building',c:'linear-gradient(145deg,#8b5cf6,#6366f1)'},
+  {id:'51-100',name:'51 - 100',d:'Medium business',ico:'fa-building-user',c:'linear-gradient(145deg,#10b981,#059669)'},
+  {id:'101-500',name:'101 - 500',d:'Large business',ico:'fa-city',c:'linear-gradient(145deg,#f59e0b,#d97706)'},
+  {id:'500+',name:'500+',d:'Enterprise organization',ico:'fa-building-columns',c:'linear-gradient(145deg,#3b82f6,#1e40af)'},
+];
+const DEPARTMENTS = [
+  {id:'finance',name:'Finance',d:'Manage accounting, cashflow, budgeting, and financial reporting.',ico:'fa-coins',c:'linear-gradient(145deg,#10b981,#059669)',app:'finance'},
+  {id:'hr',name:'Human Resources',d:'Handle employee data, payroll, performance, attendance.',ico:'fa-users',c:'linear-gradient(145deg,#3b82f6,#2563eb)',app:'hr'},
+  {id:'sales',name:'Sales',d:'Manage leads, quotations, customers, and sales pipeline.',ico:'fa-chart-line',c:'linear-gradient(145deg,#22c55e,#16a34a)',app:'sales'},
+  {id:'marketing',name:'Marketing',d:'Run campaigns, manage brand, and track marketing performance.',ico:'fa-bullhorn',c:'linear-gradient(145deg,#a855f7,#7c3aed)',app:'crm'},
+  {id:'procurement',name:'Procurement',d:'Manage purchase requests, suppliers, POs, and workflows.',ico:'fa-bag-shopping',c:'linear-gradient(145deg,#f59e0b,#d97706)',app:'purchase'},
+  {id:'inventory',name:'Inventory / Warehouse',d:'Track stock, manage warehouses, inbound & outbound goods.',ico:'fa-boxes-stacked',c:'linear-gradient(145deg,#06b6d4,#0891b2)',app:'inventory'},
+  {id:'production',name:'Production',d:'Plan production, manage BOM, work orders, and process.',ico:'fa-industry',c:'linear-gradient(145deg,#8b5cf6,#6366f1)',app:'production'},
+  {id:'quality',name:'Quality Control',d:'Ensure product quality, inspections, and compliance.',ico:'fa-shield-halved',c:'linear-gradient(145deg,#6366f1,#4338ca)',app:'quality'},
+  {id:'maintenance',name:'Maintenance',d:'Manage machine maintenance, service schedules, reports.',ico:'fa-wrench',c:'linear-gradient(145deg,#f97316,#c2410c)',app:'maintenance'},
+  {id:'warehouse',name:'Warehouse (WMS)',d:'Advanced warehouse management and logistics.',ico:'fa-warehouse',c:'linear-gradient(145deg,#0ea5e9,#0284c7)',app:'warehouse'},
+  {id:'customerservice',name:'Customer Service',d:'Manage customer inquiries, tickets, and support.',ico:'fa-headset',c:'linear-gradient(145deg,#22c55e,#16a34a)',app:'crm'},
+  {id:'projects',name:'Projects',d:'Plan, track, and deliver projects on time and budget.',ico:'fa-diagram-project',c:'linear-gradient(145deg,#f59e0b,#d97706)',app:'reports'},
+];
+const AI_AGENTS = [
+  {id:'verdanie',name:'Verdanie',d:'Analytical and insightful. Helps you grow sustainably.',ico:'fa-leaf',c:'linear-gradient(145deg,#22c55e,#15803d)',img:'Character-Verdanie.png',tags:['Analytical','Calm','Strategic']},
+  {id:'titanie',name:'Titanie',d:'Reliable and dependable. Keeps your operations strong.',ico:'fa-shield',c:'linear-gradient(145deg,#64748b,#334155)',img:'Character-Titanie.png',tags:['Reliable','Protective','Efficient']},
+  {id:'luwie',name:'Luwie',d:'Smart and supportive. Brings clarity to decisions.',ico:'fa-lightbulb',c:'linear-gradient(145deg,#e2e8f0,#94a3b8)',img:'Character-Luwie.png',tags:['Supportive','Intelligent','Clear']},
+  {id:'aurorie',name:'Aurorie',d:'Energetic and inspiring. Empowers your team.',ico:'fa-sun',c:'linear-gradient(145deg,#f59e0b,#ea580c)',img:'Character-Aurorie.png',tags:['Energetic','Inspiring','Positive']},
+  {id:'primmie',name:'Primmie',d:'Strong and vigilant. Protects what matters most.',ico:'fa-shield-halved',c:'linear-gradient(145deg,#3b82f6,#1e3a8a)',img:'Character-Primmie.png',tags:['Vigilant','Secure','Strong']},
+  {id:'shadowie',name:'Shadowie',d:'Fast and innovative. Drives progress forward.',ico:'fa-bolt',c:'linear-gradient(145deg,#a855f7,#7c3aed)',img:'Character-Shadowie.png',tags:['Innovative','Fast','Adaptive']},
+  {id:'baddie',name:'Baddie',d:'Balanced and versatile. Adapts to any challenge.',ico:'fa-gem',c:'linear-gradient(145deg,#ef4444,#1e3a8a)',img:'Character-Baddie.png',tags:['Versatile','Balanced','Smart']},
+  {id:'reddie',name:'Reddie',d:'Simple and friendly. Perfect for getting started.',ico:'fa-robot',c:'linear-gradient(145deg,#f43f5e,#be123c)',img:'Character-Reddie.png',tags:['Friendly','Simple','Helpful']},
+];
+const THEMES = [
+  {id:'midnight',name:'Midnight Ocean',badge:'POPULAR',d:'Deep, modern, and focused. Perfect for night owls.',wp:'bg4.webp',dots:['#1e3a8a','#3b82f6','#6366f1','#1e40af']},
+  {id:'forest',name:'Forest',badge:'',d:'Natural and calming. Stay grounded and productive.',wp:'bg2.webp',dots:['#166534','#16a34a','#65a30d','#a3a300']},
+  {id:'aurora',name:'Aurora',badge:'',d:'Vibrant and creative. Inspire ideas and innovation.',wp:'bg5.webp',dots:['#a855f7','#7c3aed','#3b82f6','#06b6d4']},
+  {id:'horizon',name:'Horizon',badge:'',d:'Warm and energizing. Start your day with focus.',wp:'bg.webp',dots:['#f97316','#ef4444','#dc2626','#f59e0b']},
+  {id:'carbon',name:'Carbon',badge:'BEST FOR MANUFACTURING',d:'Strong, professional, and industrial. Built for performance.',wp:'bg6.webp',dots:['#64748b','#94a3b8','#475569','#1e293b']},
+  {id:'arctic',name:'Arctic',badge:'',d:'Clean and minimal. Clarity for maximum focus.',wp:'bg3.webp',dots:['#93c5fd','#3b82f6','#64748b','#e2e8f0']},
+];
+const INSTALL_ITEMS = [
+  {name:'Finance',d:'Setting up financial structure, accounts, and workflows...',ico:'fa-coins',c:'linear-gradient(145deg,#10b981,#059669)'},
+  {name:'Human Resources',d:'Configuring HR processes, policies, and data...',ico:'fa-users',c:'linear-gradient(145deg,#3b82f6,#2563eb)'},
+  {name:'Sales & CRM',d:'Setting up CRM, pipelines, and customer data...',ico:'fa-chart-line',c:'linear-gradient(145deg,#22c55e,#16a34a)'},
+  {name:'Inventory',d:'Initializing inventory, warehouses, and stock data...',ico:'fa-boxes-stacked',c:'linear-gradient(145deg,#06b6d4,#0891b2)'},
+  {name:'Production',d:'Configuring BOM, work centers, and production flow...',ico:'fa-industry',c:'linear-gradient(145deg,#8b5cf6,#6366f1)'},
+  {name:'Quality Control',d:'Preparing quality standards, inspections, templates...',ico:'fa-shield-halved',c:'linear-gradient(145deg,#6366f1,#4338ca)'},
+  {name:'Reports & Analytics',d:'Building dashboards and analytics...',ico:'fa-chart-bar',c:'linear-gradient(145deg,#f43f5e,#be123c)'},
+];
+
+const fbState = { step:0, voucher:'', business:null, size:null, depts:new Set(['finance','hr','sales','procurement','inventory','production','quality']), apps:28, plan:'standard', payment:'qris', agent:'reddie', theme:'midnight', tgToken:'', tgChatId:'', tgConnected:false };
+
+const PASSCODES = ['WIT2026','WITOS2026','2026WITOS'];
+/* ── Napster-style icon system ───────────────────────────
+   tile icons = gradient rounded squares + white line glyph (like Napster OS app icons)
+   line icons = 24px stroke icons for small UI bits                                   */
+const FBG = {
+  industry:'<path d="M3 20V11l5 3v-3l5 3V5h4v15"/><path d="M2 20h20M17 9h3v11"/>',
+  bag:'<path d="M5 8h14l-1 12H6Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  helmet:'<path d="M4 16a8 8 0 0 1 16 0"/><path d="M2 16h20v3H2zM10 8V5h4v3"/>',
+  heartpulse:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/><path d="M7.5 12h2.5l1-2 2 4 1-2h2.5"/>',
+  heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/>',
+  grad:'<path d="m2 9 10-5 10 5-10 5Z"/><path d="M6 11v5c3 2 9 2 12 0v-5M22 9v5"/>',
+  hotel:'<path d="M4 21V4h16v17M2 21h20"/><path d="M8 8h2M14 8h2M8 12h2M14 12h2M10 21v-4h4v4"/>',
+  shapes:'<circle cx="7" cy="7" r="4"/><path d="M14 3h7v7h-7zM7 13l5 8H2z"/><circle cx="17.5" cy="17.5" r="3.5"/>',
+  store:'<path d="M4 10v10h16V10"/><path d="M3 4h18l1 4a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0Z"/><path d="M10 20v-5h4v5"/>',
+  building:'<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M3 21h18"/>',
+  builduser:'<path d="M4 21V3h11v6"/><path d="M7 7h2M11 7h1M7 11h2M7 15h2M2 21h9"/><circle cx="17" cy="13" r="2.5"/><path d="M13 21a4 4 0 0 1 8 0"/>',
+  city:'<path d="M3 21V9h6v12M9 21V4h7v17M16 21v-9h5v9M2 21h20"/><path d="M12 8h1M12 12h1M12 16h1"/>',
+  columns:'<path d="m3 9 9-5 9 5M4 9h16M6 9v9M10 9v9M14 9v9M18 9v9M3 21h18M4 18h16"/>',
+  coins:'<ellipse cx="9" cy="6" rx="6" ry="3"/><path d="M3 6v4c0 1.7 2.7 3 6 3s6-1.3 6-3V6"/><path d="M9 14v4c0 1.7 2.7 3 6 3s6-1.3 6-3v-4c0-1.7-2.7-3-6-3"/><path d="M9 14c0 1.7 2.7 3 6 3s6-1.3 6-3"/>',
+  chartline:'<path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-6"/>',
+  chartbar:'<path d="M3 21h18M6 17v-6M11 17V5M16 17v-8M20 17v-3"/>',
+  bullhorn:'<path d="M3 10v4h3l9 5V5L6 10Z"/><path d="M18.5 9a4 4 0 0 1 0 6M7 14l1 6h3l-1-5"/>',
+  boxes:'<path d="M3 12h8v8H3zM13 12h8v8h-8zM8 4h8v8H8z"/>',
+  shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/>',
+  shieldh:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/><path d="M12 3v18"/>',
+  wrench:'<path d="M15 4a5 5 0 0 0-4.6 6.9L3 18.3 5.7 21l7.4-7.4A5 5 0 0 0 20 9l-3 1-3-3 1-3Z"/>',
+  warehouse:'<path d="M2 9 12 4l10 5v12H2Z"/><path d="M6 21v-9h12v9M6 15h12M6 18h12"/>',
+  headset:'<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19c0 2-2 2-5 2"/>',
+  project:'<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="9" y="15" width="6" height="6" rx="1"/><path d="M6 9v3h12V9M12 12v3"/>',
+  leaf:'<path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15Z"/><path d="M5 19 13 11"/>',
+  bulb:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3Z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/>',
+  bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7Z"/>',
+  gem:'<path d="M6 3h12l4 6-10 12L2 9Z"/><path d="M2 9h20M9 3l3 18 3-18"/>',
+  robot:'<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 4h6"/><circle cx="9" cy="14" r="1.2"/><circle cx="15" cy="14" r="1.2"/><path d="M2 13v3M22 13v3"/>',
+  cube:'<path d="m12 2 9 5v10l-9 5-9-5V7Z"/><path d="m3 7 9 5 9-5M12 12v10"/>',
+  star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/>',
+  crown:'<path d="m3 7 4.5 5L12 5l4.5 7L21 7l-2 12H5Z"/>',
+  card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+  wallet:'<path d="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15v12H5a2 2 0 0 1-2-2V6"/><path d="M16 14h.01"/>',
+  qr:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
+  grid:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+  sparkles:'<path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"/>',
+  invoice:'<path d="M6 2h12v20l-3-2-3 2-3-2-3 2Z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+  gauge:'<path d="M4 18a9 9 0 1 1 16 0"/><path d="m12 14 4-5"/>',
+  cash:'<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M6 11V5h9v6M8 8h5M7 16h2M11 16h2M15 16h2"/>',
+  addressbook:'<rect x="5" y="3" width="15" height="18" rx="2"/><circle cx="12.5" cy="10" r="2.5"/><path d="M8.5 17a4 4 0 0 1 8 0M3 7h3M3 12h3M3 17h3"/>',
+  truck:'<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  calcheck:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/>',
+  book:'<path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0 0 4h14"/>',
+  chalkboard:'<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20l2-4M16 20l-2-4"/>',
+  broom:'<path d="M15 3 10 12M5 13h9l2 8H3Z"/>',
+  cloud:'<path d="M7 18a5 5 0 0 1-.5-10A7 7 0 0 1 19 9.5 4.5 4.5 0 0 1 18 18Z"/>',
+  send:'<path d="M21 3 10 14M21 3l-7 18-4-7-7-4Z"/>',
+  lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  ban:'<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>', ccheck:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>', cx:'<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>',
+  back:'<path d="M19 12H5M11 6l-6 6 6 6"/>', fwd:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  dot:'<circle cx="12" cy="12" r="3"/>',
+  home:'<path d="M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10"/>', chev:'<path d="m9 6 6 6-6 6"/>', down:'<path d="m6 9 6 6 6-6"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', import:'<path d="M12 15V4M7 9l5-5 5 5M4 20h16"/>',
+  pen:'<path d="M4 20l4-1L19 8l-3-3L5 16Z"/><path d="m14 7 3 3"/>', trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+};
+// Font Awesome names used by the onboarding data → glyph keys above
+const FA2G = {'industry':'industry','bag-shopping':'bag','users':'users','helmet-safety':'helmet','heart-pulse':'heartpulse','graduation-cap':'grad','hotel':'hotel','shapes':'shapes','store':'store','building':'building','building-user':'builduser','city':'city','building-columns':'columns','coins':'coins','chart-line':'chartline','bullhorn':'bullhorn','boxes-stacked':'boxes','shield-halved':'shieldh','shield':'shield','wrench':'wrench','warehouse':'warehouse','headset':'headset','diagram-project':'project','leaf':'leaf','lightbulb':'bulb','sun':'sun','bolt':'bolt','gem':'gem','robot':'robot','chart-bar':'chartbar','cube':'cube','star':'star','crown':'crown','credit-card':'card','wallet':'wallet','qrcode':'qr','grip':'grid','wand-magic-sparkles':'sparkles','file-invoice':'invoice','gauge-high':'gauge','cash-register':'cash','address-book':'addressbook','heart':'heart','truck':'truck','user-injured':'user','calendar-check':'calcheck','calendar':'calendar','user-graduate':'grad','chalkboard-user':'chalkboard','book':'book','broom':'broom','plus':'plus','user':'user','ban':'ban','lock':'lock','party-horn':'sparkles','cloud':'cloud','telegram':'send'};
+const fbGlyph = n => { n = String(n||'').replace(/^fa-/,''); return FBG[n] || FBG[FA2G[n]] || FBG.dot; };
+let fbGid = 0;
+const DARKER = {'#3b82f6':'#1d4ed8','#8b5cf6':'#6d28d9','#22c55e':'#15803d','#f59e0b':'#c2410c'};
+function fbGrad(c){ const m=String(c||'').match(/#[0-9a-fA-F]{3,6}/g); if(!m) return ['#94a3b8','#475569']; return [m[0], m[1]||DARKER[m[0].toLowerCase()]||m[0]]; }
+// gradient app tile — same construction as Napster OS tile(): rounded square, gradient, soft top highlight, white glyph
+function fbTile(ico, c){
+  const [a,b] = Array.isArray(c) ? c : fbGrad(c); const id = 'fbt'+(fbGid++);
+  return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect x="4" y="4" width="92" height="92" rx="24" fill="url(#${id})"/><rect x="4" y="4" width="92" height="46" rx="24" fill="#fff" opacity=".14"/><g transform="translate(23 23) scale(2.25)" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${fbGlyph(ico)}</g></svg>`;
+}
+const fbSoft = (n, cls='') => `<span class="fbi ${cls}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${fbGlyph(n)}</svg></span>`;
+const fbL = (n, sz=16, sw=2) => `<svg class="ico" style="width:${sz}px;height:${sz}px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${fbGlyph(n)}</svg>`;
+function fbLogo(){ const k=fbGid++; return `<svg viewBox="0 0 100 100"><defs><linearGradient id="fl1_${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f3f46"/><stop offset="1" stop-color="#18181b"/></linearGradient><linearGradient id="fl2_${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f05a4e"/><stop offset="1" stop-color="#c62a1f"/></linearGradient></defs><rect x="12" y="20" width="36" height="66" rx="8" fill="url(#fl1_${k})"/><rect x="52" y="14" width="36" height="66" rx="8" fill="url(#fl2_${k})"/></svg>`; }
+function fbHydrate(root){
+  root.querySelectorAll('[data-fbt]').forEach(el=>{ const [n]=el.dataset.fbt.split('|'); el.innerHTML=fbL(n,19,1.9); el.removeAttribute('data-fbt'); });
+  root.querySelectorAll('[data-fbl]').forEach(el=>{ el.outerHTML=fbL(el.dataset.fbl, el.dataset.sz?+el.dataset.sz:16); });
+  root.querySelectorAll('[data-fbic]').forEach(el=>{ el.innerHTML=fbLogo(); el.removeAttribute('data-fbic'); });
+}
+
+/* ── Generated dune wallpapers (Napster OS) ───────────── */
+const FB_WALLS = {
+  wit:{ sky:['#141416','#2a1214','#4a1715'], dunes:[['#2b2b30','#18181b'],['#7f1d1d','#4c0f0f'],['#b91c1c','#8a1712'],['#d7372b','#a8261c'],['#ef5a4c','#d7372b'],['#f8a89c','#f2776a']] },
+  horizon:{ sky:['#5a1a45','#3d1240','#2a0d3a'], dunes:[['#5b2a6e','#3a1650'],['#e0533f','#c22d4a'],['#f07a43','#d94a3d'],['#d8344d','#a81d4a'],['#f6a14c','#ef7c3f'],['#fbbf5a','#f59e3f']] },
+  aurora:{ sky:['#0f1a3d','#1e2a6b','#3b2f7a'], dunes:[['#2b3a8a','#1b2460'],['#4f46e5','#3730a3'],['#7c3aed','#5b21b6'],['#a855f7','#7e22ce'],['#e879f9','#c026d3'],['#f9a8d4','#ec4899']] },
+  forest:{ sky:['#0b2a2a','#0f3d3a','#134e4a'], dunes:[['#115e59','#0f3d3a'],['#0d9488','#0f766e'],['#14b8a6','#0d9488'],['#22c55e','#15803d'],['#a3e635','#65a30d'],['#fde047','#eab308']] },
+  carbon:{ sky:['#1a1a1a','#262626','#3f3f46'], dunes:[['#3f3f46','#27272a'],['#52525b','#3f3f46'],['#71717a','#52525b'],['#a1a1aa','#71717a'],['#d4d4d8','#a1a1aa'],['#f4f4f5','#d4d4d8']] },
+  midnight:{ sky:['#070b1f','#0f1d4a','#1e2f6e'], dunes:[['#1e3a8a','#172554'],['#1d4ed8','#1e3a8a'],['#2563eb','#1d4ed8'],['#3b82f6','#2563eb'],['#60a5fa','#3b82f6'],['#93c5fd','#60a5fa']] },
+  arctic:{ sky:['#93c5fd','#bfdbfe','#e0f2fe'], dunes:[['#94a3b8','#64748b'],['#bae6fd','#7dd3fc'],['#cbd5e1','#94a3b8'],['#e0f2fe','#bae6fd'],['#f8fafc','#e2e8f0'],['#e0e7ff','#c7d2fe']] },
+};
+// which wallpaper each step shows (8–10 follow the theme the user picks)
+const FB_WALL_STEP = {0:'wit',1:'wit',2:'wit',3:'wit',4:'wit',5:'wit',6:'wit',7:'wit'}; // WIT/Reddie dune aura; theme colours appear from the Theme step
+function fbDuneSVG(pal, seed){
+  let s = seed; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  const dune = (baseY, amp, waves, leftX=0, rightX=1920) => {
+    const n = waves + 1, pts = [];
+    for (let i = 0; i <= n; i++){ const x = leftX + (rightX-leftX)*i/n + (i && i<n ? (rnd()-.5)*160 : 0); pts.push([x, baseY + (rnd()-.5)*amp*2]); }
+    if (leftX > 0) pts[0][1] = 1110; if (rightX < 1920) pts[pts.length-1][1] = 1110;
+    let d = `M${leftX} 1110 L${pts[0][0]} ${pts[0][1]}`;
+    for (let i = 1; i < pts.length; i++){ const [x0,y0]=pts[i-1],[x1,y1]=pts[i],dx=(x1-x0)*.45; d += ` C${x0+dx} ${y0}, ${x1-dx} ${y1}, ${x1} ${y1}`; }
+    return d + ` L${rightX} 1110 Z`;
+  };
+  const L = [ () => dune(480+rnd()*80,110,2+Math.floor(rnd()*2)), () => dune(640+rnd()*60,120,1+Math.floor(rnd()*2),-100,1100+rnd()*500), () => dune(760+rnd()*60,110,2+Math.floor(rnd()*2)),
+              () => dune(700+rnd()*80,130,2,300+rnd()*500,2020), () => dune(860+rnd()*60,90,2,800+rnd()*500,2020), () => dune(980+rnd()*40,60,2,-100,900+rnd()*500) ];
+  const k = 'w'+(fbGid++);
+  let defs = `<linearGradient id="sky${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${pal.sky[0]}"/><stop offset=".55" stop-color="${pal.sky[1]}"/><stop offset="1" stop-color="${pal.sky[2]}"/></linearGradient>`;
+  let shapes = `<rect width="1920" height="1080" fill="url(#sky${k})"/>`;
+  pal.dunes.forEach((c,i) => { const p=L[i](), ang=(rnd()*.6).toFixed(2);
+    defs += `<linearGradient id="d${i}${k}" x1="0" y1="0" x2="${ang}" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient>`;
+    shapes += `<path d="${p}" fill="url(#d${i}${k})"/><path d="${p}" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="3"/>`; });
+  return `<svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice"><defs>${defs}</defs>${shapes}</svg>`;
+}
+let fbWallKey = '';
+function setFbBg(step){
+  const key = step in FB_WALL_STEP ? FB_WALL_STEP[step] : (fbState.theme || 'midnight');
+  if (key === fbWallKey) return; fbWallKey = key;
+  const wall = document.getElementById('fbw-wall'); const old = wall.firstElementChild;
+  const nu = document.createElement('div'); nu.style.opacity = 0;
+  nu.innerHTML = key ? fbDuneSVG(FB_WALLS[key] || FB_WALLS.horizon, 7 + Object.keys(FB_WALLS).indexOf(key) * 977) : '';
+  wall.appendChild(nu);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>nu.style.opacity=1));
+  if (old) setTimeout(()=>old.remove(), 850);
+}
+function fbToggleDark(){
+  const w=document.getElementById('fb-wizard'); w.classList.toggle('dark');
+  const m=document.getElementById('fbw-mode'); if(m) m.innerHTML=fbL(w.classList.contains('dark')?'sun':'moon');
+}
+let fbClockT=null;
+function fbClock(){
+  const n=new Date(), t=document.getElementById('fbw-time'), d=document.getElementById('fbw-date'); if(!t) return;
+  t.textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  d.textContent=n.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+}
+
+function fbCheckPasscode(showError){
+  const inp=document.getElementById('fb-voucher-input');
+  const msg=document.getElementById('fb-voucher-msg');
+  const btn=document.getElementById('fb-start-btn');
+  const code=(inp.value||'').trim().toUpperCase();
+  if(PASSCODES.includes(code)){
+    fbState.voucher=code;
+    msg.innerHTML=fbL('ccheck',14)+' Passcode accepted';
+    msg.className='fb-voucher-msg ok';
+    btn.classList.add('on');
+    return true;
+  } else {
+    fbState.voucher='';
+    btn.classList.remove('on');
+    if(showError || code.length>0){
+      msg.innerHTML = code.length? fbL('cx',14)+' Invalid passcode' : 'Enter your passcode';
+      msg.className='fb-voucher-msg err';
+    } else { msg.textContent=''; msg.className='fb-voucher-msg'; }
+    return false;
+  }
+}
+
+function fbInit(){
+  // already onboarded?
+  let done=false;
+  try { done = localStorage.getItem('witos_onboarded')==='1'; } catch(e){}
+  if(done){ applyOnboarding(); return; }
+  const w=document.getElementById('fb-wizard');
+  fbHydrate(w);
+  w.classList.add('show');
+  setFbBg(0); fbClock(); fbClockT=setInterval(fbClock,10000);
+}
+function fbStart(){
+  if(!fbCheckPasscode(true)) return;
+  document.getElementById('fb-welcome').style.display='none';
+  document.getElementById('fb-layout').style.display='flex';
+  fbState.step=0; fbAgent.mode=null;
+  renderSidebar(); renderStep();
+}
+function fbSkip(){
+  if(confirm('Skip setup and use default workspace?')){ finishOnboarding(); }
+}
+function renderSidebar(){
+  const el=document.getElementById('fb-steps');
+  const s0=`<div class="fb-step ${fbState.step===0?'active':'done'}"><div class="fb-step-num">${fbState.step===0?'0':fbL('check',13,3)}</div><div class="fb-step-info"><div class="fb-step-t">Setup Mode</div><div class="fb-step-d">${fbAgent.mode==='agent'?'Reddie Agent':fbAgent.mode==='manual'?'Manual':'Manual atau Agent'}</div></div></div>`;
+  el.innerHTML=s0+FB_STEPS.map((s,i)=>{
+    const n=i+1;
+    const ai=fbAgent.proposed && (fbState.step===0 || fbState.reviewEdit) && n<=8 && n!==fbState.step;
+    const cls=(n===fbState.step?'active':(n<fbState.step?'done':''))+(ai?' agentfill':'');
+    const valMap={1:fbState.business?bizName(fbState.business):'',2:fbState.size?fbState.size+' employees':'',3:fbState.depts.size?fbState.depts.size+' departments':'',4:fbState.apps+' apps selected',5:fbState.plan?planName(fbState.plan)+' plan':'',6:fbState.payment?payName(fbState.payment):'',7:fbState.agent?agentName(fbState.agent):'',8:fbState.theme?themeName(fbState.theme):''};
+    const sub=((n<fbState.step||ai)&&valMap[n])?valMap[n]:s.d;
+    return `<div class="fb-step ${cls}">
+      <div class="fb-step-num">${n<fbState.step&&!ai?fbL('check',13,3):ai?fbL('sparkles',13,2):n}</div>
+      <div class="fb-step-info"><div class="fb-step-t">${s.t}</div><div class="fb-step-d">${sub}</div></div>
+    </div>`;
+  }).join('');
+  const pct=Math.round(fbState.step/TOTAL_STEPS*100)+'%', cur=FB_STEPS[fbState.step-1]||{t:'Setup Mode'};
+  const set=(id,p,v)=>{const e=document.getElementById(id); if(e) e[p]=v;};
+  set('fbw-pct-nav','textContent',pct); set('fbw-pill','textContent',fbState.step===0?'Step 0 · Setup mode':`Step ${fbState.step} of ${TOTAL_STEPS}`);
+  set('fbw-mstep','textContent',cur.t||''); set('fbw-mcount','textContent',`${fbState.step} / ${TOTAL_STEPS}`);
+  ['fbw-navbar','fbw-mbar'].forEach(id=>{const e=document.getElementById(id); if(e) e.style.width=pct;});
+}
+function bizName(id){return (BUSINESS_TYPES.find(b=>b.id===id)||{}).name||'';}
+function agentName(id){return (AI_AGENTS.find(a=>a.id===id)||{}).name||'';}
+function themeName(id){return (THEMES.find(t=>t.id===id)||{}).name||'';}
+
+let fbLastStep = -1;
+function renderStep(){
+  setFbBg(fbState.step);
+  renderSidebar();
+  const m=document.getElementById('fb-main');
+  const s=fbState.step;
+  const sameStep = (s===fbLastStep);
+  const keepScroll = sameStep ? m.scrollTop : 0;
+  m.classList.toggle('same', sameStep);
+  if(s!==9 && installTimer){ clearInterval(installTimer); installTimer=null; }
+  if(s===0) m.innerHTML=fbModeHTML();
+  else if(s===1) m.innerHTML=fbBusinessHTML();
+  else if(s===2) m.innerHTML=fbSizeHTML();
+  else if(s===3) m.innerHTML=fbDeptHTML();
+  else if(s===4) m.innerHTML=fbAppsHTML();
+  else if(s===5) m.innerHTML=fbPlanHTML();
+  else if(s===6) m.innerHTML=fbPaymentHTML();
+  else if(s===7) m.innerHTML=fbAgentHTML();
+  else if(s===8) m.innerHTML=fbThemeHTML();
+  else if(s===9){ m.innerHTML=fbInstallHTML(); runInstall(); }
+  else if(s===10) m.innerHTML=fbDoneHTML();
+  m.scrollTop = keepScroll;
+  fbLastStep = s;
+  fbAfterRender(m, s);
+}
+function stepHeader(label,title,desc){
+  return `<div class="fb-step-label">Step ${fbState.step} of ${TOTAL_STEPS}</div>
+  <div class="fb-title">${title.replace(/<br>/g,' <br>')}</div>
+  <div class="fb-desc">${desc}</div>`;
+}
+function fbFooter(nextLabel='Next Step', nextEnabled=true, mid=''){
+  return `<div class="fb-spacer"></div><div class="fb-footer">
+    <button class="fb-btn" onclick="fbBack()">${fbL('back',15)} Back</button>
+    ${mid}
+    <button class="fb-btn-next" onclick="fbNext()" ${nextEnabled?'':'disabled'}>${nextLabel} ${fbL('fwd',15)}</button>
+  </div>`;
+}
+const fbCheck = () => `<div class="fb-card-check">${fbL('check',12,3)}</div>`;
+function fbSelbar(ico, cols, t, d, extra=''){ return `<div class="fb-selbar" ${extra}><span class="ic">${fbSoft(ico,'acc')}</span><div><div class="fb-selbar-t">${t}</div><div class="fb-selbar-d">${d}</div></div></div>`; }
+
+/* Step 1 */
+function fbBusinessHTML(){
+  return stepHeader('','What type of business<br>are you running?','This helps us personalize your experience and recommend the right apps for your business.')+
+  `<div class="fb-grid cols-4">`+BUSINESS_TYPES.map(b=>`
+    <div class="fb-card ${fbState.business===b.id?'sel':''}" onclick="fbPickBiz('${b.id}')">
+      ${fbCheck()}
+      <div class="ic">${fbSoft(b.ico)}</div>
+      <div class="fb-card-t">${b.name}</div>
+      <div class="fb-card-d">${b.d}</div>
+      <div class="fb-card-tags">${b.tags.map(t=>`<span>${fbL(t[0],11,2.2)}${t[1]}</span>`).join('')}</div>
+    </div>`).join('')+`</div>`+fbFooter('Next Step', !!fbState.business);
+}
+function fbPickBiz(id){ fbState.business=id; renderStep(); }
+
+/* Step 2 */
+function fbSizeHTML(){
+  return stepHeader('','How big is your company?','This helps us tailor features, recommendations, and integrations that fit your scale.')+
+  `<div class="fb-grid cols-5">`+COMPANY_SIZES.map(c=>`
+    <div class="fb-card ${fbState.size===c.id?'sel':''}" onclick="fbPickSize('${c.id}')">
+      ${fbCheck()}
+      <div class="ic">${fbSoft(c.ico)}</div>
+      <div class="fb-card-t">${c.name}</div>
+      <div class="fb-card-d">${c.d}</div>
+      <div class="fb-size-foot">${fbL('user',13)} ${c.name} employees</div>
+    </div>`).join('')+`</div>`+
+    fbSelbar('sparkles',['#a855f7','#6d28d9'],'Why we ask this?',"We'll optimize your experience with the right features, automations, and scalability for your company size.")+
+  fbFooter('Next Step', !!fbState.size);
+}
+function fbPickSize(id){ fbState.size=id; renderStep(); }
+
+/* Step 3 */
+function fbDeptHTML(){
+  return stepHeader('','Which departments<br>are part of your business?','Select the departments that exist in your organization. You can always add or remove them later.')+
+  `<div class="fb-grid cols-3">`+DEPARTMENTS.map(d=>`
+    <div class="fb-card fb-check-card ${fbState.depts.has(d.id)?'sel':''}" onclick="fbToggleDept('${d.id}')">
+      <div class="ic">${fbSoft(d.ico)}</div>
+      <div class="fb-cc-body"><div class="fb-cc-t">${d.name}</div><div class="fb-cc-d">${d.d}</div></div>
+      <div class="fb-cc-check">${fbL('check',12,3)}</div>
+    </div>`).join('')+`</div>`+fbFooter('Next Step', fbState.depts.size>0, fbSelbar('users',['#38bdf8','#1d4ed8'],`${fbState.depts.size} departments selected`,'Each department adds its apps to your dock.'));
+}
+function fbToggleDept(id){ if(fbState.depts.has(id))fbState.depts.delete(id); else fbState.depts.add(id); renderStep(); }
+
+/* Step 4 */
+function fbAppsHTML(){
+  const groups=[
+    {t:'Finance',ico:'fa-coins',c:'linear-gradient(145deg,#10b981,#059669)',items:['General Ledger','Accounts Payable','Accounts Receivable','Cashflow Management','Budgeting']},
+    {t:'Human Resources',ico:'fa-users',c:'linear-gradient(145deg,#3b82f6,#2563eb)',items:['Employee Management','Payroll','Attendance','Recruitment','Performance']},
+    {t:'Sales',ico:'fa-chart-line',c:'linear-gradient(145deg,#22c55e,#16a34a)',items:['CRM','Quotation','Sales Pipeline','Customer Portal','Sales Analytics']},
+    {t:'Inventory',ico:'fa-boxes-stacked',c:'linear-gradient(145deg,#06b6d4,#0891b2)',items:['Inventory Management','Warehouse Management','Stock Take','Barcoding','Serial Tracking']},
+    {t:'Production',ico:'fa-industry',c:'linear-gradient(145deg,#8b5cf6,#6366f1)',items:['Production Planning','Bill of Materials','Work Orders','Production Monitoring','Capacity Planning']},
+    {t:'Procurement',ico:'fa-bag-shopping',c:'linear-gradient(145deg,#f59e0b,#d97706)',items:['Purchase Requests','Purchase Orders','Supplier Management','Goods Receiving','Supplier Evaluation']},
+    {t:'Quality Control',ico:'fa-shield-halved',c:'linear-gradient(145deg,#6366f1,#4338ca)',items:['Quality Inspection','Non-Conformance','Corrective Actions','Audit Management','Document Control']},
+    {t:'Maintenance',ico:'fa-wrench',c:'linear-gradient(145deg,#f97316,#c2410c)',items:['Preventive Maintenance','Work Orders','Equipment Management','Maintenance Calendar','Spare Parts']},
+  ];
+  return stepHeader('','Select the apps you need','Choose the applications that will power your business. You can install more apps anytime.')+
+  `<div class="fb-tools"><small>${groups.length} app groups · recommended apps are pre-selected</small>
+    <button class="fb-btn sm out" onclick="fbSelectRecommended()">${fbL('sparkles',15)} Select Recommended</button>
+  </div>
+  <div class="fb-grid cols-4">`+groups.map((g,gi)=>`
+    <div class="fb-card fb-app-group">
+      <div class="fb-app-head"><span class="ic">${fbSoft(g.ico)}</span><div><b>${g.t}</b><small>${g.items.length} apps</small></div></div>
+      ${g.items.map((it,ii)=>{
+        const checked = ii<3 || (gi<6 && ii<4);
+        return `<div class="fb-app-item" onclick="fbToggleApp(this.firstElementChild)"><span class="fb-app-cb ${checked?'on':''}">${fbL('check',11,3.2)}</span>${it}</div>`;
+      }).join('')}
+    </div>`).join('')+`</div>`+
+  `<div class="fb-spacer"></div><div class="fb-footer">
+    <button class="fb-btn" onclick="fbBack()">${fbL('back',15)} Back</button>
+    ${fbSelbar('grid',['#38bdf8','#1d4ed8'],`You've selected <span id="fb-appcount">${countApps()}</span> apps`,'You can always add or remove apps later.')}
+    <button class="fb-btn-next" onclick="fbNext()">Next Step ${fbL('fwd',15)}</button>
+  </div>`;
+}
+function countApps(){ return document.querySelectorAll('.fb-app-cb.on').length || 28; }
+function fbToggleApp(el){
+  el.classList.toggle('on');
+  const c=document.getElementById('fb-appcount'); if(c)c.textContent=countApps(); fbState.apps=countApps();
+}
+function fbSelectRecommended(){ document.querySelectorAll('.fb-app-cb').forEach(el=>{ if(!el.classList.contains('on'))fbToggleApp(el); }); }
+
+/* Step 5 — Choose Plan */
+function planName(id){return (PLANS.find(p=>p.id===id)||{}).name||'';}
+function payName(id){return (PAY_METHODS.find(p=>p.id===id)||{}).name||'';}
+function fbPlanHTML(){
+  const SHOW = 5;
+  return stepHeader('','Choose your plan','Every plan starts with a 14-day free trial. Upgrade, downgrade, or cancel anytime.')+
+  `<div class="fb-plan-grid">`+PLANS.map(p=>`
+    <div class="fb-plan ${fbState.plan===p.id?'sel':''} ${p.popular?'popular':''}" onclick="fbPickPlan('${p.id}')">
+      ${p.popular?'<div class="fb-plan-badge">MOST POPULAR</div>':''}
+      ${fbCheck()}
+      <div class="fb-plan-top"><span class="ic">${fbSoft(p.icon)}</span><div><div class="fb-plan-name">${p.name}</div><div class="fb-plan-tag">${p.tagline}</div></div></div>
+      <div class="fb-plan-price">${p.price==='Contact Sales'?'Custom':'<span class="cur">Rp</span> '+p.price}<span class="per">${p.price==='Contact Sales'?' · hubungi sales':' / bulan'}</span></div>
+      <div class="fb-plan-feats">${p.features.slice(0,SHOW).map(f=>`<div class="fb-plan-feat">${fbL('ccheck',14)} ${f}</div>`).join('')}
+        ${p.features.length>SHOW?`<div class="fb-plan-more">+ ${p.features.length-SHOW} more features</div>`:''}</div>
+      <div class="fb-plan-fit">${p.fit.slice(0,3).map(f=>`<span>${f}</span>`).join('')}</div>
+    </div>`).join('')+`</div>
+    <div class="fb-trust">
+      ${[['shield-halved','No hidden fee'],['ban','Cancel anytime'],['lock','Data terenkripsi'],['headset','Support Indonesia'],['bolt','Update tiap minggu']].map(t=>`<div class="fb-trust-item">${fbL(t[0],15)}<span>${t[1]}</span></div>`).join('')}
+    </div>`+
+  fbFooter('Next Step', !!fbState.plan);
+}
+function fbPickPlan(id){ fbState.plan=id; renderStep(); }
+
+/* Step 6 — Payment */
+function fbQR(seed){
+  let s=seed; const r=()=> (s=s*16807%2147483647)/2147483647; const N=25, c=4;
+  let g='';
+  const finder=(x,y)=>`<rect x="${x*c}" y="${y*c}" width="${7*c}" height="${7*c}" rx="3" fill="#0f172a"/><rect x="${x*c+c}" y="${y*c+c}" width="${5*c}" height="${5*c}" rx="2" fill="#fff"/><rect x="${x*c+2*c}" y="${y*c+2*c}" width="${3*c}" height="${3*c}" rx="1.5" fill="#0f172a"/>`;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){ if((x<8&&y<8)||(x>N-9&&y<8)||(x<8&&y>N-9)) continue; if(r()>.52) g+=`<rect x="${x*c}" y="${y*c}" width="${c}" height="${c}" rx="1" fill="#0f172a"/>`; }
+  const mid=(N*c)/2;
+  return `<svg viewBox="0 0 ${N*c} ${N*c}">${g}${finder(0,0)}${finder(N-7,0)}${finder(0,N-7)}<rect x="${mid-9}" y="${mid-9}" width="18" height="18" rx="5" fill="#fff"/><g transform="translate(${mid-7} ${mid-7}) scale(.14)">${fbLogo().replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g></svg>`;
+}
+function fbPaymentHTML(){
+  const plan=PLANS.find(p=>p.id===fbState.plan)||PLANS[1];
+  const price = plan.price==='Contact Sales' ? '24.999.000' : plan.price;
+  const PCOL={card:['#38bdf8','#1d4ed8'],va:['#34d399','#0d9488'],ewallet:['#a855f7','#6d28d9'],retail:['#fb923c','#c2410c'],qris:['#ff5f8f','#db2777']};
+  const pm=PAY_METHODS.find(m=>m.id===fbState.payment)||{};
+  return stepHeader('','Complete your subscription','Almost there! Choose your payment method and secure your Reddie ERP &amp; OS subscription.')+
+  `<div class="fb-pay-wrap">
+    <div class="fb-pay-left">
+      <div class="fb-plan-summary">
+        <span class="ic">${fbSoft(plan.icon,'acc')}</span>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:16px;font-weight:800">${plan.name} Plan</span>${plan.popular?'<span class="fb-theme-badge">MOST POPULAR</span>':''}</div>
+          <div style="font-size:12px;color:var(--a-tx2)">Billed monthly</div>
+        </div>
+        <div style="text-align:right"><div style="font-size:20px;font-weight:800">Rp ${price}<span style="font-size:12px;color:var(--a-tx2);font-weight:500"> / bulan</span></div><div style="font-size:11px;color:var(--a-tx2)">Next billing: 25 days from now</div></div>
+      </div>
+      <div class="fb-sec-t">Choose your payment method</div>
+      <div class="fb-pay-methods">${PAY_METHODS.map(m=>`
+        <div class="fb-pay-card ${fbState.payment===m.id?'sel':''}" onclick="fbPickPay('${m.id}')">
+          ${fbCheck()}
+          <div class="ic">${fbSoft(m.ico)}</div>
+          <div class="fb-pay-name">${m.name}</div>
+          <div class="fb-pay-d">${m.d}</div>
+          <div class="fb-pay-brands">${m.brands}</div>
+        </div>`).join('')}</div>
+      <div class="fb-pay-notes">
+        <div class="fb-pay-note"><span class="ic">${fbSoft('shield-halved')}</span><div><div class="fb-pay-note-t">Secure &amp; Protected Payment</div><div class="fb-pay-note-d">Encrypted with industry-leading security. We never store your payment details.</div></div></div>
+        <div class="fb-pay-note"><span class="ic">${fbSoft('file-invoice')}</span><div><div class="fb-pay-note-t">Need an invoice?</div><div class="fb-pay-note-d">You can download your invoice after successful payment.</div></div></div>
+      </div>
+    </div>
+    <div class="fb-pay-right">
+      <div class="fb-qris-title">Pay with ${payName(fbState.payment)}</div>
+      <div class="fb-qris-sub">${fbState.payment==='qris'?'Scan the QR code below using any mobile banking or e-wallet':'Follow the instructions to complete your payment'}</div>
+      <div class="fb-qris-box">${fbState.payment==='qris' ? fbQR(20260) : `<span class="ic">${fbSoft(pm.ico,'acc')}</span>`}</div>
+      <div class="fb-qris-row"><span>Transaction ID</span><b>RDE-${Math.floor(Math.random()*9000+1000)}-${Math.floor(Math.random()*9000+1000)}</b></div>
+      <div class="fb-qris-timer"><small>Time remaining</small><b>14:58</b></div>
+      <div style="margin-top:14px"><div style="font-size:11px;color:var(--a-tx2)">Total Payment</div><div style="font-size:24px;font-weight:800;color:var(--accent);margin:2px 0">Rp ${price}</div><div class="fb-vat"><span style="color:#16a34a">${fbL('ccheck',13)}</span> Includes 11% VAT</div></div>
+    </div>
+  </div>
+  <div class="fb-spacer"></div><div class="fb-footer">
+    <button class="fb-btn" onclick="fbBack()">${fbL('back',15)} Back</button>
+    <button class="fb-btn-next" onclick="fbNext()">${fbL('lock',14)} Confirm Payment ${fbL('fwd',15)}</button>
+  </div>`;
+}
+function fbPickPay(id){ fbState.payment=id; renderStep(); }
+
+/* Step 7 — AI agent */
+function fbAgentHTML(){
+  return stepHeader('','Choose your AI agent','Your AI agent will be your intelligent partner—helping you analyze, automate, and make smarter decisions every day.')+
+  `<div class="fb-grid cols-4">`+AI_AGENTS.map(a=>{ const [c1,c2]=fbGrad(a.c); return `
+    <div class="fb-card ${fbState.agent===a.id?'sel':''}" onclick="fbPickAgent('${a.id}')">
+      ${fbCheck()}
+      <div class="fb-agent-ico" style="background:radial-gradient(circle at 50% 38%, ${c1}38, transparent 68%),linear-gradient(180deg, ${c2}14, ${c1}22)"><img src="https://irfanarsandi.com/sentinel/${a.img}" alt="${a.name}" class="fb-agent-img" onerror="this.parentNode.innerHTML='<span class=&quot;ic&quot;>'+fbSoft('${a.ico}')+'</span>'"></div>
+      <div class="fb-card-t fb-agent-name"><span class="ic">${fbSoft(a.ico)}</span>${a.name}</div>
+      <div class="fb-card-d">${a.d}</div>
+      <div class="fb-agent-tags">${a.tags.map(t=>`<span class="fb-agent-tag">${t}</span>`).join('')}</div>
+    </div>`; }).join('')+`</div>
+    <div class="fb-telegram">
+      <div class="fb-tg-head">
+        <span class="ic">${fbSoft('send','dark')}</span>
+        <div><div class="fb-tg-t">Connect to Telegram Bot</div><div class="fb-tg-d">Chat with ${fbState.agent?agentName(fbState.agent):'your agent'} directly from Telegram. (Optional)</div></div>
+        <div class="fb-tg-status ${fbState.tgConnected?'ok':''}" id="fb-tg-status">${fbState.tgConnected?fbL('ccheck',13)+' Connected':'Not connected'}</div>
+      </div>
+      <div class="fb-tg-fields">
+        <div class="fb-tg-field">
+          <label>Bot Token</label>
+          <input id="fb-tg-token" type="text" placeholder="123456789:ABCdef..." value="${fbState.tgToken||''}" oninput="fbState.tgToken=this.value">
+        </div>
+        <div class="fb-tg-field">
+          <label>Chat ID</label>
+          <input id="fb-tg-chatid" type="text" placeholder="@username or 123456789" value="${fbState.tgChatId||''}" oninput="fbState.tgChatId=this.value">
+        </div>
+        <button class="fb-tg-btn" onclick="fbConnectTelegram()">${fbL('send',14)} Connect</button>
+      </div>
+    </div>`+fbFooter('Next Step', !!fbState.agent);
+}
+function fbConnectTelegram(){
+  const token=(document.getElementById('fb-tg-token').value||'').trim();
+  const chatId=(document.getElementById('fb-tg-chatid').value||'').trim();
+  const st=document.getElementById('fb-tg-status');
+  if(!token || !chatId){ st.textContent='Fill both fields'; st.className='fb-tg-status err'; return; }
+  fbState.tgToken=token; fbState.tgChatId=chatId; fbState.tgConnected=true;
+  st.innerHTML=fbL('ccheck',13)+' Connected'; st.className='fb-tg-status ok';
+}
+function fbPickAgent(id){ fbState.agent=id; renderStep(); }
+
+/* Step 8 — Workspace theme */
+const fbThumbCache={};
+function fbThemeThumb(id){ return fbThumbCache[id] || (fbThumbCache[id]=fbDuneSVG(FB_WALLS[id]||FB_WALLS.midnight, 7 + Object.keys(FB_WALLS).indexOf(id) * 977)); }
+function fbThemeHTML(){
+  return stepHeader('','Choose your workspace theme','Select a visual theme for your workspace. You can always change it later from settings.')+
+  `<div class="fb-grid cols-3">`+THEMES.map(t=>`
+    <div class="fb-card fb-theme-card ${fbState.theme===t.id?'sel':''}" onclick="fbPickTheme('${t.id}')">
+      ${fbCheck()}
+      <div class="fb-theme-img">${fbThemeThumb(t.id)}<div class="mini"><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="fb-theme-body">
+        <div class="fb-theme-t">${t.name}${t.badge?`<span class="fb-theme-badge">${t.badge}</span>`:''}</div>
+        <div class="fb-theme-d">${t.d}</div>
+        <div class="fb-theme-dots">${t.dots.map(d=>`<span class="fb-theme-dot" style="background:${d}"></span>`).join('')}</div>
+      </div>
+    </div>`).join('')+`</div>`+fbFooter('Next Step', !!fbState.theme);
+}
+function fbPickTheme(id){ fbState.theme=id; renderStep(); }
+
+/* Step 9 — Installing */
+function fbInstallHTML(){
+  return stepHeader('','Installing your apps','Please wait while we install and configure your workspace. This may take a few moments.')+
+  `<div class="fb-prog-card">
+    <div class="fb-prog-head"><b>Overall Progress</b><span id="fb-pct">0%</span></div>
+    <div class="fb-progress-bar"><div class="fb-progress-fill" id="fb-pfill"></div></div>
+    <div class="fb-eta" id="fb-eta">Estimated time remaining: 2 minutes</div>
+  </div>
+  <div class="fb-install-list" id="fb-install-list">`+INSTALL_ITEMS.map((it,i)=>`
+    <div class="fb-install-row" id="fb-inst-${i}">
+      <span class="ic">${fbSoft(it.ico)}</span>
+      <div class="fb-install-info"><div class="fb-install-t">${it.name}</div><div class="fb-install-d">${it.d}</div></div>
+      <div class="fb-install-stat" id="fb-inst-stat-${i}"><span class="fb-spin idle"></span> Queued</div>
+    </div>`).join('')+`</div>`+
+  fbSelbar('sparkles',['#a855f7','#6d28d9'],"We're optimizing your system for the best performance and security.","You can leave this screen. We'll notify you when it's ready.",'style="flex:none;margin-bottom:24px"');
+}
+let installTimer=null;
+function runInstall(){
+  const items=INSTALL_ITEMS.length;
+  let progress=new Array(items).fill(0); let cur=0;
+  if(installTimer) clearInterval(installTimer);
+  installTimer=setInterval(()=>{
+    if(cur>=items){
+      clearInterval(installTimer);
+      document.getElementById('fb-pct').textContent='100%';
+      document.getElementById('fb-pfill').style.width='100%';
+      document.getElementById('fb-eta').textContent='Done! Finalizing...';
+      setTimeout(()=>{ fbState.step=10; renderStep(); },700);
+      return;
+    }
+    progress[cur]+=Math.random()*22+10;
+    const st=document.getElementById('fb-inst-stat-'+cur);
+    if(progress[cur]>=100){ progress[cur]=100;
+      if(st){st.innerHTML=fbL('ccheck',15)+' Completed';st.className='fb-install-stat ok';}
+      cur++;
+    } else if(st){ st.innerHTML='<span class="fb-spin"></span> '+Math.round(progress[cur])+'%'; st.className='fb-install-stat run'; }
+    const overall=Math.round(progress.reduce((a,b)=>a+b,0)/(items*100)*100);
+    document.getElementById('fb-pct').textContent=overall+'%';
+    document.getElementById('fb-pfill').style.width=overall+'%';
+  },220);
+}
+
+/* Step 10 — All set */
+function fbDoneHTML(){
+  const rows=[
+    {t:'Your Workspace is Ready',d:'All apps are installed and configured.',ico:'fa-grip',c:['#38bdf8','#1d4ed8']},
+    {t:'Your Team is Empowered',d:'Invite your team members and get started.',ico:'fa-users',c:['#34d399','#0d9488']},
+    {t:'Your Data is Protected',d:'Enterprise-grade security is always on.',ico:'fa-shield-halved',c:['#a855f7','#6d28d9']},
+    {t:'AI Assistant is Ready',d:'Ask questions, get insights, and automate tasks.',ico:'fa-wand-magic-sparkles',c:['#ff5f8f','#ff7a45']},
+  ];
+  const ag=agentName(fbState.agent)||'Your AI agent', th=themeName(fbState.theme)||'Midnight Ocean';
+  return `<div class="fb-step-label">Step ${TOTAL_STEPS} of ${TOTAL_STEPS}</div>
+  <div class="fb-title">You're all set! 🚀</div>
+  <div class="fb-desc">Your workspace is ready to help you and your team do the best work possible.</div>
+  <div class="fb-done-hero"><span class="mk">${fbLogo()}</span><div><b>Reddie ERP &amp; OS · ${planName(fbState.plan)||'Standard'} Plan</b><small>${bizName(fbState.business)||'Your business'} · ${fbState.depts.size} departments · ${ag} · ${th} theme</small></div></div>
+  <div class="fb-done-list">${rows.map((r,i)=>`<div class="fb-done-row" style="animation-delay:${i*.07}s"><span class="ic">${fbSoft(r.ico)}</span><div class="fb-done-info"><div class="fb-done-t">${r.t}</div><div class="fb-done-d">${r.d}</div></div><div class="fb-done-check">${fbL('check',13,3)}</div></div>`).join('')}</div>
+  ${fbSelbar('sparkles',['#6a3bff','#d946ef'],'Welcome to Reddie ERP &amp; OS!','Use the command palette (<span class="fb-kbd">⌘</span> <span class="fb-kbd">K</span>) to quickly find anything, run actions, and boost your productivity.','style="flex:none;margin-bottom:6px"')}
+  <div class="fb-spacer"></div><div class="fb-footer">
+    <button class="fb-btn" onclick="fbBack()">${fbL('back',15)} Back</button>
+    <button class="fb-btn-next grad" style="height:46px;padding:0 28px;font-size:14px" onclick="finishOnboarding()">Launch Reddie ERP &amp; OS ${fbL('fwd',16)}</button>
+  </div>`;
+}
+
+function fbNext(){ if(fbState.step<TOTAL_STEPS){ fbState.step++; renderStep(); } }
+function fbBack(){
+  if(fbState.step===0){
+    if(fbAgent.mode){ fbAgent.mode=null; renderStep(); return; }
+    document.getElementById('fb-layout').style.display='none'; document.getElementById('fb-welcome').style.display='flex'; fbLastStep=-1; setFbBg(0); return;
+  }
+  if(installTimer) clearInterval(installTimer);
+  fbState.step--; if(fbState.step===0) fbAgent.mode=null; renderStep();
+}
+
+
+
+
+/* ══════════════════════════════════════════════════════
+   STEP 0 — Setup mode: Manual or Reddie Agent (chat-assisted setup)
+   The agent runs in the browser: it recognises a set of well-known
+   Indonesian companies and otherwise infers from keywords in the name,
+   asks what it can't infer, then proposes steps 1–8 for approval.
+══════════════════════════════════════════════════════ */
+const fbAgent = { mode:null, msgs:[], phase:'company', company:'', biz:null, size:null, proposed:false, busy:false, reasons:{} };
+
+// well-known companies (sector + scale only)
+const FB_KNOWN = [
+  { k:['len industri','pt len'], name:'PT Len Industri (Persero)', biz:'manufacturing', size:'500+', note:'BUMN elektronika & sistem pertahanan, berbasis di Bandung' },
+  { k:['pindad'], name:'PT Pindad (Persero)', biz:'manufacturing', size:'500+', note:'BUMN manufaktur alat pertahanan & industri, Bandung' },
+  { k:['dirgantara indonesia','pt di '], name:'PT Dirgantara Indonesia (Persero)', biz:'manufacturing', size:'500+', note:'BUMN industri pesawat terbang, Bandung' },
+  { k:['bio farma','biofarma'], name:'PT Bio Farma (Persero)', biz:'healthcare', size:'500+', note:'BUMN vaksin & life science, Bandung' },
+  { k:['kimia farma'], name:'PT Kimia Farma Tbk', biz:'healthcare', size:'500+', note:'Perusahaan farmasi & jaringan apotek, Tbk' },
+  { k:['kalbe'], name:'PT Kalbe Farma Tbk', biz:'healthcare', size:'500+', note:'Perusahaan farmasi & consumer health, Tbk' },
+  { k:['telkom indonesia','telkom'], name:'PT Telkom Indonesia (Persero) Tbk', biz:'services', size:'500+', note:'BUMN telekomunikasi & layanan digital, Tbk' },
+  { k:['indofood'], name:'PT Indofood Sukses Makmur Tbk', biz:'manufacturing', size:'500+', note:'Produsen makanan olahan & consumer goods, Tbk' },
+  { k:['unilever'], name:'PT Unilever Indonesia Tbk', biz:'manufacturing', size:'500+', note:'Produsen FMCG, Tbk' },
+  { k:['alfamart','sumber alfaria'], name:'PT Sumber Alfaria Trijaya Tbk', biz:'retail', size:'500+', note:'Jaringan minimarket Alfamart, Tbk' },
+  { k:['matahari department'], name:'PT Matahari Department Store Tbk', biz:'retail', size:'500+', note:'Jaringan department store, Tbk' },
+  { k:['wijaya karya','wika'], name:'PT Wijaya Karya (Persero) Tbk', biz:'construction', size:'500+', note:'BUMN konstruksi & EPC, Tbk' },
+  { k:['waskita'], name:'PT Waskita Karya (Persero) Tbk', biz:'construction', size:'500+', note:'BUMN konstruksi, Tbk' },
+  { k:['astra international'], name:'PT Astra International Tbk', biz:'manufacturing', size:'500+', note:'Grup otomotif & bisnis terdiversifikasi, Tbk' },
+  { k:['garuda indonesia'], name:'PT Garuda Indonesia (Persero) Tbk', biz:'hospitality', size:'500+', note:'Maskapai penerbangan nasional, Tbk' },
+  { k:['paskal','paskali'], name:'CV Paskal Trijaya Food', biz:'manufacturing', size:'51-100', note:'Produsen sosis & baso (Paskali), Bandung' },
+  { k:['wit.id','wahana inovasi'], name:'PT Wahana Inovasi Teknologi (WIT.id)', biz:'services', size:'51-100', note:'Perusahaan teknologi & software house, Bandung' },
+];
+const FB_KW = {
+  manufacturing:['industri','manufaktur','manufacturing','pabrik','factory','tekstil','textile','garmen','garment','konveksi','food','pangan','makanan','minuman','baja','steel','kimia','plastik','packaging','kemasan','furniture','mebel','sosis','baso','bakery','roti','otomotif','elektronik','percetakan'],
+  retail:['mart','toko','store','shop','retail','swalayan','supermarket','minimarket','outlet','distributor','distribusi','trading','dagang','grosir','fashion','butik','boutique'],
+  construction:['karya','konstruksi','construction','kontraktor','contractor','building','bangun','properti','property','developer','beton','arsitek','interior'],
+  healthcare:['klinik','clinic','rumah sakit','hospital','rs ','farma','pharma','apotek','medika','medical','health','laboratorium','lab ','dental','gigi'],
+  education:['sekolah','school','universitas','university','kampus','akademi','academy','kursus','bimbel','institut','politeknik','pendidikan','edu','pesantren','madrasah','training'],
+  hospitality:['hotel','resort','villa','restoran','restaurant','resto','cafe','kafe','kopi','coffee','travel','tour','catering','wisata','penginapan','homestay'],
+  services:['konsultan','consulting','consultant','solusi','solution','teknologi','technology','digital','software','logistik','logistics','ekspedisi','agency','agensi','jasa','services','telekomunikasi','bank','asuransi','insurance','laundry','media','kreatif','creative'],
+};
+const FB_DEPT_TPL = {
+  manufacturing:['finance','hr','sales','procurement','inventory','production','quality','maintenance','warehouse'],
+  retail:['finance','hr','sales','marketing','procurement','inventory','warehouse','customerservice'],
+  services:['finance','hr','sales','marketing','customerservice','projects'],
+  construction:['finance','hr','procurement','inventory','projects','maintenance'],
+  healthcare:['finance','hr','procurement','inventory','quality','customerservice'],
+  education:['finance','hr','marketing','customerservice','projects'],
+  hospitality:['finance','hr','sales','marketing','procurement','inventory','customerservice','maintenance'],
+  custom:['finance','hr','sales'],
+};
+const FB_AGENT_FOR = { manufacturing:'titanie', retail:'aurorie', services:'luwie', construction:'primmie', healthcare:'verdanie', education:'luwie', hospitality:'aurorie', custom:'reddie' };
+const FB_THEME_FOR = { manufacturing:'carbon', retail:'horizon', services:'midnight', construction:'horizon', healthcare:'arctic', education:'aurora', hospitality:'forest', custom:'midnight' };
+const FB_PLAN_FOR = { '1-10':'basic', '11-50':'standard', '51-100':'standard', '101-500':'pro', '500+':'beast' };
+const fbAE = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fbSizeFromNum = n => n<=10?'1-10':n<=50?'11-50':n<=100?'51-100':n<=500?'101-500':'500+';
+
+/* ---------- Step 0 view ---------- */
+function fbModeHTML(){
+  if (!fbAgent.mode) return `<div class="fb-step-label">Step 0 · Mulai</div>
+    <div class="fb-title">Bagaimana Anda ingin melakukan setup?</div>
+    <div class="fb-desc">Pilih cara yang paling nyaman. Semua pilihan tetap bisa diubah sebelum instalasi dimulai.</div>
+    <div class="fb-mode-grid">
+      <div class="fb-mode" onclick="fbPickMode('manual')">
+        <span class="ic">${fbSoft('fa-diagram-project')}</span>
+        <div class="fb-mode-t">Setup manual</div>
+        <div class="fb-mode-d">Isi sendiri 8 langkah: jenis bisnis, ukuran perusahaan, departemen, aplikasi, paket, pembayaran, AI agent, dan tema.</div>
+        <div class="fb-mode-meta">${fbL('calendar',14)} ± 3 menit · kontrol penuh</div>
+        <button class="fb-btn">Mulai manual ${fbL('fwd',15)}</button>
+      </div>
+      <div class="fb-mode rec" onclick="fbPickMode('agent')">
+        <div class="fb-plan-badge">DIREKOMENDASIKAN</div>
+        <span class="ic">${fbSoft('fa-wand-magic-sparkles','dark')}</span>
+        <div class="fb-mode-t">Setup dengan Reddie Agent</div>
+        <div class="fb-mode-d">Cukup sebutkan nama PT atau perusahaan Anda. Agent menyusun langkah 1 sampai akhir, Anda tinggal setujui, tolak, atau edit.</div>
+        <div class="fb-mode-meta">${fbL('bolt',14)} ± 1 menit · dibantu AI</div>
+        <button class="fb-btn-next">Ngobrol dengan Agent ${fbL('fwd',15)}</button>
+      </div>
+    </div>
+    <div class="fb-spacer"></div><div class="fb-footer">
+      <button class="fb-btn" onclick="fbBack()">${fbL('back',15)} Back</button>
+      <div class="fb-selbar">${fbSoft('fa-shield-halved','acc').replace('class="fbi','class="ic fbi')}<div><div class="fb-selbar-t">Tidak ada yang terpasang sebelum Anda setuju</div><div class="fb-selbar-d">Instalasi baru berjalan setelah ringkasan disetujui.</div></div></div>
+    </div>`;
+  // agent chat
+  return `<div class="fb-chat-head"><span class="fb-chat-av">${fbLogo()}</span><div><b>Reddie Agent <i class="fb-live">online</i></b><small>Setup assistant · menyusun step 1–8 untuk Anda</small></div>
+      <button class="fb-btn sm" onclick="fbAgentReset()">${fbL('back',14)} Mulai ulang</button></div>
+    <div class="fb-chat">
+      <div class="fb-chat-log" id="fb-chat-log">${fbAgent.msgs.map(fbMsgHTML).join('')}${fbAgent.busy ? fbThinkingHTML() : ''}</div>
+      <div class="fb-chat-chips">${fbChips().map(c => `<button onclick="fbAgentSend(this.dataset.v)" data-v="${fbAE(c)}">${fbAE(c)}</button>`).join('')}</div>
+      <div class="fb-chat-in">
+        <input id="fb-chat-input" placeholder="${fbAgent.phase==='company' ? 'Tulis nama PT / perusahaan Anda, mis. PT Len Industri' : 'Balas Agent, mis. “ganti paket ke Pro” atau “tambah Marketing”'}" autocomplete="off" onkeydown="event.stopPropagation(); if(event.key==='Enter' && !event.isComposing){ fbAgentSend(this.value); }">
+        <button class="fb-chat-send" onclick="fbAgentSend(document.getElementById('fb-chat-input').value)" title="Kirim">${fbL('send',16,2.2)}</button>
+      </div>
+    </div>
+    <div class="fb-footer">
+      <button class="fb-btn" onclick="fbBack()">${fbL('back',15)} Pilih mode lain</button>
+      <button class="fb-btn out" onclick="fbPickMode('manual')">Isi manual saja</button>
+    </div>`;
+}
+function fbMsgHTML(m){
+  if (m.who === 'me') return `<div class="fb-msg me"><div class="fb-bub">${fbAE(m.text)}</div></div>`;
+  const body = m.kind === 'summary' ? fbSummaryHTML() : m.html;
+  return `<div class="fb-msg bot"><span class="fb-msg-av">${fbLogo()}</span><div class="fb-bub ${m.kind==='summary'?'wide':''}">${body}</div></div>`;
+}
+const fbThinkingHTML = () => `<div class="fb-msg bot"><span class="fb-msg-av">${fbLogo()}</span><div class="fb-bub think"><span class="fb-dots"><i></i><i></i><i></i></span> <span id="fb-think-t">${fbAgent.thinkText || 'Mengetik…'}</span></div></div>`;
+function fbChips(){
+  if (fbAgent.busy) return [];
+  if (fbAgent.phase === 'company') return ['PT Len Industri (Persero)','CV Paskal Trijaya Food','Klinik Sehat Medika','Kopi Kenangan Bandung'];
+  if (fbAgent.phase === 'biz') return BUSINESS_TYPES.filter(b => b.id !== 'custom').map(b => b.name);
+  if (fbAgent.phase === 'size') return COMPANY_SIZES.map(c => c.name.replace(/ /g,'') + ' karyawan');
+  if (fbAgent.phase === 'review') return ['Ya, jalankan setup','Ganti paket ke Pro','Tambah Marketing','Pakai tema Aurora'];
+  if (fbAgent.phase === 'declined') return ['Ulangi dengan perusahaan lain','Isi manual dengan data ini'];
+  return [];
+}
+
+/* ---------- summary card (rendered live from fbState, so edits show up) ---------- */
+function fbSummaryHTML(){
+  const R = fbAgent.reasons;
+  const plan = PLANS.find(p => p.id === fbState.plan) || {};
+  const rows = [
+    [1,'Business Type', bizName(fbState.business) || '—', R.biz, 'fa-industry'],
+    [2,'Company Size', fbState.size ? fbState.size + ' karyawan' : '—', R.size, 'fa-building'],
+    [3,'Departments', [...fbState.depts].map(id => (DEPARTMENTS.find(d=>d.id===id)||{}).name).filter(Boolean).join(', '), R.depts, 'fa-users'],
+    [4,'Apps', fbState.apps + ' aplikasi', 'Aplikasi inti untuk tiap departemen terpilih', 'fa-grip'],
+    [5,'Plan', (plan.name || '—') + (plan.price && plan.price !== 'Contact Sales' ? ' · Rp ' + plan.price + '/bln' : ' · Custom'), R.plan, 'fa-star'],
+    [6,'Payment', payName(fbState.payment) || '—', R.pay, 'fa-credit-card'],
+    [7,'AI Agent', agentName(fbState.agent) || '—', R.agent, 'fa-robot'],
+    [8,'Theme', themeName(fbState.theme) || '—', R.theme, 'fa-sun'],
+  ];
+  return `<div class="fb-sum-h"><b>Rencana setup untuk ${fbAE(fbAgent.company || 'perusahaan Anda')}</b><small>Periksa tiap langkah. Klik <u>Edit</u> untuk mengubah, lalu setujui.</small></div>
+    <div class="fb-sum">${rows.map(r => `<div class="fb-sum-row"><span class="ic">${fbSoft(r[4])}</span><div class="fb-sum-k"><small>Step ${r[0]} · ${r[1]}</small><b>${fbAE(r[2])}</b>${r[3] ? `<i>${fbAE(r[3])}</i>` : ''}</div><button class="fb-btn sm" onclick="fbEditStep(${r[0]})">${fbL('pen',13)} Edit</button></div>`).join('')}</div>
+    <div class="fb-sum-note">${fbL('shield-halved',14)} Free trial 14 hari — belum ada tagihan sampai trial berakhir.</div>
+    ${fbAgent.phase === 'review' ? `<div class="fb-sum-acts"><button class="fb-btn-next" onclick="fbAgentYes()">${fbL('check',15,2.6)} Ya, jalankan setup</button><button class="fb-btn" onclick="fbAgentNo()">${fbL('x',14)} Tidak</button></div>` : ''}`;
+}
+
+/* ---------- flow ---------- */
+function fbPickMode(mode){
+  if (mode === 'manual'){ fbAgent.mode = 'manual'; fbState.reviewEdit = false; fbState.step = 1; renderStep(); return; }
+  fbAgent.mode = 'agent';
+  if (!fbAgent.msgs.length) fbAgentSay(`Halo! Saya <b>Reddie Agent</b>. Sebutkan nama <b>PT atau perusahaan</b> Anda — misalnya yang sudah terdaftar atau sudah publish — nanti saya susun seluruh setup-nya: jenis bisnis, ukuran, departemen, aplikasi, paket, pembayaran, AI agent, sampai tema.`);
+  renderStep();
+}
+function fbAgentReset(){ Object.assign(fbAgent, { msgs:[], phase:'company', company:'', biz:null, size:null, proposed:false, busy:false, reasons:{} }); fbPickMode('agent'); }
+function fbAgentSay(html, kind){ fbAgent.msgs.push({ who:'ai', html, kind }); }
+function fbAgentThink(lines, done){
+  fbAgent.busy = true; fbAgent.thinkText = lines[0]; renderStep();
+  let i = 0;
+  const tick = () => {
+    i++;
+    if (i < lines.length){ fbAgent.thinkText = lines[i]; const t = document.getElementById('fb-think-t'); if (t) t.textContent = lines[i]; setTimeout(tick, 650); }
+    else { fbAgent.busy = false; done(); renderStep(); }
+  };
+  setTimeout(tick, 650);
+}
+function fbAgentSend(text){
+  text = String(text || '').trim(); if (!text || fbAgent.busy) return;
+  fbAgent.msgs.push({ who:'me', text });
+  const t = text.toLowerCase();
+  if (fbAgent.phase === 'company') return fbAgentCompany(text);
+  if (fbAgent.phase === 'biz'){
+    const b = BUSINESS_TYPES.find(x => t.includes(x.name.toLowerCase()) || t.includes(x.id)) || fbGuessBiz(t);
+    if (!b){ fbAgentSay('Maaf, belum saya tangkap. Pilih salah satu jenis bisnis di bawah ya.'); return renderStep(); }
+    fbAgent.biz = b.id || b; fbAgent.reasons.biz = 'Anda pilih sendiri';
+    return fbAgentNext();
+  }
+  if (fbAgent.phase === 'size'){
+    const n = (t.match(/\d[\d.]*/g) || []).map(x => +x.replace(/\./g,''));
+    const sz = n.length ? (n.length > 1 ? fbSizeFromNum(n[1]) : (t.includes('+') ? '500+' : fbSizeFromNum(n[0]))) : null;
+    if (!sz){ fbAgentSay('Kira-kira berapa jumlah karyawannya? Cukup angka, mis. <b>40</b> atau <b>250 karyawan</b>.'); return renderStep(); }
+    fbAgent.size = sz; fbAgent.reasons.size = 'Sesuai jumlah karyawan yang Anda sebutkan';
+    return fbAgentNext();
+  }
+  if (fbAgent.phase === 'declined'){
+    if (t.includes('ulang') || t.includes('lain')) return fbAgentReset();
+    if (t.includes('manual')){ fbState.reviewEdit = false; fbAgent.mode = 'manual'; fbState.step = 1; return renderStep(); }
+  }
+  if (fbAgent.phase === 'review' || fbAgent.phase === 'declined'){
+    if (/^(ya|yes|ok|oke|setuju|lanjut|gas)\b/.test(t) || t.startsWith('ya,')) return fbAgentYes();
+    if (/^(tidak|no|nggak|gak|batal)\b/.test(t)) return fbAgentNo();
+    return fbAgentModify(t);
+  }
+}
+function fbGuessBiz(t){
+  const pad = ' ' + t + ' ';
+  for (const [biz, words] of Object.entries(FB_KW)) if (words.some(w => pad.includes(w))) return biz;
+  return null;
+}
+function fbAgentCompany(text){
+  const t = text.toLowerCase();
+  fbAgent.company = text;
+  fbAgentThink(['Mencari profil perusahaan…','Mencocokkan bidang usaha…','Memperkirakan skala perusahaan…'], () => {
+    const known = FB_KNOWN.find(c => c.k.some(k => (' ' + t + ' ').includes(k)));
+    if (known){
+      fbAgent.company = known.name; fbAgent.biz = known.biz; fbAgent.size = known.size;
+      fbAgent.reasons.biz = known.note; fbAgent.reasons.size = 'Skala perusahaan nasional / grup';
+      fbAgentSay(`Saya kenal <b>${fbAE(known.name)}</b> — ${fbAE(known.note)}. Saya anggap bidangnya <b>${bizName(known.biz)}</b> dengan skala <b>${known.size} karyawan</b>. Kalau kurang tepat, nanti bisa diedit.`);
+      return fbAgentPropose();
+    }
+    const biz = fbGuessBiz(t);
+    let size = null;
+    if (/\btbk\b|persero/.test(t)) size = '500+';
+    else if (/^(cv|ud|toko|warung)\b/.test(t)) size = '11-50';
+    if (biz){ fbAgent.biz = biz; fbAgent.reasons.biz = 'Dari kata kunci pada nama perusahaan'; }
+    if (size){ fbAgent.size = size; fbAgent.reasons.size = /tbk|persero/.test(t) ? 'Perusahaan terbuka / BUMN biasanya berskala besar' : 'Bentuk usaha CV/UD umumnya skala kecil–menengah'; }
+    fbAgentSay(`Terima kasih — <b>${fbAE(text)}</b>. Profil lengkapnya belum ada di direktori saya, jadi saya simpulkan dari namanya${biz ? `: kemungkinan bergerak di <b>${bizName(biz)}</b>` : ''}.`);
+    fbAgentNext(true);
+  });
+}
+function fbAgentNext(silentRender){
+  if (!fbAgent.biz){ fbAgent.phase = 'biz'; fbAgentSay('Perusahaan Anda bergerak di bidang apa?'); return renderStep(); }
+  if (!fbAgent.size){ fbAgent.phase = 'size'; fbAgentSay(`Oke, <b>${bizName(fbAgent.biz)}</b>. Kira-kira berapa jumlah karyawannya?`); return renderStep(); }
+  fbAgentPropose();
+}
+function fbAgentPropose(){
+  const biz = fbAgent.biz, size = fbAgent.size, R = fbAgent.reasons;
+  let depts = FB_DEPT_TPL[biz] || FB_DEPT_TPL.custom;
+  if (size === '1-10') depts = depts.slice(0, 4); else if (size === '11-50') depts = depts.slice(0, 6);
+  fbState.business = biz; fbState.size = size; fbState.depts = new Set(depts); fbState.apps = depts.length * 4;
+  fbState.plan = FB_PLAN_FOR[size] || 'standard';
+  fbState.payment = (size === '500+' || size === '101-500') ? 'va' : 'qris';
+  fbState.agent = FB_AGENT_FOR[biz] || 'reddie'; fbState.theme = FB_THEME_FOR[biz] || 'midnight';
+  R.depts = `Departemen umum untuk ${bizName(biz)} skala ${size}`;
+  R.plan = { basic:'Cukup untuk tim kecil hingga 10 user', standard:'Kapasitas 50 user + Inventory & Procurement', pro:'Full ERP hingga 250 user + Production & QC', beast:'Unlimited user, multi company, enterprise' }[fbState.plan];
+  R.pay = fbState.payment === 'va' ? 'Virtual Account cocok untuk pembayaran korporat' : 'QRIS paling cepat untuk aktivasi';
+  R.agent = `${agentName(fbState.agent)} cocok untuk karakter bisnis ${bizName(biz)}`;
+  R.theme = fbState.theme === 'carbon' ? 'Tema industrial, rekomendasi untuk manufaktur' : 'Sesuai karakter bisnis Anda';
+  fbAgent.proposed = true; fbAgent.phase = 'review';
+  fbAgentSay('', 'summary');
+  renderStep();
+}
+function fbAgentYes(){
+  if (fbAgent.busy) return;
+  if (!fbAgent.msgs.length || fbAgent.msgs[fbAgent.msgs.length-1].who !== 'me') fbAgent.msgs.push({ who:'me', text:'Ya, jalankan setup' });
+  fbAgent.phase = 'done';
+  fbAgentSay(`Siap! Menjalankan instalasi untuk <b>${fbAE(fbAgent.company)}</b>…`);
+  renderStep();
+  setTimeout(() => { fbState.reviewEdit = false; fbState.step = 9; renderStep(); }, 900);
+}
+function fbAgentNo(){
+  if (fbAgent.msgs[fbAgent.msgs.length-1]?.who !== 'me') fbAgent.msgs.push({ who:'me', text:'Tidak' });
+  fbAgent.phase = 'declined';
+  fbAgentSay('Baik, tidak ada yang dipasang. Anda bisa <b>ketik perubahan</b> (mis. “ganti paket ke Basic”, “hapus Maintenance”, “200 karyawan”), <b>ulangi</b> dengan perusahaan lain, atau <b>isi manual</b> dengan data ini sebagai titik awal.');
+  renderStep();
+}
+function fbAgentModify(t){
+  const done = [];
+  const plan = PLANS.find(p => t.includes(p.name.toLowerCase())); if (plan && /paket|plan|ganti|pakai|ubah|upgrade|downgrade/.test(t)){ fbState.plan = plan.id; fbAgent.reasons.plan = 'Diubah sesuai permintaan Anda'; done.push(`paket → <b>${plan.name}</b>`); }
+  const th = THEMES.find(x => t.includes(x.name.toLowerCase()) || t.includes(x.id)); if (th){ fbState.theme = th.id; fbAgent.reasons.theme = 'Diubah sesuai permintaan Anda'; done.push(`tema → <b>${th.name}</b>`); }
+  const ag = AI_AGENTS.find(x => t.includes(x.name.toLowerCase())); if (ag){ fbState.agent = ag.id; fbAgent.reasons.agent = 'Diubah sesuai permintaan Anda'; done.push(`AI agent → <b>${ag.name}</b>`); }
+  const pm = PAY_METHODS.find(x => t.includes(x.name.toLowerCase()) || t.includes(x.id) || (x.id === 'va' && t.includes('virtual')) || (x.id === 'card' && /kartu|card/.test(t))); if (pm && /bayar|payment|pembayaran|pakai|ganti/.test(t)){ fbState.payment = pm.id; fbAgent.reasons.pay = 'Diubah sesuai permintaan Anda'; done.push(`pembayaran → <b>${pm.name}</b>`); }
+  const num = t.match(/(\d[\d.]*)\s*(orang|karyawan|pegawai|employee|staff|staf)/); if (num){ const sz = fbSizeFromNum(+num[1].replace(/\./g,'')); fbState.size = sz; fbAgent.reasons.size = 'Diubah sesuai permintaan Anda'; done.push(`ukuran → <b>${sz} karyawan</b>`); }
+  const bz = BUSINESS_TYPES.find(x => t.includes(x.name.toLowerCase())); if (bz && /bisnis|bidang|jenis|usaha|ganti/.test(t)){ fbState.business = bz.id; fbAgent.reasons.biz = 'Diubah sesuai permintaan Anda'; done.push(`jenis bisnis → <b>${bz.name}</b>`); }
+  DEPARTMENTS.forEach(d => {
+    const names = [d.name.toLowerCase(), d.id, d.name.toLowerCase().split(' ')[0]];
+    if (!names.some(n => t.includes(n))) return;
+    if (/tambah|add|pakai|aktifkan|masukkan/.test(t) && !fbState.depts.has(d.id)){ fbState.depts.add(d.id); done.push(`+ <b>${d.name}</b>`); }
+    if (/hapus|buang|remove|tanpa|hilangkan|gak usah|tidak perlu/.test(t) && fbState.depts.has(d.id)){ fbState.depts.delete(d.id); done.push(`− <b>${d.name}</b>`); }
+  });
+  if (done.some(x => x.startsWith('+') || x.startsWith('−'))){ fbState.apps = fbState.depts.size * 4; fbAgent.reasons.depts = 'Disesuaikan dengan permintaan Anda'; }
+  if (done.length){ fbAgent.phase = 'review'; fbAgentSay(`Sudah saya ubah: ${done.join(', ')}. Ini ringkasan terbarunya:`); fbAgentSay('', 'summary'); }
+  else fbAgentSay('Belum saya pahami perubahannya. Contoh: “ganti paket ke Pro”, “pakai tema Forest”, “tambah Projects”, “hapus Maintenance”, “300 karyawan”, atau klik <b>Edit</b> pada langkahnya.');
+  renderStep();
+}
+function fbEditStep(n){ fbState.reviewEdit = true; fbState.step = n; renderStep(); }
+function fbToSummary(){
+  fbState.reviewEdit = false; fbState.step = 0; fbAgent.mode = 'agent';
+  if (fbAgent.phase !== 'review'){ fbAgent.phase = 'review'; }
+  fbAgentSay('Perubahan tersimpan. Ringkasan terbaru:'); fbAgentSay('', 'summary');
+  renderStep();
+}
+function fbAfterRender(m, s){
+  m.classList.toggle('chatmode', s === 0 && fbAgent.mode === 'agent');
+  if (s === 0 && fbAgent.mode === 'agent'){
+    const log = document.getElementById('fb-chat-log'); if (log) log.scrollTop = log.scrollHeight;
+    const inp = document.getElementById('fb-chat-input'); if (inp && !fbAgent.busy) setTimeout(() => inp.focus(), 30);
+  }
+  if (fbState.reviewEdit && s >= 1 && s <= 8){
+    const f = m.querySelector('.fb-footer'); if (!f) return;
+    const bk = f.querySelector('.fb-btn'), nx = f.querySelector('.fb-btn-next');
+    if (bk){ bk.innerHTML = fbL('back',15) + ' Ringkasan Agent'; bk.setAttribute('onclick', 'fbToSummary()'); }
+    if (nx){ nx.innerHTML = fbL('check',15,2.6) + ' Simpan &amp; kembali ke ringkasan'; nx.setAttribute('onclick', 'fbToSummary()'); }
+    const lab = m.querySelector('.fb-step-label'); if (lab) lab.innerHTML = fbL('sparkles',12) + ' Edit dari ringkasan Agent · Step ' + s;
+  }
+}
+
+/* ── Standalone finish: save config, show completion ── */
+function finishOnboarding(){
+  try {
+    localStorage.setItem('witos_onboarded','1');
+    localStorage.setItem('witos_config', JSON.stringify({ voucher:fbState.voucher, business:fbState.business, size:fbState.size, depts:[...fbState.depts], plan:planName(fbState.plan), payment:fbState.payment, agent:fbState.agent, theme:fbState.theme, tgConnected:fbState.tgConnected, tgChatId:fbState.tgChatId, company:fbAgent.company || '' }));
+  } catch(e){}
+  if (installTimer) clearInterval(installTimer); if (fbClockT) clearInterval(fbClockT);
+  const m = document.getElementById('fb-main'); fbState.step = 10; renderSidebar();
+  m.classList.remove('chatmode');
+  m.innerHTML = `<div class="fb-fin">
+    <span class="mk">${fbLogo()}</span>
+    <div class="fb-step-label">Setup selesai</div>
+    <div class="fb-title">Reddie ERP &amp; OS siap digunakan 🎉</div>
+    <div class="fb-desc">Konfigurasi ${fbAgent.company ? 'untuk <b>' + fbAE(fbAgent.company) + '</b> ' : ''}sudah tersimpan: ${bizName(fbState.business) || 'Bisnis'} · ${fbState.size || '—'} karyawan · ${fbState.depts.size} departemen · ${planName(fbState.plan)} plan · tema ${themeName(fbState.theme)}.</div>
+    <div class="fb-fin-acts">
+      <a class="fb-btn-next" href="wit-os-napster.html">Buka Reddie ERP &amp; OS ${fbL('fwd',15)}</a>
+      <button class="fb-btn" onclick="fbRestart()">${fbL('back',15)} Ulangi setup</button>
+    </div>
+  </div>`;
+}
+function applyOnboarding(){}
+function fbSkip(){ if (confirm('Keluar dari setup? Konfigurasi default akan disimpan.')) finishOnboarding(); }
+function fbRestart(){ try { localStorage.removeItem('witos_onboarded'); localStorage.removeItem('witos_config'); } catch(e){} location.reload(); }
+// standalone: no welcome / passcode — start straight at Step 0
+const _fbBack = fbBack;
+fbBack = function(){ if (fbState.step === 0 && !fbAgent.mode) return; _fbBack(); };
+const _fbAfterRender = fbAfterRender;
+fbAfterRender = function(m, s){ _fbAfterRender(m, s); if (s === 0 && !fbAgent.mode){ const b = m.querySelector('.fb-footer > .fb-btn'); if (b) b.remove(); } };
+(function(){
+  const w = document.getElementById('fb-wizard');
+  fbHydrate(w); w.classList.add('show');
+  document.getElementById('fb-welcome').style.display = 'none';
+  document.getElementById('fb-layout').style.display = 'flex';
+  fbState.step = 0; fbAgent.mode = null;
+  renderStep();
+})();
+
+</script>
+<script>
+/* ── Reddie console embed (EPIC-056) ─────────────────────────────
+   Inside the console's "Upgrade ke Reddie ERP" dialog (an iframe), leaving
+   the setup closes the dialog instead of leaving the page: "Exit Setup",
+   Esc, and the final "Buka Reddie ERP & OS" (ERP is not live yet). The rest
+   of this file is the owner's wizard as delivered. */
+(function(){
+  if (window.parent === window) return;
+  const tell = (action) => { try { parent.postMessage({ type: 'reddie-erp-wizard', action }, location.origin); } catch (e) {} };
+  window.fbSkip = function(){ if (confirm('Keluar dari setup Reddie ERP?')) tell('close'); };
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href="wit-os-napster.html"]');
+    if (a) { e.preventDefault(); tell('done'); }
+  }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tell('close'); });
+})();
+</script>
+</body>
+</html>

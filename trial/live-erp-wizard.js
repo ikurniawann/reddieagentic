@@ -1,0 +1,28 @@
+/* ================= LIVE: REDDIE ERP UPGRADE DIALOG (EPIC-056) =================
+   "Upgrade ke Reddie ERP" opens the owner's ERP setup wizard (/erp-wizard,
+   trial/erp-wizard.html) full screen in a frame. The wizard tells this page
+   when to close (Exit Setup, Esc, or its final button) by postMessage. */
+function erpWizardOpen(){
+  if(!$('#erpWzCss')){const st=document.createElement('style');st.id='erpWzCss';
+    st.textContent=`/* The console scales itself with html{zoom}; undo it here so the wizard shows at its own size and clicks land where they look. */
+.erpwz{position:fixed;left:0;top:0;zoom:calc(1 / var(--z,1));width:100vw;height:100vh;z-index:950;background:#0b0b0d;display:flex}
+.erpwz iframe{flex:1;border:0;width:100%;height:100%;background:#0b0b0d}
+.erpwz-x{position:absolute;top:14px;right:14px;z-index:2;width:38px;height:38px;border-radius:50%;background:rgba(14,14,16,.72);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.35);backdrop-filter:blur(6px)}
+.erpwz-x:hover{background:var(--red)}
+/* On a phone the wizard fills the screen and its own Exit Setup sits here. */
+@media (max-width:760px){.erpwz-x{display:none}}`;
+    document.head.appendChild(st)}
+  erpWizardClose();
+  const box=document.createElement('div');box.className='erpwz';box.id='erpWz';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Upgrade ke Reddie ERP');
+  box.innerHTML=`<button class="erpwz-x" id="erpWzX" title="Tutup" aria-label="Tutup">${ic('x',18)}</button><iframe src="/erp-wizard" title="Setup Reddie ERP"></iframe>`;
+  document.body.appendChild(box);
+  $('#erpWzX').onclick=erpWizardClose;
+  const f=box.querySelector('iframe');f.onload=()=>{try{f.contentWindow.focus()}catch(e){}};
+}
+function erpWizardClose(){const b=$('#erpWz');if(b)b.remove()}
+window.addEventListener('message',e=>{
+  if(e.origin!==location.origin||!e.data||e.data.type!=='reddie-erp-wizard'||!$('#erpWz'))return;
+  erpWizardClose();
+  if(e.data.action==='done')toast('Konfigurasi Reddie ERP tersimpan. ERP segera hadir.');
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#erpWz'))erpWizardClose()});

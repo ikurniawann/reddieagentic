@@ -33,7 +33,8 @@ const LIVE_CHAT = fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-chat
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-tour.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-agent-forge.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-tutorial.js'), 'utf8') + '\n' +
-  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-brain.js'), 'utf8');
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-brain.js'), 'utf8') + '\n' +
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-erp-wizard.js'), 'utf8');
 
 const REGISTER_URL = 'https://rederp.reddie.id/register?utm_source=agenticreddie.reddie.id&utm_medium=trial-console&utm_campaign=free-trial';
 
@@ -98,6 +99,8 @@ const swaps = [
   ["$('#sbAgentStat').innerHTML=S.local.connected?", "$('#sbAgentStat').innerHTML=TRIAL.live?'<i class=\"dot\"></i>Online · Server':S.local.connected?"],
   // --- EPIC-034: the live Setup Wizard (password + first agent). ---
   ['function openWizard(){', 'function openWizard(){if(TRIAL.live){liveWizard();return}'],
+  // EPIC-056: "Upgrade ke Reddie ERP" opens the ERP setup wizard on /console.
+  ['function upgradeModal(){', 'function upgradeModal(){if(TRIAL.live){erpWizardOpen();return}'],
   // Mobile browsers count 100vh as if the address bar were hidden, so full-height
   // panels (the wizard, modals) ran past the screen and hid the wizard's buttons.
   // dvh is the height actually visible; browsers without it keep 100vh.
