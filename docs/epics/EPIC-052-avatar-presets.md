@@ -55,3 +55,7 @@ kategori, selain mengunggah foto sendiri.
   Doodle masih menunggu gambar.
 - 2026-12-03: Doodle diisi 2 gambar (`doodle-1`, `doodle-2`, wanita dan pria berkacamata gaya 3D lembut).
   Keempat tab (Robot, Realistis, Doodle, Cartoon) kini tampil.
+- 2026-12-03: owner melihat gambar Doodle yang salah. Penyebabnya, nama `doodle-1/2.webp` dulu dipakai
+  gambar lain, dan browser menyimpan preset selama 1 hari. URL preset kini memakai versi
+  (`?v=FORGE_PRESET_VER`); naikkan versinya setiap kali file preset diganti. Urutan Doodle:
+  pria lalu wanita.
