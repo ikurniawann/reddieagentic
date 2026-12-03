@@ -1,12 +1,14 @@
 /* ================= LIVE: REDDIE ERP UPGRADE DIALOG (EPIC-056) =================
    "Upgrade ke Reddie ERP" opens the owner's ERP setup wizard (/erp-wizard,
-   trial/erp-wizard.html) full screen in a frame. The wizard tells this page
+   trial/erp-wizard.html) in a frame over the console: only the wizard's window
+   shows (EPIC-057), the console stays dimmed behind it. The wizard tells this page
    when to close (Exit Setup, Esc, or its final button) by postMessage. */
 function erpWizardOpen(){
   if(!$('#erpWzCss')){const st=document.createElement('style');st.id='erpWzCss';
     st.textContent=`/* The console scales itself with html{zoom}; undo it here so the wizard shows at its own size and clicks land where they look. */
-.erpwz{position:fixed;left:0;top:0;zoom:calc(1 / var(--z,1));width:100vw;height:100vh;z-index:950;background:#0b0b0d;display:flex}
-.erpwz iframe{flex:1;border:0;width:100%;height:100%;background:#0b0b0d}
+.erpwz{position:fixed;left:0;top:0;zoom:calc(1 / var(--z,1));width:100vw;height:100vh;z-index:950;background:rgba(10,10,11,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;animation:erpwzIn .25s ease}
+@keyframes erpwzIn{from{opacity:0}to{opacity:1}}
+.erpwz iframe{flex:1;border:0;width:100%;height:100%;background:transparent;color-scheme:normal}
 .erpwz-x{position:absolute;top:14px;right:14px;z-index:2;width:38px;height:38px;border-radius:50%;background:rgba(14,14,16,.72);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.35);backdrop-filter:blur(6px)}
 .erpwz-x:hover{background:var(--red)}
 /* On a phone the wizard fills the screen and its own Exit Setup sits here. */

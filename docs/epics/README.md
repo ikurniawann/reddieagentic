@@ -69,6 +69,7 @@ riwayat tersimpan di server, dan agent yang benar-benar membantu kerja tim.
 | [EPIC-054](EPIC-054-erp-switcher.md)                   | Phase 4 | Switcher Agentic / ERP di sidebar | P3 | ready-for-qa |
 | [EPIC-055](EPIC-055-second-brain.md)                   | Phase 4 | Second Brain: peta skill dan catatan tiap agent | P2 | ready-for-qa |
 | [EPIC-056](EPIC-056-erp-upgrade-wizard.md)             | Phase 4 | Dialog Upgrade ke Reddie ERP memakai wizard ERP | P2 | ready-for-qa |
+| [EPIC-057](EPIC-057-brain-v2-wizard-dialog.md)         | Phase 4 | Second Brain v2 dan wizard ERP hanya dialog | P3 | ready-for-qa |
 
 **Definition of MVP:** selesainya EPIC-000 → EPIC-002.
 
