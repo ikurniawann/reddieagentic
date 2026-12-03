@@ -49,10 +49,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .brand{display:flex;align-items:center;gap:10px;padding:0 6px}
 .brand .mas{width:40px;height:40px;flex-shrink:0}
 .brand b{font-size:23px;font-weight:800;letter-spacing:-.5px}
-.brand-sub{font-size:12px;color:var(--sb-muted);padding:6px 8px 0;white-space:nowrap}
-.seg{display:flex;background:var(--sb-2);border-radius:999px;padding:4px;margin:16px 0 14px}
-.seg button{flex:1;padding:9px 0;border-radius:999px;font-weight:600;font-size:13.5px;color:var(--sb-muted);white-space:nowrap}
-.seg button.on{background:#fff;color:#111}
+.brand-sub{font-size:12px;color:var(--sb-muted);padding:6px 8px 16px;white-space:nowrap}
 .nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;color:var(--sb-text);font-weight:500;font-size:14px;width:100%;text-align:left;margin-bottom:2px;white-space:nowrap;transition:background .15s}
 .nav-item:hover{background:var(--sb-2)}
 .nav-item>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -82,7 +79,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .collapse{display:flex;align-items:center;gap:10px;color:var(--sb-text);font-size:13.5px;padding:14px 12px 4px;white-space:nowrap}
 .collapse svg{width:18px;height:18px}
 .sb.mini{width:84px}
-.sb.mini .brand b,.sb.mini .brand-sub,.sb.mini .seg,.sb.mini .nav-item span,.sb.mini .nav-item .chev,.sb.mini .nav-item .badge,.sb.mini .nav-label,.sb.mini .sb-card div,.sb.mini .sb-card>svg,.sb.mini .collapse span{display:none}
+.sb.mini .brand b,.sb.mini .brand-sub,.sb.mini .nav-item span,.sb.mini .nav-item .chev,.sb.mini .nav-item .badge,.sb.mini .nav-label,.sb.mini .sb-card div,.sb.mini .sb-card>svg,.sb.mini .collapse span{display:none}
 .sb.mini .nav-item{justify-content:center;padding:12px 0}
 .sb.mini .nav-sep{margin:14px 8px}
 .sb.mini .sb-card{justify-content:center;padding:10px 0}
@@ -462,10 +459,6 @@ html[data-theme="dark"] .folder-chips button.on{background:#fff;color:#111}
   <aside class="sb" id="sb">
     <div class="brand"><span class="mas" id="sbMas"></span><b>Reddie</b></div>
     <div class="brand-sub">AI Agent Console · by WIT</div>
-    <div class="seg" id="seg">
-      <button class="on" data-seg="agent">Agent</button>
-      <button data-seg="setup">Setup</button>
-    </div>
     <div class="sb-scroll" id="nav"></div>
     <div class="sb-up" data-upgrade="1" role="button">
       <div class="sb-up-ic"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
@@ -531,13 +524,13 @@ async function lmaLoad(){
   LMA.agents=d.agents||[];LMA.baseAnswers=d.baseAnswers||0;LMA.loaded=true;
   if(LIVE.persona)LIVE.persona=LMA.agents.find(a=>a.id===LIVE.persona.id)||null;
 }
-const liveWho=()=>LIVE.persona?{name:LIVE.persona.name,color:LIVE.persona.color}:TRIAL.role==='trial'?{name:'Agent',color:S.agent.color}:{name:S.agent.name,color:S.agent.color};
+const liveWho=()=>LIVE.persona?{name:LIVE.persona.name,color:LIVE.persona.color,avatar:LIVE.persona.avatar}:TRIAL.role==='trial'?{name:'Agent',color:S.agent.color}:{name:S.agent.name,color:S.agent.color};
 const liveConvCount=()=>(TRIAL.role==='trial'?0:1)+LMA.agents.filter(a=>a.enabled).length;
 function liveConvList(){
-  const item=(id,name,sub,color)=>{const on=(LIVE.persona?LIVE.persona.id:'')===id;
-    return `<button class="conv ${on?'on':''}" data-live-persona="${esc(id)}"><span class="av" style="background:${color}"><span style="width:40px;height:40px">${mascot(color)}</span></span><span class="t"><b>${esc(name)}</b><small>${esc(sub)}</small></span></button>`};
+  const item=(id,name,sub,color,avatar)=>{const on=(LIVE.persona?LIVE.persona.id:'')===id;
+    return `<button class="conv ${on?'on':''}" data-live-persona="${esc(id)}"><span class="av" style="background:${color}"><span style="width:40px;height:40px">${agentFace({color,avatar})}</span></span><span class="t"><b>${esc(name)}</b><small>${esc(sub)}</small></span></button>`};
   // A trial account has no shared base agent (EPIC-034): only its own agents.
-  return (TRIAL.role==='trial'?'':item('',S.agent.name+' Console','Agent utama',S.agent.color))+LMA.agents.filter(a=>a.enabled).map(a=>item(a.id,a.name,a.role||'Agent',a.color)).join('');
+  return (TRIAL.role==='trial'?'':item('',S.agent.name+' Console','Agent utama',S.agent.color))+LMA.agents.filter(a=>a.enabled).map(a=>item(a.id,a.name,a.role||'Agent',a.color,a.avatar)).join('');
 }
 // Switches the Console chat to another agent and loads its latest conversation.
 function livePick(id){
@@ -720,7 +713,7 @@ function liveSchedulePage(){
   const tiles=[['cal','Jadwal aktif',rows.filter(r=>r.enabled).length,'red'],['clock','Total jadwal',rows.length,'blue'],['check','Berhasil terakhir',rows.filter(r=>lschState(r)==='done').length,'green'],['x','Gagal terakhir',rows.filter(r=>lschState(r)==='error').length,'amber']];
   const body=!LSCH.loaded?'<tr><td colspan="7" class="empty">Memuat jadwal…</td></tr>'
     :rows.length?rows.map(r=>{const a=S.agents.find(x=>x.name.toLowerCase()===r.agentName.toLowerCase());
-      return `<tr><td><b>${esc(r.title)}</b></td><td><div class="row" style="gap:8px"><span style="width:26px;height:26px;display:block">${mascot(a?a.color:'#c62d22')}</span>${esc(r.agentName)}</div></td><td>${esc(r.schedule)}</td><td class="hint">${esc(lschNext(r))}</td><td>${lschChip(r)}</td><td>${sw(r.enabled,`data-lsch-on="${r.id}"`)}</td><td style="text-align:right;white-space:nowrap">${r.lastReport?`<button class="btn btn-line btn-sm" data-lsch-res="${r.lastReport.id}">${ic('doc',13)}Hasil</button> `:''}<button class="btn btn-line btn-sm" data-lsch-run="${r.id}" ${r.running?'disabled':''}>${ic('play',13)}Jalankan</button> <button class="btn btn-line btn-sm" data-lsch-del="${r.id}" title="Hapus">${ic('trash',13)}</button></td></tr>`}).join('')
+      return `<tr><td><b>${esc(r.title)}</b></td><td><div class="row" style="gap:8px"><span style="width:26px;height:26px;display:block">${agentFace(LMA.agents.find(x=>x.name.toLowerCase()===r.agentName.toLowerCase())||a||{color:'#c62d22'})}</span>${esc(r.agentName)}</div></td><td>${esc(r.schedule)}</td><td class="hint">${esc(lschNext(r))}</td><td>${lschChip(r)}</td><td>${sw(r.enabled,`data-lsch-on="${r.id}"`)}</td><td style="text-align:right;white-space:nowrap">${r.lastReport?`<button class="btn btn-line btn-sm" data-lsch-res="${r.lastReport.id}">${ic('doc',13)}Hasil</button> `:''}<button class="btn btn-line btn-sm" data-lsch-run="${r.id}" ${r.running?'disabled':''}>${ic('play',13)}Jalankan</button> <button class="btn btn-line btn-sm" data-lsch-del="${r.id}" title="Hapus">${ic('trash',13)}</button></td></tr>`}).join('')
     :'<tr><td colspan="7" class="empty">Belum ada jadwal. Buat yang pertama dengan tombol "Jadwal baru".</td></tr>';
   return `<div class="page-h"><div><h2>Schedule & Automation</h2><p>Tugas yang dijalankan agent pada jadwalnya. Hasilnya tersimpan sebagai laporan dan bisa dibuka dari tombol Hasil.</p></div><div class="r"><button class="btn btn-red" id="lschAdd">${ic('plus')}Jadwal baru</button></div></div>
   <div class="grid g4 keep" style="margin-bottom:16px">${tiles.map(([i,l,v,c])=>`<div class="card stat"><div class="top"><div class="ico-box ${c}">${ic(i)}</div></div><div><div class="v">${v}</div><div class="l">${l}</div></div></div>`).join('')}</div>
@@ -801,7 +794,7 @@ function lsctPage(){
   const tiles=[['cal','Jadwal aktif',rows.filter(r=>r.enabled).length,'red'],['clock','Kuota jadwal',`${rows.length}/${LSCT.max}`,'blue'],['check','Berhasil terakhir',rows.filter(r=>r.last&&r.last.status==='done').length,'green'],['x','Gagal terakhir',rows.filter(r=>r.last&&r.last.status==='error').length,'amber']];
   const body=!LSCT.loaded?'<tr><td colspan="7" class="empty">Memuat jadwal…</td></tr>'
     :rows.length?rows.map(r=>{const a=LMA.agents.find(x=>x.id===r.personaId);
-      return `<tr><td><b>${esc(r.title)}</b></td><td><div class="row" style="gap:8px"><span style="width:26px;height:26px;display:block">${mascot(a?a.color:'#c62d22')}</span>${esc(r.agentName)}</div></td><td>${esc(r.schedule)}</td><td class="hint">${esc(lsctWhen(r.next))}</td><td>${lsctChip(r)}</td><td>${sw(r.enabled,`data-lsct-on="${r.id}"`)}</td><td style="text-align:right;white-space:nowrap">${r.conversationId?`<button class="btn btn-line btn-sm" data-lsct-res="${r.id}">${ic('doc',13)}Hasil</button> `:''}<button class="btn btn-line btn-sm" data-lsct-run="${r.id}" ${r.running?'disabled':''}>${ic('play',13)}Jalankan</button> <button class="btn btn-line btn-sm" data-lsct-del="${r.id}" title="Hapus">${ic('trash',13)}</button></td></tr>`}).join('')
+      return `<tr><td><b>${esc(r.title)}</b></td><td><div class="row" style="gap:8px"><span style="width:26px;height:26px;display:block">${agentFace(LMA.agents.find(x=>x.name.toLowerCase()===r.agentName.toLowerCase())||a||{color:'#c62d22'})}</span>${esc(r.agentName)}</div></td><td>${esc(r.schedule)}</td><td class="hint">${esc(lsctWhen(r.next))}</td><td>${lsctChip(r)}</td><td>${sw(r.enabled,`data-lsct-on="${r.id}"`)}</td><td style="text-align:right;white-space:nowrap">${r.conversationId?`<button class="btn btn-line btn-sm" data-lsct-res="${r.id}">${ic('doc',13)}Hasil</button> `:''}<button class="btn btn-line btn-sm" data-lsct-run="${r.id}" ${r.running?'disabled':''}>${ic('play',13)}Jalankan</button> <button class="btn btn-line btn-sm" data-lsct-del="${r.id}" title="Hapus">${ic('trash',13)}</button></td></tr>`}).join('')
     :`<tr><td colspan="7" class="empty">${hasAgent?'Belum ada jadwal. Pilih contoh di bawah atau buat sendiri.':'Buat agent dulu, lalu beri dia jadwal.'}</td></tr>`;
   const full=rows.length>=LSCT.max;
   return `<div class="page-h"><div><h2>Schedule & Automation</h2><p>Agent mengerjakan tugas pada jam yang kamu tentukan. Hasilnya masuk ke Chat sebagai percakapan "Jadwal: nama".</p></div><div class="r"><button class="btn btn-red" id="lsctAdd" ${!hasAgent||full?'disabled':''}>${ic('plus')}Jadwal baru</button></div></div>
@@ -1144,7 +1137,7 @@ const LMA_COLORS=['#c62d22','#2563eb','#d4a017','#16a34a','#7c3aed','#0d9488','#
 const lmaAdmin=()=>TRIAL.role==='admin'||TRIAL.role==='trial';
 function liveMultiPage(){
   const card=(a,base)=>`<div class="card agent-card"><div class="stripe" style="background:${a.color}"></div>
-    <div class="row"><span class="mas">${mascot(a.color,a.enabled?'happy':'sleep')}</span><div style="flex:1;min-width:0"><b style="font-size:16px">${esc(a.name)}</b><div class="role">${esc(a.role||'Agent')}</div></div>${base||!lmaAdmin()?'':sw(a.enabled,`data-lma-on="${a.id}"`)}</div>
+    <div class="row"><span class="mas">${agentFace(a,a.enabled?'happy':'sleep')}</span><div style="flex:1;min-width:0"><b style="font-size:16px">${esc(a.name)}</b><div class="role">${esc(a.role||'Agent')}</div></div>${base||!lmaAdmin()?'':sw(a.enabled,`data-lma-on="${a.id}"`)}</div>
     ${lmaCapRow(base?'main':a.id)}
     <div class="kv"><div><small>Otak AI</small><b>Reddie AI</b></div><div><small>Channel</small><b>Console</b></div><div><small>Jawaban</small><b>${a.answers} pesan</b></div><div><small>Status</small><b style="color:${a.enabled?'var(--green)':'var(--muted)'}">${a.enabled?'Aktif':'Istirahat'}</b></div></div>
     <div class="row"><button class="btn btn-line btn-sm" data-lma-chat="${base?'':a.id}" style="flex:1;justify-content:center" ${a.enabled?'':'disabled'}>${ic('chat',14)}Chat</button>${base?`<span class="hint" style="flex:1;text-align:center">Agent bawaan</span>`:lmaAdmin()?`<button class="btn btn-line btn-sm" data-lma-edit="${a.id}" style="flex:1;justify-content:center">${ic('gear',14)}Atur</button>`:''}</div>
@@ -1271,27 +1264,12 @@ function lmaCapRow(id){
   return `<div class="row" style="justify-content:space-between;padding:10px 12px;margin:10px 0 4px;background:var(--surface-2);border-radius:12px"><div class="row" style="gap:8px">${ic('globe',16)}<div><b style="font-size:13px">Akses internet</b><div class="hint" style="font-size:11.5px">Cari & baca halaman web</div></div></div>${c.canEdit?sw(c.web,`data-lma-web="${esc(id)}"`):`<span class="chip ${c.web?'green':''}">${c.web?'Nyala':'Mati'}</span>`}</div>
   <button class="btn btn-line btn-sm" data-lma-skills="${esc(id)}" data-name="${esc(c.name)}" style="width:100%;justify-content:center;margin-bottom:6px">${ic('spark',14)}Skill & Koneksi</button>`;
 }
-function lmaModal(a){
-  const ed=!!a;a=a||{name:'',role:'',persona:'',color:LMA_COLORS[1]};
-  modal(`<h3>${ed?'Atur agent':'Tambah agent baru'}</h3><p class="sub">${ed?'Perubahan nama, peran, atau instruksi berlaku untuk percakapan baru.':'Agent dibuat sebagai agent Hermes baru dengan memori sendiri. Butuh beberapa detik.'}</p>
-  <div class="field"><label>Nama agent</label><input class="inp" id="lmN" maxlength="40" value="${esc(a.name)}" placeholder="mis. Marketie"></div>
-  <div class="field"><label>Peran</label><input class="inp" id="lmR" maxlength="80" value="${esc(a.role)}" placeholder="mis. Social Media Specialist"></div>
-  <div class="field"><label>Instruksi & gaya bicara</label><textarea class="inp" id="lmP" maxlength="2000" placeholder="mis. Bantu menulis caption Instagram. Gaya santai, maksimal 3 hashtag.">${esc(a.persona)}</textarea></div>
-  <div class="field"><label>Warna</label><div class="colors" id="lmC">${LMA_COLORS.map(c=>`<button style="background:${c}" class="${c===a.color?'on':''}" data-c="${c}"></button>`).join('')}</div></div>
-  <div class="modal-foot">${ed?`<button class="btn btn-line" id="lmDel" style="margin-right:auto;color:var(--red)">${ic('trash',15)}Hapus</button>`:''}<button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="lmSave">${ed?'Simpan':'Tambah'}</button></div>`);
-  let col=a.color;
-  document.querySelectorAll('#lmC button').forEach(b=>b.onclick=()=>{col=b.dataset.c;document.querySelectorAll('#lmC button').forEach(x=>x.classList.toggle('on',x===b))});
-  $('#lmSave').onclick=async()=>{
-    const body={name:$('#lmN').value.trim(),role:$('#lmR').value.trim(),persona:$('#lmP').value.trim(),color:col};
-    if(!body.name){$('#lmN').focus();return}
-    const btn=$('#lmSave');btn.disabled=true;btn.textContent=ed?'Menyimpan…':'Membuat agent…';
-    try{ed?await liveApi('PATCH','/api/console-agents/'+a.id,body):await liveApi('POST','/api/console-agents',body)}catch(e){toast(e.message);btn.disabled=false;btn.textContent=ed?'Simpan':'Tambah';return}
-    closeModal();toast(ed?'Agent disimpan':body.name+' ditambahkan');lmaReload();
-  };
-  const del=$('#lmDel');if(del)del.onclick=()=>{
-    modal(`<h3>Hapus ${esc(a.name)}?</h3><p class="sub">Agent Hermes-nya dihentikan dan disimpan di tempat sampah server, beserta memorinya. Percakapan dengan agent ini tetap bisa dibaca, tapi tidak bisa dilanjutkan.</p><div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="lmDelGo">${ic('trash',15)}Hapus</button></div>`);
-    $('#lmDelGo').onclick=async()=>{closeModal();try{await liveApi('DELETE','/api/console-agents/'+a.id);toast('Agent dihapus')}catch(e){toast(e.message)}
-      if(LIVE.persona&&LIVE.persona.id===a.id)LIVE.persona=null;lmaReload()}};
+// EPIC-050: adding and editing an agent opens the agent forge (live-agent-forge.js).
+function lmaModal(a){forgeOpen(a||null)}
+function lmaDelete(a){
+  modal(`<h3>Hapus ${esc(a.name)}?</h3><p class="sub">Agent Hermes-nya dihentikan dan disimpan di tempat sampah server, beserta memorinya. Percakapan dengan agent ini tetap bisa dibaca, tapi tidak bisa dilanjutkan.</p><div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="lmDelGo">${ic('trash',15)}Hapus</button></div>`);
+  $('#lmDelGo').onclick=async()=>{closeModal();try{await liveApi('DELETE','/api/console-agents/'+a.id);toast('Agent dihapus')}catch(e){toast(e.message)}
+    if(LIVE.persona&&LIVE.persona.id===a.id)LIVE.persona=null;lmaReload()};
 }
 function lmaBind(){
   const all=s=>document.querySelectorAll(s);
@@ -1371,7 +1349,7 @@ function lmapCard(){
     ${ags.length?`<div class="lmap lmap-heads" aria-hidden="true"><div class="lmap-h">Masuk lewat</div><div class="lmap-h">Agent</div><div class="lmap-h">Terhubung ke</div></div>
     <div class="lmap" id="lmap"><svg class="lmap-svg" id="lmapSvg" aria-hidden="true"></svg>
       <div class="lmap-col"><div class="lmap-h lmap-hm">Masuk lewat</div>${ch.map(x=>node('ch',x,`<div class="lmap-ico">${x.ico}</div><div><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></div>`)).join('')}</div>
-      <div class="lmap-col"><div class="lmap-h lmap-hm">Agent</div>${ags.map(a=>node('ag',{id:a.key,on:true},`<span class="mas">${mascot(a.color,'happy')}</span><div style="min-width:0"><b>${esc(a.name)}</b><small>${esc(a.role)}</small>${chips(a)}</div>`)).join('')}</div>
+      <div class="lmap-col"><div class="lmap-h lmap-hm">Agent</div>${ags.map(a=>node('ag',{id:a.key,on:true},`<span class="mas">${agentFace(a,'happy')}</span><div style="min-width:0"><b>${esc(a.name)}</b><small>${esc(a.role)}</small>${chips(a)}</div>`)).join('')}</div>
       <div class="lmap-col"><div class="lmap-h lmap-hm">Terhubung ke</div>${integ.map(x=>node('in',x,`<div class="lmap-ico ${x.brand?'brand':''}">${x.ico}</div><div><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></div>`)).join('')}</div>
     </div>
     <div class="lmap-cap" id="lmapCap"><span class="hint">Garis menyala = jalur yang aktif sekarang. Klik <b>Jalankan simulasi</b> untuk melihat contoh perjalanan sebuah pesan.</span></div>`
@@ -1545,7 +1523,7 @@ function liveUserModal(){
    lmaLoad, livePick and the design's mascot(), ic(), esc().
    Inlined into trial/console.html by scripts/build-trial-page.js. */
 const isTrialAcc=TRIAL.role==='trial';
-const LWZ={step:0,steps:[],agent:{name:'',role:'Executive Assistant',persona:'',color:'#c62d22'},created:null,busy:false};
+const LWZ={step:0,steps:[],agent:{name:'',role:'Executive Assistant',persona:'',color:'#c62d22',style:'professional'},created:null,busy:false};
 const LWZ_ROLES=['Executive Assistant','Customer Support','Sales Assistant','Finance Assistant','Marketing Assistant','Research Assistant'];
 const LWZ_INFO={
   password:['Password','Untuk masuk lagi'],
@@ -1584,6 +1562,7 @@ function lwzBody(s){
     <div class="grid g2"><div class="field"><label>Nama agent *</label><input class="inp" id="lwN" maxlength="40" value="${esc(a.name)}" placeholder="mis. Reddie"></div>
     <div class="field"><label>Peran</label><select class="inp" id="lwR">${LWZ_ROLES.map(r=>`<option ${r===a.role?'selected':''}>${r}</option>`).join('')}</select></div></div>
     <div class="field"><label>Kepribadian & instruksi</label><textarea class="inp" id="lwI" rows="3" maxlength="2000" placeholder="mis. Ramah, ringkas, bahasa Indonesia santai tapi profesional.">${esc(a.persona)}</textarea><span class="hint">Contoh: "Selalu pakai bahasa Indonesia, panggil saya Pak Budi, jangan kirim pesan ke klien tanpa konfirmasi."</span></div>
+    <div class="field"><label>Gaya komunikasi</label><div class="lw-styles" id="lwS">${Object.entries(FORGE_STYLES).map(([k,st])=>`<button type="button" class="chip ${a.style===k?'red':''}" data-s="${k}" title="${esc(st.d)}">${ic(st.i,13)}${st.t}</button>`).join('')}</div><span class="hint" id="lwSHint">${esc((FORGE_STYLES[a.style]||{}).d||'')}</span></div>
     <div class="field"><label>Warna maskot</label><div class="colors" id="lwC">${LMA_COLORS.map(c=>`<button type="button" style="background:${c}" class="${c===a.color?'on':''}" data-c="${c}" aria-label="Warna ${c}"></button>`).join('')}</div></div>
     <div class="preview-agent" id="lwPrev">${lwzPreview()}</div>`;
   if(s==='brain')return `<h2>Otak AI agent kamu</h2><p class="sub">${isTrialAcc?'Selama trial, agent memakai model yang disediakan Reddie. Kamu tidak perlu API key.':'Agent memakai model yang dipasang di server Reddie.'}</p>
@@ -1685,6 +1664,7 @@ function lwzBind(s){
   if(s==='agent'){
     const upd=()=>{$('#lwPrev').innerHTML=lwzPreview()};
     $('#lwN').oninput=upd;$('#lwR').onchange=upd;
+    document.querySelectorAll('#lwS button').forEach(b=>b.onclick=()=>{LWZ.agent.style=b.dataset.s;document.querySelectorAll('#lwS button').forEach(x=>x.classList.toggle('red',x===b));$('#lwSHint').textContent=FORGE_STYLES[b.dataset.s].d});
     document.querySelectorAll('#lwC button').forEach(b=>b.onclick=()=>{LWZ.agent.color=b.dataset.c;document.querySelectorAll('#lwC button').forEach(x=>x.classList.toggle('on',x===b));upd();$('#lwMas').innerHTML=mascot(LWZ.agent.color)});
     $('#lwN').focus();
   }
@@ -1796,7 +1776,7 @@ function llcDevice(d){
 }
 // An agent chip: its avatar in color when chosen, grey when not; "Semua agent" is a shadow.
 function llcChip(attr,on,a){
-  const ava=a?`<span class="mas">${mascot(a.color||(S.agent&&S.agent.color)||'#c62d22',on?'happy':'sleep')}</span>`:`<span class="mas llc-shadow"><img src="${LOGO}" alt="" draggable="false"></span>`;
+  const ava=a?`<span class="mas">${agentFace({...a,color:a.color||(S.agent&&S.agent.color)||'#c62d22'},on?'happy':'sleep')}</span>`:`<span class="mas llc-shadow"><img src="${LOGO}" alt="" draggable="false"></span>`;
   return `<button class="chip llc-ag ${on?'green':''}" ${attr}>${ava}${esc(a?a.name:'Semua agent')}</button>`;
 }
 // EPIC-047: which agents may use this PC. null = every agent.
@@ -1940,8 +1920,8 @@ function liveTgPage(){
       </div>
       <div class="card" style="margin-bottom:16px"><div class="card-h"><div><h3>Telegram kamu</h3><p>${b.ownerLinked?'Sudah terhubung ke akun ini':'Hubungkan supaya kamu bisa memakai bot ini'}</p></div><div class="r">${b.ownerLinked?connChip(true):''}</div></div>
         ${b.ownerLinked?`<div class="hint">Pesanmu lewat bot dihitung sebagai kamu sendiri, jadi agent juga bisa membaca file di PC kamu (Local Connection). Pengguna lain yang kamu izinkan tidak bisa.</div>`
-        :L?`<div class="hint" style="margin-bottom:10px">Buka tautan ini di HP atau laptop yang punya Telegram, lalu tekan <b>Start</b>. Berlaku 10 menit.</div><div class="cmd"><code style="white-space:normal;word-break:break-all" id="ltgLinkTxt">${esc(L.url)}</code><button id="ltgLinkCp" title="Salin">${ic('copy',16)}</button></div><a class="btn btn-red" style="margin-top:12px;text-decoration:none;display:inline-flex" href="${esc(L.url)}" target="_blank" rel="noopener">${ic('tg',16)}Buka di Telegram</a>`
-        :`${(D.requests&&D.requests.length)||b.allowed.some(u=>/^\d+$/.test(u))?`<div class="hint" style="margin-bottom:10px">Sudah mengirim pesan ke bot? Klik <b>Ini saya</b> pada ID Telegram kamu di "Minta izin" atau "Pengguna diizinkan".</div>`:''}<button class="btn btn-red" id="ltgLink">${ic('link',16)}Buat tautan penghubung</button>`}
+        :L?`<div class="hint" style="margin-bottom:10px">Buka tautan ini di Telegram <b>kamu sendiri</b>, tekan <b>Start</b>, lalu klik <b>Ini saya</b> pada permintaan atas namamu di "Minta izin". Berlaku 10 menit. <b>Jangan bagikan tautan ini</b>; untuk orang lain pakai "Bagikan bot".</div><div class="cmd"><code style="white-space:normal;word-break:break-all" id="ltgLinkTxt">${esc(L.url)}</code><button id="ltgLinkCp" title="Salin">${ic('copy',16)}</button></div><a class="btn btn-red" style="margin-top:12px;text-decoration:none;display:inline-flex" href="${esc(L.url)}" target="_blank" rel="noopener">${ic('tg',16)}Buka di Telegram</a>`
+        :`${(D.requests&&D.requests.length)||b.allowed.some(u=>/^\d+$/.test(u))?`<div class="hint" style="margin-bottom:10px">Sudah mengirim pesan ke bot? Klik <b>Ini saya</b> pada ID Telegram kamu di "Minta izin" atau "Pengguna diizinkan".</div>`:''}<button class="btn btn-red" id="ltgLink">${ic('link',16)}Buat tautan penghubung</button><div class="hint" style="margin-top:8px">Khusus untuk Telegram kamu sendiri.</div>`}
       </div>
       <div class="card"><div class="card-h"><div><h3>Daftar perintah bot</h3><p>Muncul di menu "/" Telegram. /baru dan /bantuan dijawab langsung; perintah lain diteruskan ke agent.</p></div></div>
         ${b.commands.map(([c,d],i)=>`<div class="list-row"><span class="chip blue mono">/${esc(c)}</span><div class="t"><small style="margin:0">${esc(d)}</small></div><button class="hint" data-ltg-cmddel="${i}" title="Hapus">${ic('x',16)}</button></div>`).join('')}
@@ -1949,16 +1929,17 @@ function liveTgPage(){
       </div>
     </div>
     <div>
+      ${chShareCard(b.shareUrl)}
       <div class="card" style="margin-bottom:16px"><div class="card-h"><div><h3>Pengaturan</h3></div></div>
         <div class="list-row"><div class="t"><b>Mode koneksi</b><small>Long polling dari server Reddie. Tidak butuh domain atau webhook.</small></div><span class="chip green">Aktif</span></div>
         <div class="list-row"><div class="t"><b>Privacy mode di grup</b><small>${b.readsGroups?'Mati: bot menerima semua pesan grup, tapi hanya menjawab saat disebut atau dibalas.':'Nyala: bot hanya menerima pesan yang menyebut bot, membalas bot, atau perintah.'} Ubah lewat @BotFather → /setprivacy.</small></div><span class="chip ${b.readsGroups?'amber':'green'}">${b.readsGroups?'Mati':'Nyala'}</span></div>
       </div>
       <div class="card" style="margin-bottom:16px"><div class="card-h"><div><h3>Pengguna diizinkan</h3><p>@username atau ID Telegram</p></div></div>
         <div class="row" style="margin-bottom:8px;gap:8px"><input class="inp" id="ltgUser" placeholder="@username atau 12345678"><button class="btn btn-red" id="ltgUserAdd" style="height:46px">${ic('plus')}</button></div>
-        ${b.allowed.length?b.allowed.map((u,i)=>`<div class="list-row"><div class="ico-box blue" style="width:34px;height:34px">${ic('users',16)}</div><div class="t"><b>${esc(u)}</b></div>${!b.ownerLinked&&/^\d+$/.test(u)?`<button class="btn btn-red btn-sm" data-ltg-claim="${esc(u)}">Ini saya</button>`:''}<button class="hint" data-ltg-udel="${i}" title="Hapus">${ic('x',16)}</button></div>`).join(''):'<div class="hint">Belum ada. Selain kamu, tidak ada yang bisa memakai bot ini.</div>'}
+        ${b.allowed.length?b.allowed.map((u,i)=>`<div class="list-row" style="flex-wrap:wrap"><div class="ico-box blue" style="width:34px;height:34px">${ic('users',16)}</div><div class="t"><b>${esc(u)}</b>${chAccChips(b.access&&b.access[u],ag)}</div>${!b.ownerLinked&&/^\d+$/.test(u)?`<button class="btn btn-red btn-sm" data-ltg-claim="${esc(u)}">Ini saya</button>`:''}<button class="btn btn-line btn-sm" data-ltg-acc="${i}">${ic('gear',14)}Akses</button><button class="hint" data-ltg-udel="${i}" title="Hapus">${ic('x',16)}</button></div>`).join(''):'<div class="hint">Belum ada. Selain kamu, tidak ada yang bisa memakai bot ini.</div>'}
       </div>
       ${D.requests&&D.requests.length?`<div class="card"><div class="card-h"><div><h3>Minta izin</h3><p>Orang yang mengirim pesan ke bot tapi belum diizinkan</p></div></div>
-        ${D.requests.map(r=>`<div class="list-row"><div class="ico-box amber" style="width:34px;height:34px">${ic('users',16)}</div><div class="t"><b>${esc(r.name||'Pengguna')}</b><small>${r.username?'@'+esc(r.username)+' · ':''}ID ${Number(r.id)} · ${ltgAgo(r.at)}</small></div>${b.ownerLinked?'':`<button class="btn btn-red btn-sm" data-ltg-me="${Number(r.id)}">Ini saya</button>`}<button class="btn ${b.ownerLinked?'btn-red':'btn-line'} btn-sm" data-ltg-allow="${Number(r.id)}">Izinkan</button><button class="btn btn-line btn-sm" data-ltg-dismiss="${Number(r.id)}">Abaikan</button></div>`).join('')}</div>`:''}
+        ${D.requests.map(r=>`<div class="list-row"><div class="ico-box amber" style="width:34px;height:34px">${ic('users',16)}</div><div class="t"><b>${esc(r.name||'Pengguna')}</b>${r.ownerClaim?chClaimChip:''}<small>${r.username?'@'+esc(r.username)+' · ':''}ID ${Number(r.id)} · ${ltgAgo(r.at)}${r.ownerClaim?' · memakai tautan penghubung pemilik':''}</small></div>${b.ownerLinked&&!r.ownerClaim?'':`<button class="btn btn-red btn-sm" data-ltg-me="${Number(r.id)}" data-name="${esc(r.name||'pengguna ini')}">Ini saya</button>`}<button class="btn ${b.ownerLinked?'btn-red':'btn-line'} btn-sm" data-ltg-allow="${Number(r.id)}">Izinkan</button><button class="btn btn-line btn-sm" data-ltg-dismiss="${Number(r.id)}">Abaikan</button></div>`).join('')}</div>`:''}
     </div>
   </div>`;
 }
@@ -1981,8 +1962,10 @@ function ltgBind(){
   document.querySelectorAll('[data-ltg-cmddel]').forEach(x=>x.onclick=()=>ltgPut({commands:b.commands.filter((_,i)=>i!==+x.dataset.ltgCmddel)},'Perintah dihapus'));
   $('#ltgCmdAdd').onclick=()=>{const c2=$('#ltgCmd').value.trim().replace(/^\//,'').toLowerCase();if(!c2)return;ltgPut({commands:[...b.commands,[c2,$('#ltgCmdD').value.trim()||c2]]},'Perintah ditambahkan')};
   document.querySelectorAll('[data-ltg-allow]').forEach(x=>x.onclick=async()=>{try{LTG.d=await liveApi('POST','/api/telegram/requests/'+x.dataset.ltgAllow,{});ltgPaint();toast('Diizinkan')}catch(e){toast(e.message)}});
-  document.querySelectorAll('[data-ltg-claim]').forEach(x=>x.onclick=async()=>{try{LTG.d=await liveApi('POST','/api/telegram/owner',{tgUserId:x.dataset.ltgClaim});ltgPaint();toast('Telegram kamu terhubung sebagai pemilik')}catch(e){toast(e.message)}});
-  document.querySelectorAll('[data-ltg-me]').forEach(x=>x.onclick=async()=>{try{LTG.d=await liveApi('POST','/api/telegram/requests/'+x.dataset.ltgMe,{owner:true});LTG.link=null;ltgPaint();toast('Telegram kamu terhubung')}catch(e){toast(e.message)}});
+  chShareBind();
+  document.querySelectorAll('[data-ltg-acc]').forEach(x=>x.onclick=()=>{const u=b.allowed[+x.dataset.ltgAcc];chAccModal('telegram',u,u,b.access&&b.access[u],(LTG.d&&LTG.d.agents)||[],d=>{LTG.d=d;ltgSync();ltgPaint()})});
+  document.querySelectorAll('[data-ltg-claim]').forEach(x=>x.onclick=async()=>{if(!chConfirmOwner('ID Telegram '+x.dataset.ltgClaim))return;try{LTG.d=await liveApi('POST','/api/telegram/owner',{tgUserId:x.dataset.ltgClaim});ltgPaint();toast('Telegram kamu terhubung sebagai pemilik')}catch(e){toast(e.message)}});
+  document.querySelectorAll('[data-ltg-me]').forEach(x=>x.onclick=async()=>{if(!chConfirmOwner(x.dataset.name))return;try{LTG.d=await liveApi('POST','/api/telegram/requests/'+x.dataset.ltgMe,{owner:true});LTG.link=null;ltgPaint();toast('Telegram kamu terhubung')}catch(e){toast(e.message)}});
   document.querySelectorAll('[data-ltg-dismiss]').forEach(x=>x.onclick=async()=>{try{LTG.d=await liveApi('DELETE','/api/telegram/requests/'+x.dataset.ltgDismiss,{});ltgPaint()}catch(e){toast(e.message)}});
 }
 function liveTgAfter(){
@@ -2089,19 +2072,20 @@ function liveWaPage(){
       </div>
       <div class="card" style="margin-bottom:16px"><div class="card-h"><div><h3>WhatsApp kamu</h3><p>${b.ownerLinked?'Sudah terhubung sebagai pemilik':'Hubungkan WhatsApp pribadimu supaya bisa memakai bot ini'}</p></div><div class="r">${b.ownerLinked?connChip(true):''}</div></div>
         ${b.ownerLinked?`<div class="hint">Pesan dari ${esc(lwaPhone(b.ownerPhone)||'nomormu')} dihitung sebagai kamu sendiri, jadi agent juga bisa membaca file di PC kamu (Local Connection). Nomor lain yang kamu izinkan tidak bisa.</div>`
-        :L?`<div class="hint" style="margin-bottom:10px">Dari WhatsApp <b>pribadimu</b>, kirim kode ini ke ${esc(lwaPhone(L.phone))}. Berlaku 10 menit.</div><div class="cmd"><code style="font-size:20px;letter-spacing:2px" id="lwaCode">${esc(L.code)}</code><button id="lwaCodeCp" title="Salin">${ic('copy',16)}</button></div><a class="btn btn-red" style="margin-top:12px;text-decoration:none;display:inline-flex" href="${esc(L.url)}" target="_blank" rel="noopener">${ic('wa',16)}Kirim lewat WhatsApp</a>`
-        :`${D.requests&&D.requests.length?`<div class="hint" style="margin-bottom:10px">Sudah mengirim pesan ke nomor bot? Klik <b>Ini saya</b> pada daftar "Minta izin".</div>`:''}<button class="btn btn-red" id="lwaLink">${ic('link',16)}Buat kode penghubung</button>`}
+        :L?`<div class="hint" style="margin-bottom:10px">Dari WhatsApp <b>pribadimu</b>, kirim kode ini ke ${esc(lwaPhone(L.phone))}, lalu klik <b>Ini saya</b> pada permintaan atas nomormu di "Minta izin". Berlaku 10 menit. <b>Jangan bagikan kode ini</b>; untuk orang lain pakai "Bagikan bot".</div><div class="cmd"><code style="font-size:20px;letter-spacing:2px" id="lwaCode">${esc(L.code)}</code><button id="lwaCodeCp" title="Salin">${ic('copy',16)}</button></div><a class="btn btn-red" style="margin-top:12px;text-decoration:none;display:inline-flex" href="${esc(L.url)}" target="_blank" rel="noopener">${ic('wa',16)}Kirim lewat WhatsApp</a>`
+        :`${D.requests&&D.requests.length?`<div class="hint" style="margin-bottom:10px">Sudah mengirim pesan ke nomor bot? Klik <b>Ini saya</b> pada daftar "Minta izin".</div>`:''}<button class="btn btn-red" id="lwaLink">${ic('link',16)}Buat kode penghubung</button><div class="hint" style="margin-top:8px">Khusus untuk WhatsApp kamu sendiri.</div>`}
       </div>
       <div class="card"><div class="card-h"><div><h3>Simpan pesan untuk WA Summary</h3><p>Semua pesan masuk ke nomor bot, termasuk grup, disimpan di server untuk diringkas.</p></div><div class="r">${sw(b.storeAll,'id="lwaStore"')}</div></div>
         <div class="hint">Mematikan ini menghentikan penyimpanan. Kamu bisa sekalian menghapus pesan yang sudah tersimpan.</div></div>
     </div>
     <div>
+      ${chShareCard(b.shareUrl)}
       <div class="card" style="margin-bottom:16px"><div class="card-h"><div><h3>Nomor diizinkan</h3><p>Dibalas agent; tetap tidak bisa membuka PC kamu</p></div></div>
         <div class="row" style="margin-bottom:8px;gap:8px"><input class="inp" id="lwaNum" placeholder="0812xxxx atau 62812xxxx" inputmode="tel"><button class="btn btn-red" id="lwaNumAdd" style="height:46px">${ic('plus')}</button></div>
-        ${b.allowed.length?b.allowed.map((u,i)=>`<div class="list-row"><div class="ico-box green" style="width:34px;height:34px">${ic('users',16)}</div><div class="t"><b>${esc(lwaPhone(u))}</b></div><button class="hint" data-lwa-udel="${i}" title="Hapus">${ic('x',16)}</button></div>`).join(''):'<div class="hint">Belum ada. Selain kamu, tidak ada yang dibalas agent.</div>'}
+        ${b.allowed.length?b.allowed.map((u,i)=>`<div class="list-row" style="flex-wrap:wrap"><div class="ico-box green" style="width:34px;height:34px">${ic('users',16)}</div><div class="t"><b>${esc(lwaPhone(u))}</b>${chAccChips(b.access&&b.access[u],ag)}</div><button class="btn btn-line btn-sm" data-lwa-acc="${i}">${ic('gear',14)}Akses</button><button class="hint" data-lwa-udel="${i}" title="Hapus">${ic('x',16)}</button></div>`).join(''):'<div class="hint">Belum ada. Selain kamu, tidak ada yang dibalas agent.</div>'}
       </div>
       ${D.requests&&D.requests.length?`<div class="card"><div class="card-h"><div><h3>Minta izin</h3><p>Mengirim pesan ke nomor bot tapi belum diizinkan</p></div></div>
-        ${D.requests.map((r,i)=>`<div class="list-row" style="flex-wrap:wrap"><div class="ico-box amber" style="width:34px;height:34px">${ic('users',16)}</div><div class="t"><b>${esc(r.name||'Pengguna')}</b><small>${r.phone?esc(lwaPhone(r.phone)):'nomor tersembunyi'} · ${ltgAgo(r.at)}</small></div>${b.ownerLinked?'':`<button class="btn btn-red btn-sm" data-lwa-me="${i}">Ini saya</button>`}<button class="btn ${b.ownerLinked?'btn-red':'btn-line'} btn-sm" data-lwa-allow="${i}">Izinkan</button><button class="btn btn-line btn-sm" data-lwa-dismiss="${i}">Abaikan</button></div>`).join('')}</div>`:''}
+        ${D.requests.map((r,i)=>`<div class="list-row" style="flex-wrap:wrap"><div class="ico-box amber" style="width:34px;height:34px">${ic('users',16)}</div><div class="t"><b>${esc(r.name||'Pengguna')}</b>${r.ownerClaim?chClaimChip:''}<small>${r.phone?esc(lwaPhone(r.phone)):'nomor tersembunyi'} · ${ltgAgo(r.at)}${r.ownerClaim?' · mengirim kode penghubung pemilik':''}</small></div>${b.ownerLinked&&!r.ownerClaim?'':`<button class="btn btn-red btn-sm" data-lwa-me="${i}">Ini saya</button>`}<button class="btn ${b.ownerLinked?'btn-red':'btn-line'} btn-sm" data-lwa-allow="${i}">Izinkan</button><button class="btn btn-line btn-sm" data-lwa-dismiss="${i}">Abaikan</button></div>`).join('')}</div>`:''}
     </div>
   </div>`;
 }
@@ -2123,7 +2107,9 @@ function lwaBind(){
   document.querySelectorAll('[data-lwa-udel]').forEach(x=>x.onclick=()=>lwaPut({allowed:b.allowed.filter((_,i)=>i!==+x.dataset.lwaUdel)},'Nomor dihapus'));
   const req=i=>(D.requests||[])[+i];
   const act=async(method,r,body,msg)=>{try{LWA.d=await liveApi(method,'/api/whatsapp/requests/'+encodeURIComponent(r.id),body);lwaSync();lwaPaint();if(msg)toast(msg)}catch(e){toast(e.message)}};
-  document.querySelectorAll('[data-lwa-me]').forEach(x=>x.onclick=()=>{const r=req(x.dataset.lwaMe);if(r)act('POST',r,{owner:true},'WhatsApp kamu terhubung sebagai pemilik')});
+  chShareBind();
+  document.querySelectorAll('[data-lwa-acc]').forEach(x=>x.onclick=()=>{const u=b.allowed[+x.dataset.lwaAcc];chAccModal('whatsapp',u,lwaPhone(u),b.access&&b.access[u],D.agents||[],d=>{LWA.d=d;lwaSync();lwaPaint()})});
+  document.querySelectorAll('[data-lwa-me]').forEach(x=>x.onclick=()=>{const r=req(x.dataset.lwaMe);if(r&&chConfirmOwner((r.name||'Pengguna')+(r.phone?' ('+lwaPhone(r.phone)+')':'')))act('POST',r,{owner:true},'WhatsApp kamu terhubung sebagai pemilik')});
   document.querySelectorAll('[data-lwa-allow]').forEach(x=>x.onclick=()=>{const r=req(x.dataset.lwaAllow);if(r)act('POST',r,{},'Diizinkan')});
   document.querySelectorAll('[data-lwa-dismiss]').forEach(x=>x.onclick=()=>{const r=req(x.dataset.lwaDismiss);if(r)act('DELETE',r,{})});
 }
@@ -2187,6 +2173,53 @@ function lwaSumBind(){
 }
 async function liveWaSumAfter(){lwaSumBind();await lwaSumLoad();lwaPaint()}
 if(TRIAL.live)setTimeout(()=>{lwaLoad().then(()=>{try{renderNav()}catch(e){}})},800);
+
+/* ================= LIVE: ACCESS PER PERSON ON TELEGRAM & WHATSAPP (EPIC-051) =================
+   Shared by live-telegram.js and live-whatsapp.js: the access chips on an
+   allowed person, the "Akses" dialog (agent, PC, files, daily limit), the
+   "Bagikan bot" card, and the confirmation before "Ini saya" makes someone
+   the owner. Uses modal(), closeModal(), sw(), ic(), esc(), toast(), liveApi. */
+function chAccChips(acc,agents){
+  if(!acc)return '';
+  const out=[];
+  const ag=acc.personaId?(agents||[]).find(a=>a.personaId===acc.personaId):null;
+  if(acc.personaId)out.push(`<span class="chip blue">${ic('bot',12)}${esc(ag?ag.name:'Agent nonaktif')}</span>`);
+  if(acc.local)out.push(`<span class="chip amber">${ic('monitor',12)}PC</span>`);
+  if(!acc.files)out.push(`<span class="chip">${ic('x',12)}Tanpa file</span>`);
+  if(acc.dailyLimit)out.push(`<span class="chip">${ic('clock',12)}${acc.dailyLimit}/hari</span>`);
+  return `<div class="row" style="gap:4px;flex-wrap:wrap;margin-top:4px">${out.join('')||'<span class="chip">Akses standar</span>'}</div>`;
+}
+// kind: 'telegram' | 'whatsapp'. onSaved(view) gets the page's new data.
+function chAccModal(kind,who,label,acc,agents,onSaved){
+  acc=acc||{personaId:null,local:false,files:true,dailyLimit:null};
+  modal(`<h3>Akses ${esc(label)}</h3><p class="sub">Atur apa saja yang boleh dipakai orang ini lewat ${kind==='telegram'?'bot Telegram':'nomor WhatsApp'} kamu.</p>
+    <div class="field"><label>Agent yang menjawab</label><select class="inp" id="caAgent"><option value="">Sama dengan agent bot</option>${(agents||[]).filter(a=>a.personaId).map(a=>`<option value="${esc(a.personaId)}" ${a.personaId===acc.personaId?'selected':''}>${esc(a.name)}</option>`).join('')}</select><span class="hint">Berlaku di chat pribadi. Di grup, bot tetap memakai agent bot.</span></div>
+    <div class="list-row"><div class="t"><b>Akses PC lokal</b><small>Agent boleh membuka file di PC kamu (Local Connection) saat menjawab orang ini.</small></div>${sw(acc.local,'id="caLocal"')}</div>
+    <div class="list-row"><div class="t"><b>Terima file</b><small>Orang ini menerima file yang dibuat agent (dokumen, laporan).</small></div>${sw(acc.files,'id="caFiles"')}</div>
+    <div class="field" style="margin-top:12px"><label>Batas pesan per hari</label><input class="inp" id="caLimit" type="number" min="1" max="1000" inputmode="numeric" value="${acc.dailyLimit||''}" placeholder="Kosongkan untuk tanpa batas"><span class="hint">Setelah batas tercapai, pesan berikutnya ditolak sampai besok (00.00 WIB).</span></div>
+    <div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="caSave">Simpan</button></div>`);
+  $('#caLocal').onchange=e=>{if(e.target.checked&&!confirm(`Izinkan agent membuka file di PC kamu saat menjawab ${label}? Agent hanya bisa membaca folder yang kamu izinkan di Local Connection.`))e.target.checked=false};
+  $('#caSave').onclick=async()=>{
+    const v=$('#caLimit').value.trim(),lim=v===''?null:Number(v);
+    if(lim!==null&&!(Number.isInteger(lim)&&lim>=1&&lim<=1000)){toast('Batas pesan 1 sampai 1000, atau kosong');$('#caLimit').focus();return}
+    const body={who,personaId:$('#caAgent').value||null,local:$('#caLocal').checked,files:$('#caFiles').checked,dailyLimit:lim};
+    const btn=$('#caSave');btn.disabled=true;
+    try{const d=await liveApi('PUT',`/api/${kind}/access`,body);closeModal();toast('Akses disimpan');onSaved(d)}catch(e){toast(e.message);btn.disabled=false}
+  };
+}
+// The link anyone may get: it leads to "Minta izin", never to the owner's place.
+function chShareCard(url){
+  if(!url)return '';
+  return `<div class="card" style="margin-bottom:16px"><div class="card-h"><div><h3>Bagikan bot</h3><p>Tautan untuk orang lain</p></div></div>
+    <div class="cmd"><code style="white-space:normal;word-break:break-all" id="chShareTxt">${esc(url)}</code><button id="chShareCp" title="Salin">${ic('copy',16)}</button></div>
+    <div class="hint" style="margin-top:8px">Orang yang membuka tautan ini masuk ke <b>Minta izin</b>. Kamu yang memutuskan izin dan aksesnya. Jangan bagikan tautan atau kode penghubung pemilik.</div></div>`;
+}
+function chShareBind(){const b=$('#chShareCp');if(b)b.onclick=()=>copyText($('#chShareTxt').innerText)}
+// "Ini saya" hands the bot and the owner's PC to this person: ask first.
+function chConfirmOwner(name){
+  return confirm(`Jadikan ${name} sebagai KAMU (pemilik)?\n\nPemilik bisa memakai semua agent dan membuka file di PC kamu. Klik OK hanya kalau ini benar akun kamu sendiri.`);
+}
+const chClaimChip='<span class="chip red" style="margin-left:6px">Minta jadi pemilik</span>';
 
 /* ================= LIVE: DIGITAL VIRTUAL OFFICE (EPIC-048) =================
    The 3D office with the account's real agents. An agent sits at its desk
@@ -2277,6 +2310,7 @@ function ltourCss(){
 #ltour .lt-x{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
 #ltour .lt-x:hover{background:var(--line)}
 .wz-wa{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.lw-styles{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}.lw-styles .chip{font-size:13px;padding:8px 14px;cursor:pointer}
 @media (max-width:720px){.tour-btn{height:42px;padding:0 12px}.tour-btn span{display:none}}`;
   document.head.appendChild(st);
 }
@@ -2360,6 +2394,306 @@ document.addEventListener('DOMContentLoaded',()=>{
   u.parentNode.insertBefore(b,u);
 });
 
+/* ================= LIVE: AGENT FORGE (EPIC-050) =================
+   Adding or editing a console agent as a game-style character screen, in the
+   wizard's look (dark stage left, choices right): pick a class (role), a
+   communication style that really changes how the agent talks (it goes into
+   the agent's SOUL), an aura color and a face (the mascot or an uploaded
+   picture). Replaces the plain Multi Agent form. Uses liveApi, LMA, lmaReload,
+   agentFace(), mascot(), ic(), esc(), toast(). */
+const FORGE_CLASSES=[
+  ['Executive Assistant','cal','Atur jadwal, email, dan catatan rapat'],
+  ['Customer Support','chat','Jawab pertanyaan pelanggan dengan sabar'],
+  ['Sales Assistant','zap','Kejar prospek, susun penawaran'],
+  ['Finance Assistant','pie','Rekap biaya, faktur, dan laporan'],
+  ['Marketing Assistant','spark','Caption, kampanye, dan ide konten'],
+  ['Research Assistant','search','Cari, bandingkan, dan ringkas informasi']
+];
+// The style's effect on the stage's stat bars (0-100) and a sample answer.
+const FORGE_STYLES={
+  professional:{t:'Profesional',i:'shield',d:'Baku, sopan, ringkas dan terstruktur. Menyapa dengan "Anda".',ex:'Baik, Pak Budi. Berikut ringkasan laporan Q3 Anda dalam tiga poin.',stat:[92,48,62]},
+  casual:{t:'Casual',i:'chat',d:'Santai dan ramah, kalimat pendek, boleh emoji. Menyapa dengan "kamu".',ex:'Siap! Ini ringkasan Q3-nya ya, singkat aja 👍',stat:[30,95,45]},
+  educative:{t:'Educative',i:'book',d:'Menjelaskan alasan dan langkahnya, memberi contoh, lalu merangkum.',ex:'Kita lihat dulu angkanya, lalu kenapa naik. Pertama, penjualan…',stat:[62,70,96]}
+};
+const FORGE_STATS=['Formal','Ramah','Detail'];
+const FG={a:null,ed:false,face:undefined,busy:false};   // face: undefined = keep, null = mascot, 'data:…' = new picture
+
+function forgeCss(){
+  if($('#forgeCss'))return;
+  const st=document.createElement('style');st.id='forgeCss';
+  st.textContent=`.fg-stage{background:var(--sb);color:#fff;padding:26px 24px;display:flex;flex-direction:column;position:relative;overflow:hidden;min-height:0}
+.fg-stage::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,var(--aura) 0%,transparent 58%);opacity:.55}
+.fg-stage>*{position:relative;z-index:1}
+.fg-kick{font-size:11px;letter-spacing:.18em;color:#9b9ba0;font-weight:700}
+.fg-title{font-size:20px;font-weight:800;margin-top:4px}
+.fg-hero{flex:1;display:grid;place-items:center;min-height:190px;position:relative}
+.fg-hero .ped{position:relative;width:190px;height:220px;display:flex;align-items:flex-start;justify-content:center}
+.fg-hero .ped::after{content:"";position:absolute;bottom:4px;left:50%;width:170px;height:34px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,var(--aura),transparent 70%);opacity:.9}
+.fg-hero .ped::before{content:"";position:absolute;bottom:14px;left:50%;width:120px;height:14px;transform:translateX(-50%);border-radius:50%;border:2px solid var(--aura);opacity:.8;box-shadow:0 0 22px var(--aura)}
+.fg-face{width:156px;height:156px;animation:fgBob 3.2s ease-in-out infinite;filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}
+.fg-face .ava-img{border:3px solid var(--aura);box-shadow:0 0 0 6px rgba(255,255,255,.06),0 0 30px var(--aura)}
+@keyframes fgBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.fg-spark{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--aura);box-shadow:0 0 10px var(--aura);animation:fgRise 3.4s linear infinite;opacity:0}
+@keyframes fgRise{0%{opacity:0;transform:translateY(40px)}20%{opacity:.9}100%{opacity:0;transform:translateY(-120px)}}
+@media (prefers-reduced-motion:reduce){.fg-face,.fg-spark{animation:none}}
+.fg-plate{text-align:center;margin-top:-4px}
+.fg-plate b{font-size:22px;font-weight:800;display:block;min-height:28px;overflow-wrap:anywhere}
+.fg-plate .cls{display:inline-flex;gap:6px;align-items:center;margin-top:6px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.08);font-size:12px;color:#d6d6da}
+.fg-lv{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:6px;background:var(--aura);color:#fff;font-size:11px;font-weight:800}
+.fg-stats{margin-top:18px;display:grid;gap:9px}
+.fg-stat{display:grid;grid-template-columns:62px 1fr 30px;gap:10px;align-items:center;font-size:12px;color:#b9b9be}
+.fg-stat .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.fg-stat .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--aura),#fff);transition:width .5s cubic-bezier(.2,.9,.3,1)}
+.fg-stat em{font-style:normal;text-align:right;color:#fff;font-weight:700}
+.fg-main{display:flex;flex-direction:column;min-height:0}
+.fg-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:28px 34px 18px}
+.fg-sec{margin-bottom:22px}
+.fg-sec>h4{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.04em;margin:0 0 10px}
+.fg-sec>h4 .q{width:24px;height:24px;border-radius:8px;background:var(--red);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800}
+.fg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.fg-card{text-align:left;padding:12px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface);display:flex;flex-direction:column;gap:6px;transition:border-color .15s,box-shadow .15s,transform .15s;cursor:pointer;color:inherit}
+.fg-card:hover{transform:translateY(-2px)}
+.fg-card .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--bg);color:var(--muted)}
+.fg-card b{font-size:13.5px}
+.fg-card small{font-size:11.5px;color:var(--muted);line-height:1.45}
+.fg-card.on{border-color:var(--aura);box-shadow:0 0 0 3px color-mix(in srgb,var(--aura) 25%,transparent)}
+.fg-card.on .ic{background:var(--aura);color:#fff}
+.fg-card .ex{font-size:12px;font-style:italic;background:var(--bg);border-radius:10px;padding:7px 9px;line-height:1.45}
+.fg-styles{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.fg-faces{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.fg-face-opt{width:76px;height:76px;border-radius:50%;border:2px solid var(--line);padding:4px;display:grid;place-items:center;cursor:pointer;background:var(--surface);color:var(--muted)}
+.fg-face-opt.on{border-color:var(--aura);box-shadow:0 0 0 3px color-mix(in srgb,var(--aura) 25%,transparent)}
+.fg-face-opt.up{border-style:dashed;font-size:11px;font-weight:600;text-align:center;line-height:1.2;align-content:center;gap:2px}
+.fg-foot{display:flex;gap:10px;align-items:center;padding:16px 34px;border-top:1px solid var(--line)}
+@media (max-width:820px){#forge .wz-box{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);height:100%;border-radius:22px}
+  .fg-stage{padding:14px 18px;flex-direction:row;gap:12px;align-items:center;flex-wrap:wrap}
+  .fg-hero{flex:0 0 auto;min-height:0}.fg-hero .ped{width:96px;height:112px}.fg-hero .ped::after{width:90px}.fg-hero .ped::before{width:66px}
+  .fg-face{width:84px;height:84px}.fg-plate{text-align:left;flex:1;min-width:140px}.fg-plate b{font-size:18px}
+  .fg-stats{width:100%;margin-top:2px}.fg-kick,.fg-title{display:none}
+  .fg-body{padding:18px}.fg-foot{padding:12px 18px}}`;
+  document.head.appendChild(st);
+}
+
+function forgeOpen(a){
+  forgeCss();
+  FG.ed=!!a;FG.face=undefined;FG.busy=false;
+  FG.a=Object.assign({name:'',role:FORGE_CLASSES[0][0],persona:'',color:LMA_COLORS[0],style:'professional',avatar:null},a||{});
+  if(FG.ed&&!FG.a.style)FG.a.style=null;
+  let box=$('#forge');
+  if(!box){box=document.createElement('div');box.id='forge';box.className='wz';document.body.appendChild(box)}
+  box.classList.add('show');
+  box.innerHTML=`<div class="wz-box" role="dialog" aria-modal="true" aria-labelledby="fgTitle">
+    <div class="fg-stage" id="fgStage"></div>
+    <div class="fg-main"><div class="fg-body">${forgeForm()}</div>
+      <div class="fg-foot">${FG.ed?`<button class="btn btn-line" id="fgDel" style="color:var(--red)">${ic('trash',15)}Hapus</button>`:''}<span style="flex:1"></span>
+      <button class="btn btn-line" id="fgCancel">Batal</button><button class="btn btn-red" id="fgSave">${FG.ed?ic('check',16)+'Simpan':ic('plus',16)+'Rekrut Agent'}</button></div></div></div>`;
+  forgeStage();forgeBind();
+  setTimeout(()=>{const n=$('#fgN');if(n&&!FG.ed)n.focus()},60);
+}
+function forgeClose(){const b=$('#forge');if(b){b.classList.remove('show');b.innerHTML=''}}
+const forgeOpenNow=()=>{const b=$('#forge');return !!(b&&b.classList.contains('show'))};
+
+// The face on the stage: a new picture, the kept one, or the mascot.
+function forgeFace(){
+  const a=FG.a,src=FG.face===undefined?a.avatar:FG.face;
+  return agentFace({color:a.color,avatar:src||null});
+}
+function forgeStage(){
+  const a=FG.a,st=FORGE_STYLES[a.style]||{stat:[50,50,50]};
+  const stage=$('#fgStage');if(!stage)return;
+  $('#forge .wz-box').style.setProperty('--aura',a.color);
+  const sparks=[18,34,52,68,82].map((x,i)=>`<i class="fg-spark" style="left:${x}%;bottom:${30+i*7}%;animation-delay:${i*.6}s"></i>`).join('');
+  stage.innerHTML=`<div><div class="fg-kick">${FG.ed?'ATUR AGENT':'REKRUT AGENT BARU'}</div><div class="fg-title" id="fgTitle">${FG.ed?'Sesuaikan karakter agent':'Ciptakan karakter agent'}</div></div>
+    <div class="fg-hero">${sparks}<div class="ped"><div class="fg-face" id="fgFace">${forgeFace()}</div></div></div>
+    <div class="fg-plate"><b id="fgPlateName">${esc(a.name||'Nama agent')}</b>
+      <span class="cls">${ic((FORGE_CLASSES.find(c=>c[0]===a.role)||[0,'gear'])[1],13)}${esc(a.role||'Agent')}<span class="fg-lv">${FG.ed?esc(String(a.answers||0))+' jawaban':'Lv 1'}</span></span></div>
+    <div class="fg-stats">${FORGE_STATS.map((t,i)=>`<div class="fg-stat"><span>${t}</span><span class="bar"><i style="width:${st.stat[i]}%"></i></span><em>${a.style?st.stat[i]:'–'}</em></div>`).join('')}</div>`;
+}
+function forgeForm(){
+  const a=FG.a,custom=!FORGE_CLASSES.some(c=>c[0]===a.role);
+  return `<div class="fg-sec"><h4><span class="q">1</span>Nama agent</h4><input class="inp" id="fgN" maxlength="40" value="${esc(a.name)}" placeholder="mis. Marketie"></div>
+  <div class="fg-sec"><h4><span class="q">2</span>Pilih class (peran)</h4><div class="fg-grid">${FORGE_CLASSES.map(([t,i,d])=>`<button type="button" class="fg-card ${a.role===t?'on':''}" data-fg-cls="${esc(t)}"><span class="ic">${ic(i,17)}</span><b>${esc(t)}</b><small>${esc(d)}</small></button>`).join('')}
+    <button type="button" class="fg-card ${custom?'on':''}" data-fg-cls=""><span class="ic">${ic('gear',17)}</span><b>Class lain</b><small>Tulis peran sendiri</small></button></div>
+    <input class="inp" id="fgRole" maxlength="80" style="margin-top:10px;${custom?'':'display:none'}" value="${custom?esc(a.role):''}" placeholder="mis. Social Media Specialist"></div>
+  <div class="fg-sec"><h4><span class="q">3</span>Gaya komunikasi</h4><div class="fg-grid fg-styles">${Object.entries(FORGE_STYLES).map(([k,s])=>`<button type="button" class="fg-card ${a.style===k?'on':''}" data-fg-style="${k}"><span class="ic">${ic(s.i,17)}</span><b>${s.t}</b><small>${esc(s.d)}</small><span class="ex">"${esc(s.ex)}"</span></button>`).join('')}</div>
+    <div class="hint" style="margin-top:8px">Gaya ini masuk ke instruksi agent dan berlaku di Console, WhatsApp, dan Telegram.${FG.ed&&!a.style?' Agent ini belum punya gaya: pilih satu untuk mengaturnya.':''}</div></div>
+  <div class="fg-sec"><h4><span class="q">4</span>Avatar</h4><div class="fg-faces" id="fgFaces"></div>
+    <input type="file" id="fgFile" accept="image/png,image/jpeg,image/webp" hidden><div class="hint" style="margin-top:8px">PNG, JPG, atau WebP. Foto dipotong persegi dan diperkecil otomatis.</div></div>
+  <div class="fg-sec"><h4><span class="q">5</span>Warna aura</h4><div class="colors" id="fgC">${LMA_COLORS.map(c=>`<button type="button" style="background:${c}" class="${c===a.color?'on':''}" data-c="${c}" aria-label="Warna ${c}"></button>`).join('')}</div></div>
+  <div class="fg-sec"><h4><span class="q">6</span>Instruksi tambahan <span class="hint" style="font-weight:400;letter-spacing:0">(opsional)</span></h4><textarea class="inp" id="fgP" rows="3" maxlength="2000" placeholder="mis. Bantu menulis caption Instagram, maksimal 3 hashtag.">${esc(a.persona||'')}</textarea></div>`;
+}
+function forgeFaces(){
+  const a=FG.a,src=FG.face===undefined?a.avatar:FG.face,el=$('#fgFaces');if(!el)return;
+  el.innerHTML=`<button type="button" class="fg-face-opt ${src?'':'on'}" data-fg-face="mascot" title="Maskot" aria-label="Pakai maskot">${mascot(a.color)}</button>
+    ${src?`<button type="button" class="fg-face-opt on" title="Foto" aria-label="Foto terpilih">${agentFace({avatar:src,color:a.color})}</button>`:''}
+    <button type="button" class="fg-face-opt up" data-fg-face="up">${ic('upload',18)}<span>${src?'Ganti':'Upload'}</span></button>`;
+  el.querySelectorAll('[data-fg-face]').forEach(b=>b.onclick=()=>{
+    if(b.dataset.fgFace==='up'){$('#fgFile').click();return}
+    FG.face=null;forgeFaces();forgeStage();
+  });
+}
+// A picture cropped to a centred square and shrunk to 256 px, as a data: URL.
+function forgeShrink(file){return new Promise((res,rej)=>{
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type))return rej(new Error('Pilih gambar PNG, JPG, atau WebP'));
+  if(file.size>15*1024*1024)return rej(new Error('Gambar terlalu besar (maks. 15 MB)'));
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);const n=256,s=Math.min(img.naturalWidth,img.naturalHeight);
+    const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');
+    g.drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,n,n);
+    let d=c.toDataURL('image/webp',.86);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/jpeg',.88);res(d)};
+  img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('Gambar tidak bisa dibaca'))};
+  img.src=url;
+})}
+function forgeBind(){
+  const a=FG.a,all=s=>document.querySelectorAll('#forge '+s);
+  $('#fgN').oninput=e=>{a.name=e.target.value.trim();$('#fgPlateName').textContent=a.name||'Nama agent'};
+  all('[data-fg-cls]').forEach(b=>b.onclick=()=>{
+    all('[data-fg-cls]').forEach(x=>x.classList.toggle('on',x===b));
+    const r=$('#fgRole');
+    if(b.dataset.fgCls){a.role=b.dataset.fgCls;r.style.display='none'}else{r.style.display='';r.focus();a.role=r.value.trim()}
+    forgeStage();
+  });
+  $('#fgRole').oninput=e=>{a.role=e.target.value.trim();forgeStage()};
+  all('[data-fg-style]').forEach(b=>b.onclick=()=>{a.style=b.dataset.fgStyle;all('[data-fg-style]').forEach(x=>x.classList.toggle('on',x===b));forgeStage()});
+  all('#fgC button').forEach(b=>b.onclick=()=>{a.color=b.dataset.c;all('#fgC button').forEach(x=>x.classList.toggle('on',x===b));forgeStage();forgeFaces()});
+  $('#fgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+    try{FG.face=await forgeShrink(f);forgeFaces();forgeStage()}catch(err){toast(err.message)}};
+  $('#fgCancel').onclick=forgeClose;
+  $('#fgSave').onclick=forgeSave;
+  const del=$('#fgDel');if(del)del.onclick=()=>{forgeClose();lmaDelete(a)};
+  forgeFaces();
+}
+async function forgeSave(){
+  if(FG.busy)return;
+  const a=FG.a;a.persona=$('#fgP').value.trim();a.name=$('#fgN').value.trim();
+  if(!a.name){toast('Nama agent belum diisi');$('#fgN').focus();return}
+  const body={name:a.name,role:a.role,persona:a.persona,color:a.color};if(a.style)body.style=a.style;
+  const btn=$('#fgSave');FG.busy=true;btn.disabled=true;btn.textContent=FG.ed?'Menyimpan…':'Membuat agent…';
+  let saved;
+  try{saved=(FG.ed?await liveApi('PATCH','/api/console-agents/'+a.id,body):await liveApi('POST','/api/console-agents',body)).agent}
+  catch(e){toast(e.message);FG.busy=false;btn.disabled=false;btn.innerHTML=FG.ed?ic('check',16)+'Simpan':ic('plus',16)+'Rekrut Agent';return}
+  // The picture after the agent exists; a failed upload keeps the agent.
+  if(FG.face!==undefined&&saved){
+    btn.textContent='Menyimpan avatar…';
+    try{if(FG.face)await liveApi('PUT','/api/console-agents/'+saved.id+'/avatar',{data:FG.face});else if(a.avatar)await liveApi('DELETE','/api/console-agents/'+saved.id+'/avatar')}
+    catch(e){toast('Agent tersimpan, tapi avatar gagal: '+e.message)}
+  }
+  FG.busy=false;forgeClose();toast(FG.ed?'Agent disimpan':a.name+' bergabung ke tim');lmaReload();
+  if(page==='tutorial')tutAfter();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&forgeOpenNow()&&!FG.busy)forgeClose()});
+
+/* ================= LIVE: TUTORIAL (EPIC-050) =================
+   The "Tutorial" menu: every setup the console needs, in the setup wizard's
+   look (dark rail of topics, steps on the right). Any topic opens directly;
+   each says whether it is done, how to do it, and has a button that goes
+   straight to the action. Statuses come from the same loads the pages use
+   (LMA, LWA, LTG, LLC and /api/console/summary). */
+const TUT={k:'agent',sum:null,loading:false};
+const tutAdmin=()=>typeof lmaAdmin==='function'?lmaAdmin():true;
+const tutNoStyle=()=>LMA.agents.filter(a=>!a.style);
+// [key, title, short, done(), why, steps[], actions[[label, icon, fn]]]
+function tutTopics(){
+  const tr=TRIAL.role==='trial',sum=TUT.sum;
+  return [
+    ['agent','Buat agent','Class, gaya, avatar',()=>LMA.agents.length>0,
+      'Setiap agent punya nama, peran, gaya komunikasi, memori, dan folder sendiri. Buat beberapa agent untuk pekerjaan yang berbeda.',
+      ['Buka menu <b>Multi Agent</b>, klik <b>Tambah Agent</b>.','Isi nama, lalu pilih <b>class</b> (peran) agent.','Pilih <b>gaya komunikasi</b>: Profesional, Casual, atau Educative.','Pilih avatar: maskot, atau upload foto sendiri.','Klik <b>Rekrut Agent</b>. Agent langsung bisa diajak chat.'],
+      tutAdmin()?[['Rekrut agent sekarang','plus',()=>forgeOpen(null)],['Buka Multi Agent','users',()=>go('multi')]]:[['Buka Multi Agent','users',()=>go('multi')]]],
+    ['style','Gaya komunikasi','Cara agent bicara',()=>LMA.agents.length>0&&!tutNoStyle().length,
+      'Gaya komunikasi mengubah cara agent menjawab di Console, WhatsApp, dan Telegram: Profesional (baku, "Anda"), Casual (santai, "kamu"), atau Educative (menjelaskan dengan contoh).',
+      ['Buka menu <b>Multi Agent</b>.','Klik <b>Atur</b> pada agent yang ingin diubah.','Pilih gaya di bagian <b>Gaya komunikasi</b>, lalu <b>Simpan</b>.','Gaya baru berlaku untuk percakapan berikutnya.'],
+      tutAdmin()&&tutNoStyle().length?[['Atur '+tutNoStyle()[0].name,'gear',()=>forgeOpen(tutNoStyle()[0])],['Buka Multi Agent','users',()=>go('multi')]]:[['Buka Multi Agent','users',()=>go('multi')]]],
+    ['wa','WhatsApp','Tautkan nomor bot',()=>!!S.wa.connected,
+      'Agent menjawab dari nomor WhatsApp khusus bot. Kamu dan nomor yang kamu izinkan bisa chat dengan agent dari HP.',
+      ['Siapkan <b>nomor khusus untuk bot</b>, bukan nomor pribadi.','Buka <b>WA Integrations</b>, pilih agent yang menjawab, klik <b>Tampilkan QR</b>.','Di HP nomor bot: <b>⋮ / Setelan → Perangkat tertaut → Tautkan perangkat</b>, lalu scan QR.','Klik <b>Buat kode penghubung</b> dan kirim kodenya dari WhatsApp pribadimu.','Tambahkan nomor lain yang boleh dibalas di <b>Nomor diizinkan</b>.'],
+      [['Buka WA Integrations','wa',()=>go('wa')]]],
+    ['tg','Telegram','Hubungkan bot',()=>!!S.tg.connected,
+      'Bot Telegram milikmu menjadi jalur chat ke agent yang sama dengan di Console.',
+      ['Buka <b>@BotFather</b> di Telegram, kirim <span class="mono">/newbot</span>.','Beri nama dan username bot (harus diakhiri <span class="mono">bot</span>).','Salin <b>HTTP API token</b>.','Buka <b>Telegram Integrations</b>, tempel token, lalu hubungkan akun Telegram-mu.'],
+      [['Buka Telegram Integrations','tg',()=>go('tg')]]],
+    ['local','Local Connection','Akses file di PC',()=>!!S.local.connected,
+      'Agent bisa membaca file di laptop atau PC kamu, hanya di folder yang kamu izinkan, dan hanya agent yang kamu pilih.',
+      ['Buka <b>Local Connection</b>, pilih agent yang boleh memakai PC ini.','Klik <b>Buat kode</b> (berlaku 10 menit).','Di PC itu, buka Terminal atau PowerShell, tempel perintahnya, tekan Enter.','Tunggu PC tampil <b>online</b>, lalu tambahkan folder yang boleh dibaca agent.'],
+      [['Buka Local Connection','monitor',()=>go('local')]]],
+    ['schedule','Jadwal rutin','Tugas otomatis',()=>!!(sum&&sum.routines&&sum.routines.total),
+      'Agent mengerjakan tugas rutin sendiri, mis. laporan setiap pagi jam 8, dan hasilnya masuk ke chat.',
+      ['Buka <b>Schedule & Automation</b>.','Klik buat jadwal, tulis tugasnya dalam kalimat biasa.','Pilih agent dan waktunya (harian, mingguan, atau sekali).','Simpan. Hasil tiap jalan muncul di riwayat dan chat.'],
+      [['Buka Schedule & Automation','clock',()=>go('schedule')]]],
+    ['data','Data Room','Simpan file kerja',()=>!!(sum&&sum.files&&sum.files.total),
+      'File di Data Room bisa dibaca agent. Setiap agent punya folder sendiri.',
+      ['Buka <b>Data Room</b>.','Pilih folder agent, lalu unggah file (PDF, Excel, Word, gambar).','Di Chat, minta agent membaca atau meringkas file itu.'],
+      [['Buka Data Room','folder',()=>go('data')]]],
+    ['tour','Tour console','Kenali semua menu',null,
+      'Tour menyorot menu utama console satu per satu dengan penjelasan singkat. Bisa diulang kapan saja dari tombol Tour di kanan atas.',
+      ['Klik <b>Mulai tour</b>.','Pakai <b>Lanjut</b> dan <b>Kembali</b> (atau tombol panah) untuk pindah langkah.','Tekan <b>Esc</b> atau ikon tutup untuk berhenti.'],
+      [['Mulai tour','spark',()=>ltourStart()]]]
+  ].filter(t=>!(tr&&t[0]==='schedule'&&!TRIAL.live));
+}
+function tutPage(){
+  const list=tutTopics(),i=Math.max(0,list.findIndex(t=>t[0]===TUT.k)),t=list[i];
+  const [key,title,,done,why,steps,acts]=t;
+  const counted=list.filter(x=>x[3]),fin=counted.filter(x=>x[3]()).length;
+  const state=done?(done()?`<div class="ok-box">${ic('check')}Sudah selesai. Kamu tetap bisa membuka dan mengubahnya.</div>`:`<div class="tut-todo">${ic('clock',16)}Belum diatur</div>`):'';
+  return `<div class="page-h"><div><h2>Tutorial</h2><p>Pilih yang ingin kamu atur. ${fin} dari ${counted.length} sudah selesai.</p></div></div>
+  <div class="wz-box tut-box">
+    <div class="wz-rail">
+      <div class="row" style="position:relative;z-index:1"><span style="width:40px;height:40px;display:block">${mascot(S.agent.color)}</span><div><b style="font-size:19px;font-weight:800">Reddie Tutorial</b><div style="font-size:12px;color:#8b8b92">Panduan setup</div></div></div>
+      <div class="wz-steps">${list.map(([k,tt,sh,d],n)=>{const ok=d&&d();return `<button type="button" class="wz-step tut-step ${k===key?'on':ok?'done':''}" data-tut="${k}"><span class="n">${ok?ic('check',16):n+1}</span><div><b>${tt}</b><small>${sh}</small></div></button>`}).join('')}</div>
+    </div>
+    <div class="wz-main">
+      <div class="wz-body">
+        <h2>${title}</h2><p class="sub">${esc(why)}</p>
+        ${state}
+        <ol class="tut-steps">${steps.map(s=>`<li><span>${s}</span></li>`).join('')}</ol>
+        <div class="tut-acts">${acts.map(([l,ic_],n)=>`<button class="btn ${n?'btn-line':'btn-red'}" data-tut-act="${n}">${ic(ic_,16)}${esc(l)}</button>`).join('')}</div>
+      </div>
+      <div class="wz-foot">
+        <div class="prog"><i style="width:${counted.length?fin/counted.length*100:0}%"></i></div>
+        <span style="flex:1"></span>
+        ${i>0?`<button class="btn btn-line" id="tutPrev">${ic('chevL',16)}Sebelumnya</button>`:''}
+        ${i<list.length-1?`<button class="btn btn-line" id="tutNext">Berikutnya${ic('chevR',16)}</button>`:''}
+      </div>
+    </div>
+  </div>`;
+}
+function tutCss(){
+  if($('#tutCss'))return;
+  const st=document.createElement('style');st.id='tutCss';
+  st.textContent=`.tut-box{width:100%;height:min(640px,calc(var(--vh) - 190px));min-height:520px;animation:none;box-shadow:var(--shadow)}
+.tut-step{width:100%;text-align:left;cursor:pointer;font:inherit;background:none;border:0}
+.tut-step:hover{color:#fff}
+.tut-step.done{color:#d6d6da}.tut-step.done .n{background:#22c55e;border-color:#22c55e;color:#fff}
+.tut-steps{margin:18px 0 22px 0;padding:0;list-style:none;counter-reset:t;display:grid;gap:10px;max-width:640px}
+.tut-steps li{counter-increment:t;display:flex;gap:12px;align-items:flex-start;line-height:1.6;font-size:14px}
+.tut-steps li::before{content:counter(t);flex-shrink:0;width:26px;height:26px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-weight:700;font-size:12px}
+.tut-acts{display:flex;gap:10px;flex-wrap:wrap}
+.tut-todo{display:inline-flex;gap:8px;align-items:center;background:var(--amber-soft,#fef3c7);color:var(--amber,#b45309);padding:9px 14px;border-radius:12px;font-weight:600;font-size:13px}
+@media (max-width:820px){.tut-box{height:auto;min-height:0;grid-template-columns:1fr}.tut-box .wz-rail{padding:16px}.tut-box .wz-steps{flex-direction:row;overflow-x:auto;margin-top:12px}.tut-box .wz-step small{display:none}.tut-box .wz-step b{white-space:nowrap}}`;
+  document.head.appendChild(st);
+}
+function tutPaint(){if(page==='tutorial'){$('#content').innerHTML=tutPage();tutBind()}}
+function tutBind(){
+  tutCss();
+  const list=tutTopics(),i=Math.max(0,list.findIndex(t=>t[0]===TUT.k));
+  document.querySelectorAll('[data-tut]').forEach(b=>b.onclick=()=>{TUT.k=b.dataset.tut;tutPaint()});
+  document.querySelectorAll('[data-tut-act]').forEach(b=>b.onclick=()=>list[i][6][+b.dataset.tutAct][2]());
+  const p=$('#tutPrev');if(p)p.onclick=()=>{TUT.k=list[i-1][0];tutPaint()};
+  const n=$('#tutNext');if(n)n.onclick=()=>{TUT.k=list[i+1][0];tutPaint()};
+}
+// Opens on the first topic that still needs doing, once the statuses are in.
+async function tutAfter(){
+  tutBind();
+  if(!TRIAL.live||TUT.loading)return;
+  TUT.loading=true;
+  const first=!TUT.sum;
+  await Promise.allSettled([lmaLoad(),lwaLoad(),ltgLoad(),llcLoad(),liveApi('GET','/api/console/summary').then(d=>{TUT.sum=d})]);
+  TUT.loading=false;
+  if(first){const todo=tutTopics().find(t=>t[3]&&!t[3]());if(todo)TUT.k=todo[0]}
+  try{renderNav()}catch(e){}
+  tutPaint();
+}
+
 /* ================= ICONS ================= */
 const P={
 home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -2420,6 +2754,8 @@ const ic=(n,s)=>`<svg class="i" viewBox="0 0 24 24"${s?` style="width:${s}px;hei
 const LOGO='data:image/png;base64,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';
 function hexHsl(hex){const n=parseInt(hex.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}return{h,s,l}}
 function tint(color){if(!color||color.toLowerCase()==='#c62d22')return 'none';const {h,s,l}=hexHsl(color);if(s<.15)return 'grayscale(1) brightness(.5) contrast(1.2)';let f='hue-rotate('+Math.round(h-2)+'deg)';if(h>30&&h<75)f+=' brightness(1.45) saturate(1.3)';else if(h>150&&h<200)f+=' brightness(1.1)';return f}
+// An agent's own picture when it has one (EPIC-050), else the tinted mascot.
+function agentFace(a,mood='happy'){const k=a&&(a.key||a.personaId||a.id);const src=a&&(a.avatar||(typeof LMA!=='undefined'&&k&&(LMA.agents.find(x=>x.id===k)||{}).avatar));return src?`<img src="${esc(src)}" alt="" draggable="false" class="ava-img" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block${mood==='sleep'?';filter:grayscale(.8) opacity(.7)':''}">`:mascot(a&&a.color||'#c62d22',mood)}
 function mascot(color='#c62d22',mood='happy'){const f=tint(color)+(mood==='sleep'?' grayscale(.8) opacity(.7)':'');return `<img src="${LOGO}" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain;display:block;filter:${f.trim()==='none'?'none':f.replace('none','').trim()}">`}
 
 /* ================= STATE ================= */
@@ -2486,10 +2822,12 @@ const NAV=[
     {id:'wasum',t:'WA Summary',i:'pie'},
     {id:'tg',t:'Telegram Integrations',i:'tg'},
     {id:'tgsum',t:'Telegram Summary',i:'doc'},
-    {id:'local',t:'Local Connection',i:'monitor'}]}
+    {id:'local',t:'Local Connection',i:'monitor'}]},
+  {sec:'help',label:'BANTUAN',items:[
+    {id:'tutorial',t:'Tutorial',i:'book'}]}
 ];
 const ALL=[{id:'home',t:'Beranda',i:'home'},...NAV.flatMap(s=>s.items)];
-const SUBS={home:'Ringkasan agent hari ini',chat:'Ngobrol & beri tugas ke agent',multi:'Kelola tim agent & orkestrasi',schedule:'Jadwal rutin & aturan otomatis',data:'Knowledge & file kerja agent',office:'Pantau agent bekerja secara live',wa:'Hubungkan WhatsApp untuk chat',wasum:'Ringkasan percakapan WhatsApp',tg:'Hubungkan bot Telegram',tgsum:'Ringkasan percakapan Telegram',local:'Runtime agent di PC lokal'};
+const SUBS={home:'Ringkasan agent hari ini',chat:'Ngobrol & beri tugas ke agent',multi:'Kelola tim agent & orkestrasi',schedule:'Jadwal rutin & aturan otomatis',data:'Knowledge & file kerja agent',office:'Pantau agent bekerja secara live',wa:'Hubungkan WhatsApp untuk chat',wasum:'Ringkasan percakapan WhatsApp',tg:'Hubungkan bot Telegram',tgsum:'Ringkasan percakapan Telegram',local:'Runtime agent di PC lokal',tutorial:'Panduan setup langkah demi langkah'};
 
 function renderNav(){
   const st=it=>{
@@ -2500,8 +2838,6 @@ function renderNav(){
   };
   $('#nav').innerHTML=`<button class="nav-item ${page==='home'?'on':''}" data-go="home" title="Beranda">${ic('home')}<span>Beranda</span></button>`+
   NAV.map(s=>`<div class="nav-label">${s.label}</div><div class="nav-sep"></div>`+s.items.map(it=>`<button class="nav-item ${page===it.id?'on':''}" data-go="${it.id}" title="${it.t}">${ic(it.i)}<span>${it.t}</span>${st(it)}</button>`).join('')).join('');
-  const sec=NAV.find(s=>s.items.some(i=>i.id===page));
-  document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',sec?b.dataset.seg===sec.sec:b.dataset.seg==='agent'));
   $('#bnav').innerHTML=[['home','home','Beranda'],['chat','chat','Chat'],['office','office','Office'],['local','monitor','PC']].map(([id,i,t])=>`<button class="${page===id?'on':''}" data-go="${id}">${ic(i,20)}${t}</button>`).join('')+`<button data-menu="1">${ic('menu',20)}Menu</button>`;
   $('#sbMas').innerHTML=mascot(S.agent.color);
   $('#sbAgentMas').innerHTML=mascot(S.agent.color);
@@ -2556,6 +2892,9 @@ const OS={mac:{n:'macOS',cmd:'curl -fsSL https://get.reddie.wit.id/install.sh | 
 
 /* ================= PAGES ================= */
 const PAGES={};const AFTER={};if(TRIAL.live)AFTER.home=liveHomeAfter;
+// EPIC-050: Tutorial (trial/live-tutorial.js, inlined by the build).
+PAGES.tutorial=()=>typeof tutPage==='function'?tutPage():'<div class="card empty">Tutorial tersedia di console.</div>';
+AFTER.tutorial=()=>{if(typeof tutAfter==='function')tutAfter()};
 
 PAGES.home=()=>{if(TRIAL.live)return liveHomePage();
   const a=S.agent;
@@ -2630,7 +2969,7 @@ PAGES.chat=()=>{
     </div>
     <div class="card chat-main">
       <div class="chat-head">
-        <span class="mas">${mascot(TRIAL.live?liveWho().color:S.agent.color)}</span>
+        <span class="mas">${TRIAL.live?agentFace(liveWho()):mascot(S.agent.color)}</span>
         <div style="flex:1;min-width:0"><b style="font-size:15px">${c.id==='console'?esc(TRIAL.live?liveWho().name:S.agent.name):esc(c.n)}</b><div class="hint" style="display:flex;align-items:center;gap:6px"><i class="dot"></i>${c.ch==='web'?(TRIAL.live?'Console · agent aktif':'Console · '+esc(S.brain.model)):c.ch==='wa'?'WhatsApp · dibalas oleh '+esc(S.agent.name):'Telegram · @'+esc(S.tg.bot||'reddie_bot')}</div></div>
         <span class="chip">${ic(chIcon[c.ch][0],13)}${c.ch==='web'?'Console':c.ch==='wa'?'WhatsApp':'Telegram'}</span>
         <button class="btn btn-line btn-sm" id="clearChat">${ic('refresh',14)}Reset</button>
@@ -2816,7 +3155,7 @@ PAGES.office=()=>(TRIAL.live&&!LOFF.loaded)?liveOfficeLoading():`<div class="pag
 <div class="grid g-office">
   <div class="card o3d"><div id="o3d"></div>
     <div class="o-load" id="oLoad"><span class="mas">${mascot(S.agent.color)}</span><b>Menyiapkan kantor 3D…</b><span class="hint">Memuat three.js</span></div>
-    <div class="o-hud">${OFFICE.agents().map((a,i)=>`<button data-focus="${i}"><span class="mas">${mascot(a.color,a.on?'':'sleep')}</span>${esc(a.name)}</button>`).join('')}</div>
+    <div class="o-hud">${OFFICE.agents().map((a,i)=>`<button data-focus="${i}"><span class="mas">${agentFace(a,a.on?'':'sleep')}</span>${esc(a.name)}</button>`).join('')}</div>
     <div class="o-info" id="oInfo"></div>
     <div class="o-tip">${ic('help',14)}Drag putar · Scroll zoom · Klik kanan geser · Klik agent</div>
   </div>
@@ -2824,7 +3163,7 @@ PAGES.office=()=>(TRIAL.live&&!LOFF.loaded)?liveOfficeLoading():`<div class="pag
 </div>`;
 AFTER.office=()=>{if(TRIAL.live&&!LOFF.loaded){liveOfficeLoad();return}
   const feed=$('#feed');
-  const pushFeed=(a,t,at)=>{if(!feed.isConnected)return;const d=document.createElement('div');d.className='feed-it';d.innerHTML=`<span class="mas">${mascot(a.color)}</span><div><p><b>${esc(a.name)}</b> ${esc(t.charAt(0).toLowerCase()+t.slice(1))}</p><small>${new Date(at||Date.now()).toTimeString().slice(0,8)}</small></div>`;feed.prepend(d);while(feed.children.length>30)feed.lastChild.remove()};
+  const pushFeed=(a,t,at)=>{if(!feed.isConnected)return;const d=document.createElement('div');d.className='feed-it';d.innerHTML=`<span class="mas">${agentFace(a)}</span><div><p><b>${esc(a.name)}</b> ${esc(t.charAt(0).toLowerCase()+t.slice(1))}</p><small>${new Date(at||Date.now()).toTimeString().slice(0,8)}</small></div>`;feed.prepend(d);while(feed.children.length>30)feed.lastChild.remove()};
   initOffice(pushFeed).catch(e=>{console.error(e);const l=$('#oLoad');if(l)l.innerHTML=`<b>Gagal menyiapkan kantor 3D</b><span class="hint">${esc(e.message)}</span><button class="btn btn-red btn-sm" onclick="go('office')">Coba lagi</button>`});
 };
 function loadImg(src){return new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src})}
@@ -3025,7 +3364,7 @@ async function initOffice(pushFeed){
   /* selection & camera */
   const info=$('#oInfo');
   function showInfo(ag){if(!info)return;const st=ag.state==='walking'?'Berjalan':ag.state==='meeting'?'Rapat':ag.state==='coffee'?'Istirahat ngopi':ag.a.on?'Bekerja di meja':'Istirahat';
-    info.innerHTML=`<div class="row"><span style="width:44px;height:44px;display:block">${mascot(ag.a.color,ag.a.on?'':'sleep')}</span><div style="flex:1;min-width:0"><b style="font-size:15px">${esc(ag.a.name)}</b><div style="font-size:12px;color:#a1a1aa">${esc(ag.a.role)}</div></div><button id="oClose" style="color:#a1a1aa">${ic('x',16)}</button></div>
+    info.innerHTML=`<div class="row"><span style="width:44px;height:44px;display:block">${agentFace(ag.a,ag.a.on?'':'sleep')}</span><div style="flex:1;min-width:0"><b style="font-size:15px">${esc(ag.a.name)}</b><div style="font-size:12px;color:#a1a1aa">${esc(ag.a.role)}</div></div><button id="oClose" style="color:#a1a1aa">${ic('x',16)}</button></div>
     <div style="display:flex;gap:6px;margin:12px 0;flex-wrap:wrap"><span class="chip" style="background:rgba(255,255,255,.1);color:#fff"><i class="dot ${ag.a.on?'':'off'}"></i>${st}</span><span class="chip" style="background:rgba(255,255,255,.1);color:#fff">${esc(OFFICE.info(ag.a))}</span></div>
     <div style="font-size:12.5px;color:#d4d4d8;margin-bottom:12px">Sedang: <b style="color:#fff">${esc(ag.task)}</b></div>
     <div class="row"><button class="btn btn-red btn-sm" style="flex:1;justify-content:center" id="oChat">${ic('chat',14)}Chat</button><button class="btn btn-sm" style="flex:1;justify-content:center;background:rgba(255,255,255,.1);color:#fff" id="oFollow">${ic('eye',14)}Fokus</button></div>`;
@@ -3397,7 +3736,6 @@ document.addEventListener('click',e=>{
 });
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 $('#scrim').onclick=()=>{$('#sb').classList.remove('open');$('#scrim').classList.remove('show')};
-document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>go(b.dataset.seg==='agent'?'chat':'wa'));
 $('#collapseBtn').onclick=()=>{S.mini=!S.mini;save();renderNav()};
 $('#agentSwitch').onclick=()=>{modal(`<h3>Ganti agent aktif</h3><p class="sub">Agent yang dipilih akan menjawab di Console.</p>${S.agents.map(a=>`<button class="list-row" style="width:100%;text-align:left" data-pick="${a.id}"><span style="width:40px;height:40px;display:block">${mascot(a.color,a.on?'happy':'sleep')}</span><div class="t"><b>${esc(a.name)}</b><small>${esc(a.role)}</small></div>${a.name===S.agent.name?'<span class="chip green">Aktif</span>':''}</button>`).join('')}<div class="modal-foot"><button class="btn btn-line" data-close>Tutup</button></div>`);
   document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const a=S.agents.find(x=>x.id==b.dataset.pick);S.agent.name=a.name;S.agent.color=a.color;S.agent.role=a.role;save();closeModal();go(page);toast(a.name+' sekarang aktif')})};

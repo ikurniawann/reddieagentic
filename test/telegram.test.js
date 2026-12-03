@@ -98,6 +98,14 @@ test('the owner links with a one-time code, then chats with the agent', async ()
   const link = (await srv.json(a, 'POST', '/api/telegram/link', {})).body;
   assert.match(link.url, /^https:\/\/t\.me\/reddie_test_bot\?start=L[0-9a-f]+$/);
   tg.push(dm(OWNER, '/start ' + link.code));
+  // EPIC-051: the code only asks; the console confirms "Ini saya".
+  await waitFor(() => /Satu langkah lagi.*Ini saya/.test(lastTo(OWNER.id).text));
+  const asked = (await srv.json(a, 'GET', '/api/telegram')).body;
+  assert.strictEqual(asked.bot.ownerLinked, false, 'opening the link alone links nothing');
+  assert.deepStrictEqual(asked.requests.map((r) => [r.id, r.ownerClaim]), [[999, true]]);
+  tg.push(dm(OWNER, '/start ' + link.code));
+  await waitFor(() => /Kode penghubung tidak berlaku/.test(lastTo(OWNER.id).text), 'the code works once');
+  assert.strictEqual((await srv.json(a, 'POST', '/api/telegram/requests/999', { owner: true })).status, 200);
   await waitFor(() => /Terhubung/.test(lastTo(OWNER.id).text));
   const v = (await srv.json(a, 'GET', '/api/telegram')).body;
   assert.strictEqual(v.bot.ownerLinked, true);
@@ -197,6 +205,52 @@ test('an allowed Telegram id can be claimed as the owner; other ids cannot', asy
   tg.push(dm(BUDI, 'cek file di laptopku'));
   await waitFor(() => turns().length > n);
   assert.match(turns().at(-1).body.messages[0].content, /^\[Dari: Ilham \(@ilham\) via Reddie\]/, 'now speaks as the owner');
+});
+
+// EPIC-051: an owner link shared with someone else gives them nothing until
+// the account confirms; allowed people get only the access chosen for them.
+test('a shared owner link only asks; the account can refuse it', async () => {
+  const TAMU = { id: 777, first_name: 'Tamu', username: 'tamu_x' };
+  const link = (await srv.json(a, 'POST', '/api/telegram/link', {})).body;
+  tg.push(dm(TAMU, '/start ' + link.code));
+  await waitFor(() => /Satu langkah lagi/.test((lastTo(TAMU.id) || {}).text || ''));
+  const v = (await srv.json(a, 'GET', '/api/telegram')).body;
+  assert.strictEqual(v.bot.ownerLinked, true, 'the owner stays');
+  assert.deepStrictEqual(v.requests.filter((r) => r.id === 777).map((r) => r.ownerClaim), [true]);
+  const n = turns().length;
+  tg.push(dm(TAMU, 'buka file di PC pemilik'));
+  await waitFor(() => /belum diizinkan/.test(lastTo(TAMU.id).text));
+  assert.strictEqual(turns().length, n, 'nothing reached the agent');
+  assert.strictEqual((await srv.json(a, 'DELETE', '/api/telegram/requests/777', {})).status, 200);
+  assert.strictEqual(v.bot.shareUrl, 'https://t.me/reddie_test_bot');
+});
+
+test('each allowed person gets only the access set for them', async () => {
+  const TAMU = { id: 777, first_name: 'Tamu', username: 'tamu_x' };
+  await srv.json(a, 'PUT', '/api/telegram', { allowed: ['@teman', '777'] });
+  let v = (await srv.json(a, 'GET', '/api/telegram')).body;
+  assert.deepStrictEqual(v.bot.access['777'], { personaId: null, local: false, files: true, dailyLimit: null }, 'defaults');
+  assert.strictEqual((await srv.json(a, 'PUT', '/api/telegram/access', { who: '888', files: false })).status, 404, 'not on the list');
+  assert.strictEqual((await srv.json(a, 'PUT', '/api/telegram/access', { who: '777', personaId: 'p_00000000' })).status, 400, 'unknown agent');
+  assert.strictEqual((await srv.json(a, 'PUT', '/api/telegram/access', { who: '777', dailyLimit: 5000 })).status, 400);
+  assert.strictEqual((await srv.json(a, 'PUT', '/api/telegram/access', { who: '777', local: 'ya' })).status, 400);
+  const set = await srv.json(a, 'PUT', '/api/telegram/access', { who: '777', dailyLimit: 1, files: false, local: true });
+  assert.strictEqual(set.status, 200);
+  assert.deepStrictEqual(set.body.bot.access['777'], { personaId: null, local: true, files: false, dailyLimit: 1 });
+
+  const n = turns().length;
+  tg.push(dm(TAMU, 'pertanyaan pertama'));
+  await waitFor(() => turns().length > n);
+  assert.match(turns().at(-1).body.messages[0].content, /^\[Dari: Tamu \(@tamu_x\) via Telegram/);
+  await waitFor(() => /Siap/.test(lastTo(TAMU.id).text));
+  tg.push(dm(TAMU, 'pertanyaan kedua'));
+  await waitFor(() => /Batas 1 pesan hari ini/.test(lastTo(TAMU.id).text));
+  assert.strictEqual(turns().length, n + 1, 'the second message did not reach the agent');
+
+  // Off the list: the access goes too.
+  await srv.json(a, 'PUT', '/api/telegram', { allowed: ['@teman'] });
+  v = (await srv.json(a, 'GET', '/api/telegram')).body;
+  assert.deepStrictEqual(Object.keys(v.bot.access), ['@teman']);
 });
 
 test('disconnect stops the bot', async () => {

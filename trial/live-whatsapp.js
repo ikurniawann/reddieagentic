@@ -45,19 +45,20 @@ function liveWaPage(){
       </div>
       <div class="card" style="margin-bottom:16px"><div class="card-h"><div><h3>WhatsApp kamu</h3><p>${b.ownerLinked?'Sudah terhubung sebagai pemilik':'Hubungkan WhatsApp pribadimu supaya bisa memakai bot ini'}</p></div><div class="r">${b.ownerLinked?connChip(true):''}</div></div>
         ${b.ownerLinked?`<div class="hint">Pesan dari ${esc(lwaPhone(b.ownerPhone)||'nomormu')} dihitung sebagai kamu sendiri, jadi agent juga bisa membaca file di PC kamu (Local Connection). Nomor lain yang kamu izinkan tidak bisa.</div>`
-        :L?`<div class="hint" style="margin-bottom:10px">Dari WhatsApp <b>pribadimu</b>, kirim kode ini ke ${esc(lwaPhone(L.phone))}. Berlaku 10 menit.</div><div class="cmd"><code style="font-size:20px;letter-spacing:2px" id="lwaCode">${esc(L.code)}</code><button id="lwaCodeCp" title="Salin">${ic('copy',16)}</button></div><a class="btn btn-red" style="margin-top:12px;text-decoration:none;display:inline-flex" href="${esc(L.url)}" target="_blank" rel="noopener">${ic('wa',16)}Kirim lewat WhatsApp</a>`
-        :`${D.requests&&D.requests.length?`<div class="hint" style="margin-bottom:10px">Sudah mengirim pesan ke nomor bot? Klik <b>Ini saya</b> pada daftar "Minta izin".</div>`:''}<button class="btn btn-red" id="lwaLink">${ic('link',16)}Buat kode penghubung</button>`}
+        :L?`<div class="hint" style="margin-bottom:10px">Dari WhatsApp <b>pribadimu</b>, kirim kode ini ke ${esc(lwaPhone(L.phone))}, lalu klik <b>Ini saya</b> pada permintaan atas nomormu di "Minta izin". Berlaku 10 menit. <b>Jangan bagikan kode ini</b>; untuk orang lain pakai "Bagikan bot".</div><div class="cmd"><code style="font-size:20px;letter-spacing:2px" id="lwaCode">${esc(L.code)}</code><button id="lwaCodeCp" title="Salin">${ic('copy',16)}</button></div><a class="btn btn-red" style="margin-top:12px;text-decoration:none;display:inline-flex" href="${esc(L.url)}" target="_blank" rel="noopener">${ic('wa',16)}Kirim lewat WhatsApp</a>`
+        :`${D.requests&&D.requests.length?`<div class="hint" style="margin-bottom:10px">Sudah mengirim pesan ke nomor bot? Klik <b>Ini saya</b> pada daftar "Minta izin".</div>`:''}<button class="btn btn-red" id="lwaLink">${ic('link',16)}Buat kode penghubung</button><div class="hint" style="margin-top:8px">Khusus untuk WhatsApp kamu sendiri.</div>`}
       </div>
       <div class="card"><div class="card-h"><div><h3>Simpan pesan untuk WA Summary</h3><p>Semua pesan masuk ke nomor bot, termasuk grup, disimpan di server untuk diringkas.</p></div><div class="r">${sw(b.storeAll,'id="lwaStore"')}</div></div>
         <div class="hint">Mematikan ini menghentikan penyimpanan. Kamu bisa sekalian menghapus pesan yang sudah tersimpan.</div></div>
     </div>
     <div>
+      ${chShareCard(b.shareUrl)}
       <div class="card" style="margin-bottom:16px"><div class="card-h"><div><h3>Nomor diizinkan</h3><p>Dibalas agent; tetap tidak bisa membuka PC kamu</p></div></div>
         <div class="row" style="margin-bottom:8px;gap:8px"><input class="inp" id="lwaNum" placeholder="0812xxxx atau 62812xxxx" inputmode="tel"><button class="btn btn-red" id="lwaNumAdd" style="height:46px">${ic('plus')}</button></div>
-        ${b.allowed.length?b.allowed.map((u,i)=>`<div class="list-row"><div class="ico-box green" style="width:34px;height:34px">${ic('users',16)}</div><div class="t"><b>${esc(lwaPhone(u))}</b></div><button class="hint" data-lwa-udel="${i}" title="Hapus">${ic('x',16)}</button></div>`).join(''):'<div class="hint">Belum ada. Selain kamu, tidak ada yang dibalas agent.</div>'}
+        ${b.allowed.length?b.allowed.map((u,i)=>`<div class="list-row" style="flex-wrap:wrap"><div class="ico-box green" style="width:34px;height:34px">${ic('users',16)}</div><div class="t"><b>${esc(lwaPhone(u))}</b>${chAccChips(b.access&&b.access[u],ag)}</div><button class="btn btn-line btn-sm" data-lwa-acc="${i}">${ic('gear',14)}Akses</button><button class="hint" data-lwa-udel="${i}" title="Hapus">${ic('x',16)}</button></div>`).join(''):'<div class="hint">Belum ada. Selain kamu, tidak ada yang dibalas agent.</div>'}
       </div>
       ${D.requests&&D.requests.length?`<div class="card"><div class="card-h"><div><h3>Minta izin</h3><p>Mengirim pesan ke nomor bot tapi belum diizinkan</p></div></div>
-        ${D.requests.map((r,i)=>`<div class="list-row" style="flex-wrap:wrap"><div class="ico-box amber" style="width:34px;height:34px">${ic('users',16)}</div><div class="t"><b>${esc(r.name||'Pengguna')}</b><small>${r.phone?esc(lwaPhone(r.phone)):'nomor tersembunyi'} · ${ltgAgo(r.at)}</small></div>${b.ownerLinked?'':`<button class="btn btn-red btn-sm" data-lwa-me="${i}">Ini saya</button>`}<button class="btn ${b.ownerLinked?'btn-red':'btn-line'} btn-sm" data-lwa-allow="${i}">Izinkan</button><button class="btn btn-line btn-sm" data-lwa-dismiss="${i}">Abaikan</button></div>`).join('')}</div>`:''}
+        ${D.requests.map((r,i)=>`<div class="list-row" style="flex-wrap:wrap"><div class="ico-box amber" style="width:34px;height:34px">${ic('users',16)}</div><div class="t"><b>${esc(r.name||'Pengguna')}</b>${r.ownerClaim?chClaimChip:''}<small>${r.phone?esc(lwaPhone(r.phone)):'nomor tersembunyi'} · ${ltgAgo(r.at)}${r.ownerClaim?' · mengirim kode penghubung pemilik':''}</small></div>${b.ownerLinked&&!r.ownerClaim?'':`<button class="btn btn-red btn-sm" data-lwa-me="${i}">Ini saya</button>`}<button class="btn ${b.ownerLinked?'btn-red':'btn-line'} btn-sm" data-lwa-allow="${i}">Izinkan</button><button class="btn btn-line btn-sm" data-lwa-dismiss="${i}">Abaikan</button></div>`).join('')}</div>`:''}
     </div>
   </div>`;
 }
@@ -79,7 +80,9 @@ function lwaBind(){
   document.querySelectorAll('[data-lwa-udel]').forEach(x=>x.onclick=()=>lwaPut({allowed:b.allowed.filter((_,i)=>i!==+x.dataset.lwaUdel)},'Nomor dihapus'));
   const req=i=>(D.requests||[])[+i];
   const act=async(method,r,body,msg)=>{try{LWA.d=await liveApi(method,'/api/whatsapp/requests/'+encodeURIComponent(r.id),body);lwaSync();lwaPaint();if(msg)toast(msg)}catch(e){toast(e.message)}};
-  document.querySelectorAll('[data-lwa-me]').forEach(x=>x.onclick=()=>{const r=req(x.dataset.lwaMe);if(r)act('POST',r,{owner:true},'WhatsApp kamu terhubung sebagai pemilik')});
+  chShareBind();
+  document.querySelectorAll('[data-lwa-acc]').forEach(x=>x.onclick=()=>{const u=b.allowed[+x.dataset.lwaAcc];chAccModal('whatsapp',u,lwaPhone(u),b.access&&b.access[u],D.agents||[],d=>{LWA.d=d;lwaSync();lwaPaint()})});
+  document.querySelectorAll('[data-lwa-me]').forEach(x=>x.onclick=()=>{const r=req(x.dataset.lwaMe);if(r&&chConfirmOwner((r.name||'Pengguna')+(r.phone?' ('+lwaPhone(r.phone)+')':'')))act('POST',r,{owner:true},'WhatsApp kamu terhubung sebagai pemilik')});
   document.querySelectorAll('[data-lwa-allow]').forEach(x=>x.onclick=()=>{const r=req(x.dataset.lwaAllow);if(r)act('POST',r,{},'Diizinkan')});
   document.querySelectorAll('[data-lwa-dismiss]').forEach(x=>x.onclick=()=>{const r=req(x.dataset.lwaDismiss);if(r)act('DELETE',r,{})});
 }

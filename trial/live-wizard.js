@@ -6,7 +6,7 @@
    lmaLoad, livePick and the design's mascot(), ic(), esc().
    Inlined into trial/console.html by scripts/build-trial-page.js. */
 const isTrialAcc=TRIAL.role==='trial';
-const LWZ={step:0,steps:[],agent:{name:'',role:'Executive Assistant',persona:'',color:'#c62d22'},created:null,busy:false};
+const LWZ={step:0,steps:[],agent:{name:'',role:'Executive Assistant',persona:'',color:'#c62d22',style:'professional'},created:null,busy:false};
 const LWZ_ROLES=['Executive Assistant','Customer Support','Sales Assistant','Finance Assistant','Marketing Assistant','Research Assistant'];
 const LWZ_INFO={
   password:['Password','Untuk masuk lagi'],
@@ -45,6 +45,7 @@ function lwzBody(s){
     <div class="grid g2"><div class="field"><label>Nama agent *</label><input class="inp" id="lwN" maxlength="40" value="${esc(a.name)}" placeholder="mis. Reddie"></div>
     <div class="field"><label>Peran</label><select class="inp" id="lwR">${LWZ_ROLES.map(r=>`<option ${r===a.role?'selected':''}>${r}</option>`).join('')}</select></div></div>
     <div class="field"><label>Kepribadian & instruksi</label><textarea class="inp" id="lwI" rows="3" maxlength="2000" placeholder="mis. Ramah, ringkas, bahasa Indonesia santai tapi profesional.">${esc(a.persona)}</textarea><span class="hint">Contoh: "Selalu pakai bahasa Indonesia, panggil saya Pak Budi, jangan kirim pesan ke klien tanpa konfirmasi."</span></div>
+    <div class="field"><label>Gaya komunikasi</label><div class="lw-styles" id="lwS">${Object.entries(FORGE_STYLES).map(([k,st])=>`<button type="button" class="chip ${a.style===k?'red':''}" data-s="${k}" title="${esc(st.d)}">${ic(st.i,13)}${st.t}</button>`).join('')}</div><span class="hint" id="lwSHint">${esc((FORGE_STYLES[a.style]||{}).d||'')}</span></div>
     <div class="field"><label>Warna maskot</label><div class="colors" id="lwC">${LMA_COLORS.map(c=>`<button type="button" style="background:${c}" class="${c===a.color?'on':''}" data-c="${c}" aria-label="Warna ${c}"></button>`).join('')}</div></div>
     <div class="preview-agent" id="lwPrev">${lwzPreview()}</div>`;
   if(s==='brain')return `<h2>Otak AI agent kamu</h2><p class="sub">${isTrialAcc?'Selama trial, agent memakai model yang disediakan Reddie. Kamu tidak perlu API key.':'Agent memakai model yang dipasang di server Reddie.'}</p>
@@ -146,6 +147,7 @@ function lwzBind(s){
   if(s==='agent'){
     const upd=()=>{$('#lwPrev').innerHTML=lwzPreview()};
     $('#lwN').oninput=upd;$('#lwR').onchange=upd;
+    document.querySelectorAll('#lwS button').forEach(b=>b.onclick=()=>{LWZ.agent.style=b.dataset.s;document.querySelectorAll('#lwS button').forEach(x=>x.classList.toggle('red',x===b));$('#lwSHint').textContent=FORGE_STYLES[b.dataset.s].d});
     document.querySelectorAll('#lwC button').forEach(b=>b.onclick=()=>{LWZ.agent.color=b.dataset.c;document.querySelectorAll('#lwC button').forEach(x=>x.classList.toggle('on',x===b));upd();$('#lwMas').innerHTML=mascot(LWZ.agent.color)});
     $('#lwN').focus();
   }

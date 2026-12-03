@@ -31,6 +31,7 @@ function ltourCss(){
 #ltour .lt-x{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
 #ltour .lt-x:hover{background:var(--line)}
 .wz-wa{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.lw-styles{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}.lw-styles .chip{font-size:13px;padding:8px 14px;cursor:pointer}
 @media (max-width:720px){.tour-btn{height:42px;padding:0 12px}.tour-btn span{display:none}}`;
   document.head.appendChild(st);
 }
