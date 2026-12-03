@@ -20,7 +20,7 @@ kategori, selain mengunggah foto sendiri.
 - Kategori dan isinya:
   - **Robot Reddie:** maskot dalam 8 warna aura. Memilih satu ikut mengganti warna aura.
   - **Doodle:** 4 gambar, `public/assets/avatars/doodle-1..4.webp`.
-  - **Bukan doodle:** 1 gambar, `public/assets/avatars/realistis-1.webp`. Foto yang diunggah
+  - **Realistis** (awalnya "Bukan doodle", diganti atas permintaan owner): 1 gambar, `public/assets/avatars/realistis-1.webp`. Foto yang diunggah
     sendiri juga masuk kategori ini.
 - Gambar dipotong persegi di bagian wajah dan diperkecil ke 256 px WebP (11–16 KB), ukuran yang
   sama dengan hasil upload.
@@ -40,3 +40,8 @@ kategori, selain mengunggah foto sendiri.
     untuk yang sudah login).
   - Playwright: memilih Doodle dan Bukan doodle tersimpan dengan ukuran file sama dengan presetnya.
   - Gates: 348 tes lulus, QA PASS, SECURITY PASS.
+- 2026-12-03: perbaikan setelah rilis.
+  - Gambar preset rusak untuk akun trial, karena server mengalihkan setiap path non-API milik akun
+    trial ke `/console`. Sekarang `/assets/avatars/*.webp` disajikan untuk semua akun yang sudah login.
+  - Kategori "Bukan doodle" diganti nama menjadi "Realistis".
+  - Tes baru di `test/trial-accounts.test.js`. 348 tes lulus.

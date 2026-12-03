@@ -25,7 +25,7 @@ const FORGE_STATS=['Formal','Ramah','Detail'];
 const FORGE_FACE_CATS=[
   ['robot','Robot Reddie'],
   ['doodle','Doodle',['doodle-1','doodle-2','doodle-3','doodle-4']],
-  ['real','Bukan doodle',['realistis-1']]
+  ['real','Realistis',['realistis-1']]
 ];
 const forgePresetUrl=k=>'/assets/avatars/'+k+'.webp';
 const FG={a:null,ed:false,face:undefined,busy:false,cat:'robot'};   // face: undefined = keep, null = mascot, 'data:…' = new picture

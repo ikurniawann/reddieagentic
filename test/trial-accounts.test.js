@@ -118,6 +118,11 @@ test('a trial account reaches only the console and its own API', async () => {
   }
   assert.strictEqual((await srv.json(cookie, 'GET', '/api/me')).body.role, 'trial');
   assert.strictEqual((await srv.json(cookie, 'GET', '/api/trial/status')).body.trial.email, 'sari1@contoh.id');
+  // EPIC-052: the agent form's preset avatars load for a trial account too.
+  const preset = await srv.request('/assets/avatars/doodle-1.webp', { headers: { cookie } });
+  assert.strictEqual(preset.status, 200);
+  assert.strictEqual(preset.headers.get('content-type'), 'image/webp');
+  assert.strictEqual((await srv.request('/assets/avatars/../hg-logo.png', { headers: { cookie } })).status, 303, 'only the avatar files');
 });
 
 test('a new trial account is an admin of its own workspace only, never of the team', async () => {

@@ -1100,6 +1100,15 @@ function setSessionCookie(req, res, token, maxAge = COOKIE_MAX_AGE) {
 }
 
 // Anonymous visitors may load these (the login page shows the logo).
+// EPIC-052: preset avatars, for every signed-in account (trial accounts too).
+const AVATAR_PRESET_RE = /^\/assets\/avatars\/[a-z0-9-]{1,40}\.webp$/;
+function servePreset(res, urlPath) {
+  fs.readFile(path.join(PUBLIC, urlPath), (err, data) => {
+    if (err) { res.writeHead(404); res.end('Not found'); return; }
+    res.writeHead(200, { 'Content-Type': 'image/webp', 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
+    res.end(data);
+  });
+}
 const PUBLIC_PATHS = new Set(['/assets/hg-logo.png', '/assets/login/reddie-logotype.webp', '/assets/login/reddie-character.webp']);
 const HOST_RE = /^[A-Za-z0-9.-]+(:\d{1,5})?$/;
 
@@ -1269,6 +1278,8 @@ const server = http.createServer((req, res) => {
       return;
     }
     if (urlNoQuery === '/console' && req.method === 'GET') { handleConsolePage(req, res, user, true); return; }
+    // EPIC-052: the preset avatars of the agent form (static files).
+    if (req.method === 'GET' && AVATAR_PRESET_RE.test(urlNoQuery)) { req.resume(); servePreset(res, urlNoQuery); return; }
     if (urlNoQuery === '/upload' && req.method === 'POST') { handleUpload(req, res, user, trialCtx); return; }
     if (urlNoQuery === '/api/me' && req.method === 'GET') {
       req.resume();
