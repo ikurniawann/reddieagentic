@@ -28,7 +28,9 @@ const FORGE_FACE_CATS=[
   ['real','Realistis',['realistis-1']]
 ];
 const forgePresetUrl=k=>'/assets/avatars/'+k+'.webp';
-const FG={a:null,ed:false,face:undefined,busy:false,cat:'robot'};   // face: undefined = keep, null = mascot, 'data:…' = new picture
+// scope: where the form lives ('#forge' dialog, or '#wz' for the setup wizard's agent step).
+// onChange: called after every change (the wizard redraws its preview).
+const FG={a:null,ed:false,face:undefined,busy:false,cat:'robot',scope:'#forge',onChange:null};   // face: undefined = keep, null = mascot, 'data:…' = new picture
 
 function forgeCss(){
   if($('#forgeCss'))return;
@@ -89,7 +91,7 @@ function forgeCss(){
 
 function forgeOpen(a){
   forgeCss();
-  FG.ed=!!a;FG.face=undefined;FG.busy=false;FG.cat=a&&a.avatar?'doodle':'robot';
+  FG.ed=!!a;FG.face=undefined;FG.busy=false;FG.cat=a&&a.avatar?'doodle':'robot';FG.scope='#forge';FG.onChange=null;
   FG.a=Object.assign({name:'',role:FORGE_CLASSES[0][0],persona:'',color:LMA_COLORS[0],style:'professional',avatar:null},a||{});
   if(FG.ed&&!FG.a.style)FG.a.style=null;
   let box=$('#forge');
@@ -113,8 +115,9 @@ function forgeFace(){
 }
 function forgeStage(){
   const a=FG.a,st=FORGE_STYLES[a.style]||{stat:[50,50,50]};
+  const box=document.querySelector(FG.scope+' .wz-box');if(box)box.style.setProperty('--aura',a.color);
+  if(FG.onChange)FG.onChange();
   const stage=$('#fgStage');if(!stage)return;
-  $('#forge .wz-box').style.setProperty('--aura',a.color);
   const sparks=[18,34,52,68,82].map((x,i)=>`<i class="fg-spark" style="left:${x}%;bottom:${30+i*7}%;animation-delay:${i*.6}s"></i>`).join('');
   stage.innerHTML=`<div><div class="fg-kick">${FG.ed?'ATUR AGENT':'REKRUT AGENT BARU'}</div><div class="fg-title" id="fgTitle">${FG.ed?'Sesuaikan karakter agent':'Ciptakan karakter agent'}</div></div>
     <div class="fg-hero">${sparks}<div class="ped"><div class="fg-face" id="fgFace">${forgeFace()}</div></div></div>
@@ -150,7 +153,7 @@ function forgeFaces(){
   el.querySelectorAll('[data-fg-cat]').forEach(b=>b.onclick=()=>{FG.cat=b.dataset.fgCat;forgeFaces()});
   el.querySelectorAll('[data-fg-robot]').forEach(b=>b.onclick=()=>{
     a.color=b.dataset.fgRobot;FG.face=null;
-    document.querySelectorAll('#forge #fgC button').forEach(x=>x.classList.toggle('on',x.dataset.c===a.color));
+    document.querySelectorAll(FG.scope+' #fgC button').forEach(x=>x.classList.toggle('on',x.dataset.c===a.color));
     forgeFaces();forgeStage();
   });
   el.querySelectorAll('[data-fg-preset]').forEach(b=>b.onclick=()=>{FG.face=forgePresetUrl(b.dataset.fgPreset);forgeFaces();forgeStage()});
@@ -176,8 +179,9 @@ function forgeShrink(file){return new Promise((res,rej)=>{
   img.src=url;
 })}
 function forgeBind(){
-  const a=FG.a,all=s=>document.querySelectorAll('#forge '+s);
-  $('#fgN').oninput=e=>{a.name=e.target.value.trim();$('#fgPlateName').textContent=a.name||'Nama agent'};
+  const a=FG.a,all=s=>document.querySelectorAll(FG.scope+' '+s);
+  $('#fgN').oninput=e=>{a.name=e.target.value.trim();const pl=$('#fgPlateName');if(pl)pl.textContent=a.name||'Nama agent';if(FG.onChange)FG.onChange()};
+  $('#fgP').oninput=e=>{a.persona=e.target.value};
   all('[data-fg-cls]').forEach(b=>b.onclick=()=>{
     all('[data-fg-cls]').forEach(x=>x.classList.toggle('on',x===b));
     const r=$('#fgRole');
@@ -189,8 +193,8 @@ function forgeBind(){
   all('#fgC button').forEach(b=>b.onclick=()=>{a.color=b.dataset.c;all('#fgC button').forEach(x=>x.classList.toggle('on',x===b));forgeStage();forgeFaces()});
   $('#fgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
     try{FG.face=await forgeShrink(f);FG.cat='real';forgeFaces();forgeStage()}catch(err){toast(err.message)}};
-  $('#fgCancel').onclick=forgeClose;
-  $('#fgSave').onclick=forgeSave;
+  const cancel=$('#fgCancel');if(cancel)cancel.onclick=forgeClose;
+  const save=$('#fgSave');if(save)save.onclick=forgeSave;
   const del=$('#fgDel');if(del)del.onclick=()=>{forgeClose();lmaDelete(a)};
   forgeFaces();
 }
