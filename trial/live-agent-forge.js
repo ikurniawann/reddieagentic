@@ -27,10 +27,13 @@ const FORGE_STATS=['Formal','Ramah','Detail'];
 const FORGE_FACE_CATS=[
   ['robot','Robot'],
   ['real','Realistis',['realistis-3','realistis-1','realistis-4','realistis-2']],
-  ['doodle','Doodle',['doodle-1','doodle-2']],
+  ['doodle','Doodle',['doodle-2','doodle-1']],
   ['cartoon','Cartoon',['cartoon-1','cartoon-2','cartoon-3','cartoon-4','cartoon-5']]
 ].filter(c=>c[0]==='robot'||c[2].length);
-const forgePresetUrl=k=>'/assets/avatars/'+k+'.webp';
+// The version changes whenever preset files are replaced: file names were
+// reused (doodle-1/2 once held other pictures), and browsers keep presets a day.
+const FORGE_PRESET_VER='20261203c';
+const forgePresetUrl=k=>'/assets/avatars/'+k+'.webp?v='+FORGE_PRESET_VER;
 // scope: where the form lives ('#forge' dialog, or '#wz' for the setup wizard's agent step).
 // onChange: called after every change (the wizard redraws its preview).
 const FG={a:null,ed:false,face:undefined,busy:false,cat:'robot',scope:'#forge',onChange:null};   // face: undefined = keep, null = mascot, 'data:…' = new picture

@@ -77,6 +77,8 @@ test('every preset avatar is a small WebP file the forge lists by category', () 
     assert.strictEqual(buf.toString('latin1', 0, 4) + buf.toString('latin1', 8, 12), 'RIFFWEBP', k);
     assert.ok(buf.length < 256 * 1024, k + ' fits the avatar limit');
   }
+  // The URL carries a version, so a browser never shows an old file under a reused name.
+  assert.match(FORGE_NOW, /const forgePresetUrl=k=>'\/assets\/avatars\/'\+k\+'\.webp\?v='\+FORGE_PRESET_VER;/);
   // A preset is read as a data: URL and sent through the normal avatar upload.
   assert.match(FORGE_NOW, /data:await forgeAsData\(FG\.face\)/);
 });
