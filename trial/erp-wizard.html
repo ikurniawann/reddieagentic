@@ -6,6 +6,13 @@
 <title>Reddie ERP &amp; OS — Setup Wizard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script>/* Reddie console embed, dialog only (EPIC-057): inside the console the
+   wizard shows just its window over the console; its own wallpaper and page
+   background step aside. */
+if (window.parent !== window) document.documentElement.classList.add('rd-embed');</script>
+<style>html.rd-embed,html.rd-embed body{background:transparent!important}
+html.rd-embed #fbw-wall{display:none!important}
+html.rd-embed #fb-wizard{background:transparent!important}</style>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:#141416}
