@@ -67,6 +67,7 @@ riwayat tersimpan di server, dan agent yang benar-benar membantu kerja tim.
 | [EPIC-052](EPIC-052-avatar-presets.md)                 | Phase 4 | Preset avatar agent berkategori | P3 | ready-for-qa |
 | [EPIC-053](EPIC-053-wizard-agent-form.md)              | Phase 4 | Langkah agent di wizard memakai form Tambah Agent | P2 | ready-for-qa |
 | [EPIC-054](EPIC-054-erp-switcher.md)                   | Phase 4 | Switcher Agentic / ERP di sidebar | P3 | ready-for-qa |
+| [EPIC-055](EPIC-055-second-brain.md)                   | Phase 4 | Second Brain: peta skill dan catatan tiap agent | P2 | ready-for-qa |
 
 **Definition of MVP:** selesainya EPIC-000 → EPIC-002.
 
