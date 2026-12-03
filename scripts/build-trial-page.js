@@ -28,8 +28,11 @@ const LIVE_CHAT = fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-chat
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-local.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-telegram.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-whatsapp.js'), 'utf8') + '\n' +
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-channel-access.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-office.js'), 'utf8') + '\n' +
-  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-tour.js'), 'utf8');
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-tour.js'), 'utf8') + '\n' +
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-agent-forge.js'), 'utf8') + '\n' +
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-tutorial.js'), 'utf8');
 
 const REGISTER_URL = 'https://rederp.reddie.id/register?utm_source=agenticreddie.reddie.id&utm_medium=trial-console&utm_campaign=free-trial';
 
@@ -68,7 +71,7 @@ const swaps = [
   ['PAGES.multi=()=>{', 'PAGES.multi=()=>{if(TRIAL.live)return liveMultiPage();'],
   ['AFTER.multi=()=>{', 'AFTER.multi=()=>{if(TRIAL.live){liveMultiAfter();return}'],
   ['function convListHtml(f){', 'function convListHtml(f){if(TRIAL.live)return liveConvList();'],
-  ['<div class="chat-head">\n        <span class="mas">${mascot(S.agent.color)}</span>', '<div class="chat-head">\n        <span class="mas">${mascot(TRIAL.live?liveWho().color:S.agent.color)}</span>'],
+  ['<div class="chat-head">\n        <span class="mas">${mascot(S.agent.color)}</span>', '<div class="chat-head">\n        <span class="mas">${TRIAL.live?agentFace(liveWho()):mascot(S.agent.color)}</span>'],
   ["${c.id==='console'?esc(S.agent.name):esc(c.n)}", "${c.id==='console'?esc(TRIAL.live?liveWho().name:S.agent.name):esc(c.n)}"],
   ['<input id="chatInp" placeholder="Tulis pesan untuk ${esc(S.agent.name)}…">', '<input id="chatInp" placeholder="Tulis pesan untuk ${esc(TRIAL.live?liveWho().name:S.agent.name)}…">'],
   // --- EPIC-031: real home page; pages not connected yet show no sample data. ---

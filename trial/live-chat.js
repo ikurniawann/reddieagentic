@@ -11,13 +11,13 @@ async function lmaLoad(){
   LMA.agents=d.agents||[];LMA.baseAnswers=d.baseAnswers||0;LMA.loaded=true;
   if(LIVE.persona)LIVE.persona=LMA.agents.find(a=>a.id===LIVE.persona.id)||null;
 }
-const liveWho=()=>LIVE.persona?{name:LIVE.persona.name,color:LIVE.persona.color}:TRIAL.role==='trial'?{name:'Agent',color:S.agent.color}:{name:S.agent.name,color:S.agent.color};
+const liveWho=()=>LIVE.persona?{name:LIVE.persona.name,color:LIVE.persona.color,avatar:LIVE.persona.avatar}:TRIAL.role==='trial'?{name:'Agent',color:S.agent.color}:{name:S.agent.name,color:S.agent.color};
 const liveConvCount=()=>(TRIAL.role==='trial'?0:1)+LMA.agents.filter(a=>a.enabled).length;
 function liveConvList(){
-  const item=(id,name,sub,color)=>{const on=(LIVE.persona?LIVE.persona.id:'')===id;
-    return `<button class="conv ${on?'on':''}" data-live-persona="${esc(id)}"><span class="av" style="background:${color}"><span style="width:40px;height:40px">${mascot(color)}</span></span><span class="t"><b>${esc(name)}</b><small>${esc(sub)}</small></span></button>`};
+  const item=(id,name,sub,color,avatar)=>{const on=(LIVE.persona?LIVE.persona.id:'')===id;
+    return `<button class="conv ${on?'on':''}" data-live-persona="${esc(id)}"><span class="av" style="background:${color}"><span style="width:40px;height:40px">${agentFace({color,avatar})}</span></span><span class="t"><b>${esc(name)}</b><small>${esc(sub)}</small></span></button>`};
   // A trial account has no shared base agent (EPIC-034): only its own agents.
-  return (TRIAL.role==='trial'?'':item('',S.agent.name+' Console','Agent utama',S.agent.color))+LMA.agents.filter(a=>a.enabled).map(a=>item(a.id,a.name,a.role||'Agent',a.color)).join('');
+  return (TRIAL.role==='trial'?'':item('',S.agent.name+' Console','Agent utama',S.agent.color))+LMA.agents.filter(a=>a.enabled).map(a=>item(a.id,a.name,a.role||'Agent',a.color,a.avatar)).join('');
 }
 // Switches the Console chat to another agent and loads its latest conversation.
 function livePick(id){

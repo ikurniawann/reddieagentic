@@ -99,6 +99,13 @@ test('the owner links with the console code and then speaks as themself', async 
   assert.match(link.code, /^REDDIE-[A-Z0-9]{6}$/);
   assert.strictEqual(link.url, `https://wa.me/${BOT}?text=${link.code}`);
   wa.push(dm(OWNER, 'Ilham K', link.code.toLowerCase()));
+  // EPIC-051: the code only asks; the console confirms "Ini saya".
+  await waitFor(() => /Satu langkah lagi.*Ini saya/.test(lastTo(OWNER + '@s.whatsapp.net').message));
+  const asked = (await srv.json(a, 'GET', '/api/whatsapp')).body;
+  assert.strictEqual(asked.bot.ownerLinked, false, 'sending the code alone links nothing');
+  const claim = asked.requests.find((r) => r.phone === OWNER);
+  assert.strictEqual(claim.ownerClaim, true);
+  assert.strictEqual((await srv.json(a, 'POST', '/api/whatsapp/requests/' + encodeURIComponent(claim.id), { owner: true })).status, 200);
   await waitFor(() => /Terhubung/.test(lastTo(OWNER + '@s.whatsapp.net').message));
   const v = (await srv.json(a, 'GET', '/api/whatsapp')).body;
   assert.strictEqual(v.bot.ownerLinked, true);

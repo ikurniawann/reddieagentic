@@ -59,7 +59,7 @@ function llcDevice(d){
 }
 // An agent chip: its avatar in color when chosen, grey when not; "Semua agent" is a shadow.
 function llcChip(attr,on,a){
-  const ava=a?`<span class="mas">${mascot(a.color||(S.agent&&S.agent.color)||'#c62d22',on?'happy':'sleep')}</span>`:`<span class="mas llc-shadow"><img src="${LOGO}" alt="" draggable="false"></span>`;
+  const ava=a?`<span class="mas">${agentFace({...a,color:a.color||(S.agent&&S.agent.color)||'#c62d22'},on?'happy':'sleep')}</span>`:`<span class="mas llc-shadow"><img src="${LOGO}" alt="" draggable="false"></span>`;
   return `<button class="chip llc-ag ${on?'green':''}" ${attr}>${ava}${esc(a?a.name:'Semua agent')}</button>`;
 }
 // EPIC-047: which agents may use this PC. null = every agent.

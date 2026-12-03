@@ -7,7 +7,7 @@ const LMA_COLORS=['#c62d22','#2563eb','#d4a017','#16a34a','#7c3aed','#0d9488','#
 const lmaAdmin=()=>TRIAL.role==='admin'||TRIAL.role==='trial';
 function liveMultiPage(){
   const card=(a,base)=>`<div class="card agent-card"><div class="stripe" style="background:${a.color}"></div>
-    <div class="row"><span class="mas">${mascot(a.color,a.enabled?'happy':'sleep')}</span><div style="flex:1;min-width:0"><b style="font-size:16px">${esc(a.name)}</b><div class="role">${esc(a.role||'Agent')}</div></div>${base||!lmaAdmin()?'':sw(a.enabled,`data-lma-on="${a.id}"`)}</div>
+    <div class="row"><span class="mas">${agentFace(a,a.enabled?'happy':'sleep')}</span><div style="flex:1;min-width:0"><b style="font-size:16px">${esc(a.name)}</b><div class="role">${esc(a.role||'Agent')}</div></div>${base||!lmaAdmin()?'':sw(a.enabled,`data-lma-on="${a.id}"`)}</div>
     ${lmaCapRow(base?'main':a.id)}
     <div class="kv"><div><small>Otak AI</small><b>Reddie AI</b></div><div><small>Channel</small><b>Console</b></div><div><small>Jawaban</small><b>${a.answers} pesan</b></div><div><small>Status</small><b style="color:${a.enabled?'var(--green)':'var(--muted)'}">${a.enabled?'Aktif':'Istirahat'}</b></div></div>
     <div class="row"><button class="btn btn-line btn-sm" data-lma-chat="${base?'':a.id}" style="flex:1;justify-content:center" ${a.enabled?'':'disabled'}>${ic('chat',14)}Chat</button>${base?`<span class="hint" style="flex:1;text-align:center">Agent bawaan</span>`:lmaAdmin()?`<button class="btn btn-line btn-sm" data-lma-edit="${a.id}" style="flex:1;justify-content:center">${ic('gear',14)}Atur</button>`:''}</div>
@@ -134,27 +134,12 @@ function lmaCapRow(id){
   return `<div class="row" style="justify-content:space-between;padding:10px 12px;margin:10px 0 4px;background:var(--surface-2);border-radius:12px"><div class="row" style="gap:8px">${ic('globe',16)}<div><b style="font-size:13px">Akses internet</b><div class="hint" style="font-size:11.5px">Cari & baca halaman web</div></div></div>${c.canEdit?sw(c.web,`data-lma-web="${esc(id)}"`):`<span class="chip ${c.web?'green':''}">${c.web?'Nyala':'Mati'}</span>`}</div>
   <button class="btn btn-line btn-sm" data-lma-skills="${esc(id)}" data-name="${esc(c.name)}" style="width:100%;justify-content:center;margin-bottom:6px">${ic('spark',14)}Skill & Koneksi</button>`;
 }
-function lmaModal(a){
-  const ed=!!a;a=a||{name:'',role:'',persona:'',color:LMA_COLORS[1]};
-  modal(`<h3>${ed?'Atur agent':'Tambah agent baru'}</h3><p class="sub">${ed?'Perubahan nama, peran, atau instruksi berlaku untuk percakapan baru.':'Agent dibuat sebagai agent Hermes baru dengan memori sendiri. Butuh beberapa detik.'}</p>
-  <div class="field"><label>Nama agent</label><input class="inp" id="lmN" maxlength="40" value="${esc(a.name)}" placeholder="mis. Marketie"></div>
-  <div class="field"><label>Peran</label><input class="inp" id="lmR" maxlength="80" value="${esc(a.role)}" placeholder="mis. Social Media Specialist"></div>
-  <div class="field"><label>Instruksi & gaya bicara</label><textarea class="inp" id="lmP" maxlength="2000" placeholder="mis. Bantu menulis caption Instagram. Gaya santai, maksimal 3 hashtag.">${esc(a.persona)}</textarea></div>
-  <div class="field"><label>Warna</label><div class="colors" id="lmC">${LMA_COLORS.map(c=>`<button style="background:${c}" class="${c===a.color?'on':''}" data-c="${c}"></button>`).join('')}</div></div>
-  <div class="modal-foot">${ed?`<button class="btn btn-line" id="lmDel" style="margin-right:auto;color:var(--red)">${ic('trash',15)}Hapus</button>`:''}<button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="lmSave">${ed?'Simpan':'Tambah'}</button></div>`);
-  let col=a.color;
-  document.querySelectorAll('#lmC button').forEach(b=>b.onclick=()=>{col=b.dataset.c;document.querySelectorAll('#lmC button').forEach(x=>x.classList.toggle('on',x===b))});
-  $('#lmSave').onclick=async()=>{
-    const body={name:$('#lmN').value.trim(),role:$('#lmR').value.trim(),persona:$('#lmP').value.trim(),color:col};
-    if(!body.name){$('#lmN').focus();return}
-    const btn=$('#lmSave');btn.disabled=true;btn.textContent=ed?'Menyimpan…':'Membuat agent…';
-    try{ed?await liveApi('PATCH','/api/console-agents/'+a.id,body):await liveApi('POST','/api/console-agents',body)}catch(e){toast(e.message);btn.disabled=false;btn.textContent=ed?'Simpan':'Tambah';return}
-    closeModal();toast(ed?'Agent disimpan':body.name+' ditambahkan');lmaReload();
-  };
-  const del=$('#lmDel');if(del)del.onclick=()=>{
-    modal(`<h3>Hapus ${esc(a.name)}?</h3><p class="sub">Agent Hermes-nya dihentikan dan disimpan di tempat sampah server, beserta memorinya. Percakapan dengan agent ini tetap bisa dibaca, tapi tidak bisa dilanjutkan.</p><div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="lmDelGo">${ic('trash',15)}Hapus</button></div>`);
-    $('#lmDelGo').onclick=async()=>{closeModal();try{await liveApi('DELETE','/api/console-agents/'+a.id);toast('Agent dihapus')}catch(e){toast(e.message)}
-      if(LIVE.persona&&LIVE.persona.id===a.id)LIVE.persona=null;lmaReload()}};
+// EPIC-050: adding and editing an agent opens the agent forge (live-agent-forge.js).
+function lmaModal(a){forgeOpen(a||null)}
+function lmaDelete(a){
+  modal(`<h3>Hapus ${esc(a.name)}?</h3><p class="sub">Agent Hermes-nya dihentikan dan disimpan di tempat sampah server, beserta memorinya. Percakapan dengan agent ini tetap bisa dibaca, tapi tidak bisa dilanjutkan.</p><div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="lmDelGo">${ic('trash',15)}Hapus</button></div>`);
+  $('#lmDelGo').onclick=async()=>{closeModal();try{await liveApi('DELETE','/api/console-agents/'+a.id);toast('Agent dihapus')}catch(e){toast(e.message)}
+    if(LIVE.persona&&LIVE.persona.id===a.id)LIVE.persona=null;lmaReload()};
 }
 function lmaBind(){
   const all=s=>document.querySelectorAll(s);
@@ -234,7 +219,7 @@ function lmapCard(){
     ${ags.length?`<div class="lmap lmap-heads" aria-hidden="true"><div class="lmap-h">Masuk lewat</div><div class="lmap-h">Agent</div><div class="lmap-h">Terhubung ke</div></div>
     <div class="lmap" id="lmap"><svg class="lmap-svg" id="lmapSvg" aria-hidden="true"></svg>
       <div class="lmap-col"><div class="lmap-h lmap-hm">Masuk lewat</div>${ch.map(x=>node('ch',x,`<div class="lmap-ico">${x.ico}</div><div><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></div>`)).join('')}</div>
-      <div class="lmap-col"><div class="lmap-h lmap-hm">Agent</div>${ags.map(a=>node('ag',{id:a.key,on:true},`<span class="mas">${mascot(a.color,'happy')}</span><div style="min-width:0"><b>${esc(a.name)}</b><small>${esc(a.role)}</small>${chips(a)}</div>`)).join('')}</div>
+      <div class="lmap-col"><div class="lmap-h lmap-hm">Agent</div>${ags.map(a=>node('ag',{id:a.key,on:true},`<span class="mas">${agentFace(a,'happy')}</span><div style="min-width:0"><b>${esc(a.name)}</b><small>${esc(a.role)}</small>${chips(a)}</div>`)).join('')}</div>
       <div class="lmap-col"><div class="lmap-h lmap-hm">Terhubung ke</div>${integ.map(x=>node('in',x,`<div class="lmap-ico ${x.brand?'brand':''}">${x.ico}</div><div><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></div>`)).join('')}</div>
     </div>
     <div class="lmap-cap" id="lmapCap"><span class="hint">Garis menyala = jalur yang aktif sekarang. Klik <b>Jalankan simulasi</b> untuk melihat contoh perjalanan sebuah pesan.</span></div>`

@@ -770,6 +770,7 @@ function handleTelegramApi(req, res, user, urlNoQuery, reqUrl) {
     if (urlNoQuery === '/api/telegram' && req.method === 'DELETE') return send(() => telegram.disconnect(user));
     if (urlNoQuery === '/api/telegram/link' && req.method === 'POST') return send(() => telegram.linkCode(user));
     if (urlNoQuery === '/api/telegram/owner' && req.method === 'POST') return send(() => telegram.claimOwner(user, body.tgUserId));
+    if (urlNoQuery === '/api/telegram/access' && req.method === 'PUT') return send(() => telegram.setAccess(user, body));
     if (urlNoQuery === '/api/telegram/summary' && req.method === 'POST') return send(() => telegram.makeSummary(user, body.range || 'today'));
     if (m && req.method === 'POST') return send(() => telegram.allowRequest(user, m[1], { owner: body.owner === true }));
     if (m && req.method === 'DELETE') return send(() => telegram.dismissRequest(user, m[1]));
@@ -801,6 +802,7 @@ function handleWhatsAppApi(req, res, user, urlNoQuery, reqUrl) {
     if (urlNoQuery === '/api/whatsapp' && req.method === 'PUT') return send(() => waBot.update(user, body));
     if (urlNoQuery === '/api/whatsapp' && req.method === 'DELETE') return send(() => waBot.disconnect(user));
     if (urlNoQuery === '/api/whatsapp/link' && req.method === 'POST') return send(() => waBot.linkCode(user));
+    if (urlNoQuery === '/api/whatsapp/access' && req.method === 'PUT') return send(() => waBot.setAccess(user, body));
     if (urlNoQuery === '/api/whatsapp/summary' && req.method === 'POST') return send(() => waBot.makeSummary(user, body.range || 'today'));
     if (m && req.method === 'POST') return send(() => waBot.allowRequest(user, rid, { owner: body.owner === true }));
     if (m && req.method === 'DELETE') return send(() => waBot.dismissRequest(user, rid));
