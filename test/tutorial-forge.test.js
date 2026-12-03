@@ -64,7 +64,7 @@ test('every preset avatar is a small WebP file the forge lists by category', () 
   const cats = FORGE_NOW.slice(FORGE_NOW.indexOf('const FORGE_FACE_CATS=['), FORGE_NOW.indexOf('const forgePresetUrl'));
   assert.match(cats, /\['robot','Robot Reddie'\]/);
   assert.match(cats, /\['doodle','Doodle',\[/);
-  assert.match(cats, /\['real','Bukan doodle',\[/);
+  assert.match(cats, /\['real','Realistis',\[/);
   const keys = [...cats.matchAll(/'((?:doodle|realistis)-\d+)'/g)].map((m) => m[1]);
   assert.strictEqual(keys.length, 5);
   for (const k of keys) {
