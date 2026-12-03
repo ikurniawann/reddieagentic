@@ -130,6 +130,13 @@ test('an admin uploads, replaces and removes an avatar; others only see it', asy
   assert.strictEqual((await srv.request(url)).status, 401);
 });
 
+test('preset avatars are served to signed-in users only', async () => {
+  const res = await srv.request('/assets/avatars/doodle-1.webp', { headers: { cookie: member } });
+  assert.strictEqual(res.status, 200);
+  assert.strictEqual(res.headers.get('content-type'), 'image/webp');
+  assert.notStrictEqual((await srv.request('/assets/avatars/doodle-1.webp')).status, 200);
+});
+
 test('an SVG, a disguised file, or a picture over 256 KB is refused', async () => {
   const a = (await srv.json(admin, 'POST', '/api/console-agents', { name: 'Safie' })).body.agent;
   const url = '/api/console-agents/' + a.id + '/avatar';

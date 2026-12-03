@@ -20,7 +20,15 @@ const FORGE_STYLES={
   educative:{t:'Educative',i:'book',d:'Menjelaskan alasan dan langkahnya, memberi contoh, lalu merangkum.',ex:'Kita lihat dulu angkanya, lalu kenapa naik. Pertama, penjualan…',stat:[62,70,96]}
 };
 const FORGE_STATS=['Formal','Ramah','Detail'];
-const FG={a:null,ed:false,face:undefined,busy:false};   // face: undefined = keep, null = mascot, 'data:…' = new picture
+// EPIC-052: ready-made faces, by category. Picking one uploads it as the
+// agent's own avatar, so it shows everywhere an uploaded picture does.
+const FORGE_FACE_CATS=[
+  ['robot','Robot Reddie'],
+  ['doodle','Doodle',['doodle-1','doodle-2','doodle-3','doodle-4']],
+  ['real','Bukan doodle',['realistis-1']]
+];
+const forgePresetUrl=k=>'/assets/avatars/'+k+'.webp';
+const FG={a:null,ed:false,face:undefined,busy:false,cat:'robot'};   // face: undefined = keep, null = mascot, 'data:…' = new picture
 
 function forgeCss(){
   if($('#forgeCss'))return;
@@ -64,7 +72,8 @@ function forgeCss(){
 .fg-card.on .ic{background:var(--aura);color:#fff}
 .fg-card .ex{font-size:12px;font-style:italic;background:var(--bg);border-radius:10px;padding:7px 9px;line-height:1.45}
 .fg-styles{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
-.fg-faces{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.fg-faces-grid{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.fg-face-tabs{display:inline-flex}
 .fg-face-opt{width:76px;height:76px;border-radius:50%;border:2px solid var(--line);padding:4px;display:grid;place-items:center;cursor:pointer;background:var(--surface);color:var(--muted)}
 .fg-face-opt.on{border-color:var(--aura);box-shadow:0 0 0 3px color-mix(in srgb,var(--aura) 25%,transparent)}
 .fg-face-opt.up{border-style:dashed;font-size:11px;font-weight:600;text-align:center;line-height:1.2;align-content:center;gap:2px}
@@ -80,7 +89,7 @@ function forgeCss(){
 
 function forgeOpen(a){
   forgeCss();
-  FG.ed=!!a;FG.face=undefined;FG.busy=false;
+  FG.ed=!!a;FG.face=undefined;FG.busy=false;FG.cat=a&&a.avatar?'doodle':'robot';
   FG.a=Object.assign({name:'',role:FORGE_CLASSES[0][0],persona:'',color:LMA_COLORS[0],style:'professional',avatar:null},a||{});
   if(FG.ed&&!FG.a.style)FG.a.style=null;
   let box=$('#forge');
@@ -122,19 +131,37 @@ function forgeForm(){
   <div class="fg-sec"><h4><span class="q">3</span>Gaya komunikasi</h4><div class="fg-grid fg-styles">${Object.entries(FORGE_STYLES).map(([k,s])=>`<button type="button" class="fg-card ${a.style===k?'on':''}" data-fg-style="${k}"><span class="ic">${ic(s.i,17)}</span><b>${s.t}</b><small>${esc(s.d)}</small><span class="ex">"${esc(s.ex)}"</span></button>`).join('')}</div>
     <div class="hint" style="margin-top:8px">Gaya ini masuk ke instruksi agent dan berlaku di Console, WhatsApp, dan Telegram.${FG.ed&&!a.style?' Agent ini belum punya gaya: pilih satu untuk mengaturnya.':''}</div></div>
   <div class="fg-sec"><h4><span class="q">4</span>Avatar</h4><div class="fg-faces" id="fgFaces"></div>
-    <input type="file" id="fgFile" accept="image/png,image/jpeg,image/webp" hidden><div class="hint" style="margin-top:8px">PNG, JPG, atau WebP. Foto dipotong persegi dan diperkecil otomatis.</div></div>
+    <input type="file" id="fgFile" accept="image/png,image/jpeg,image/webp" hidden><div class="hint" style="margin-top:8px">Pilih dari preset, atau upload PNG, JPG, atau WebP. Foto dipotong persegi dan diperkecil otomatis.</div></div>
   <div class="fg-sec"><h4><span class="q">5</span>Warna aura</h4><div class="colors" id="fgC">${LMA_COLORS.map(c=>`<button type="button" style="background:${c}" class="${c===a.color?'on':''}" data-c="${c}" aria-label="Warna ${c}"></button>`).join('')}</div></div>
   <div class="fg-sec"><h4><span class="q">6</span>Instruksi tambahan <span class="hint" style="font-weight:400;letter-spacing:0">(opsional)</span></h4><textarea class="inp" id="fgP" rows="3" maxlength="2000" placeholder="mis. Bantu menulis caption Instagram, maksimal 3 hashtag.">${esc(a.persona||'')}</textarea></div>`;
 }
 function forgeFaces(){
   const a=FG.a,src=FG.face===undefined?a.avatar:FG.face,el=$('#fgFaces');if(!el)return;
-  el.innerHTML=`<button type="button" class="fg-face-opt ${src?'':'on'}" data-fg-face="mascot" title="Maskot" aria-label="Pakai maskot">${mascot(a.color)}</button>
-    ${src?`<button type="button" class="fg-face-opt on" title="Foto" aria-label="Foto terpilih">${agentFace({avatar:src,color:a.color})}</button>`:''}
-    <button type="button" class="fg-face-opt up" data-fg-face="up">${ic('upload',18)}<span>${src?'Ganti':'Upload'}</span></button>`;
-  el.querySelectorAll('[data-fg-face]').forEach(b=>b.onclick=()=>{
-    if(b.dataset.fgFace==='up'){$('#fgFile').click();return}
-    FG.face=null;forgeFaces();forgeStage();
+  const tabs=`<div class="tabs fg-face-tabs">${FORGE_FACE_CATS.map(([k,t])=>`<button type="button" class="${FG.cat===k?'on':''}" data-fg-cat="${k}">${t}</button>`).join('')}</div>`;
+  const cat=FORGE_FACE_CATS.find(c=>c[0]===FG.cat)||FORGE_FACE_CATS[0];
+  const opts=cat[0]==='robot'
+    ?LMA_COLORS.map(c=>`<button type="button" class="fg-face-opt ${!src&&a.color===c?'on':''}" data-fg-robot="${c}" title="Robot Reddie" aria-label="Robot Reddie warna ${c}">${mascot(c)}</button>`).join('')
+    :cat[2].map(k=>{const u=forgePresetUrl(k);return `<button type="button" class="fg-face-opt ${src===u?'on':''}" data-fg-preset="${k}" aria-label="Avatar ${esc(cat[1])}"><img src="${u}" alt="" draggable="false" class="ava-img" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"></button>`}).join('');
+  // An uploaded (or already saved) picture that is not one of the presets.
+  const own=src&&!FORGE_FACE_CATS.some(c=>(c[2]||[]).some(k=>forgePresetUrl(k)===src));
+  el.innerHTML=tabs+`<div class="fg-faces-grid">${opts}
+    ${own?`<button type="button" class="fg-face-opt on" title="Foto" aria-label="Foto terpilih">${agentFace({avatar:src,color:a.color})}</button>`:''}
+    <button type="button" class="fg-face-opt up" data-fg-face="up">${ic('upload',18)}<span>${own?'Ganti':'Upload'}</span></button></div>`;
+  el.querySelectorAll('[data-fg-cat]').forEach(b=>b.onclick=()=>{FG.cat=b.dataset.fgCat;forgeFaces()});
+  el.querySelectorAll('[data-fg-robot]').forEach(b=>b.onclick=()=>{
+    a.color=b.dataset.fgRobot;FG.face=null;
+    document.querySelectorAll('#forge #fgC button').forEach(x=>x.classList.toggle('on',x.dataset.c===a.color));
+    forgeFaces();forgeStage();
   });
+  el.querySelectorAll('[data-fg-preset]').forEach(b=>b.onclick=()=>{FG.face=forgePresetUrl(b.dataset.fgPreset);forgeFaces();forgeStage()});
+  const up=el.querySelector('[data-fg-face="up"]');if(up)up.onclick=()=>$('#fgFile').click();
+}
+// A preset is a file on the server: read it as a data: URL to upload it.
+async function forgeAsData(u){
+  if(u.startsWith('data:'))return u;
+  const r=await fetch(u,{credentials:'same-origin'});if(!r.ok)throw new Error('preset tidak bisa dimuat');
+  const b=await r.blob();
+  return await new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=()=>rej(new Error('preset tidak bisa dibaca'));f.readAsDataURL(b)});
 }
 // A picture cropped to a centred square and shrunk to 256 px, as a data: URL.
 function forgeShrink(file){return new Promise((res,rej)=>{
@@ -161,7 +188,7 @@ function forgeBind(){
   all('[data-fg-style]').forEach(b=>b.onclick=()=>{a.style=b.dataset.fgStyle;all('[data-fg-style]').forEach(x=>x.classList.toggle('on',x===b));forgeStage()});
   all('#fgC button').forEach(b=>b.onclick=()=>{a.color=b.dataset.c;all('#fgC button').forEach(x=>x.classList.toggle('on',x===b));forgeStage();forgeFaces()});
   $('#fgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-    try{FG.face=await forgeShrink(f);forgeFaces();forgeStage()}catch(err){toast(err.message)}};
+    try{FG.face=await forgeShrink(f);FG.cat='real';forgeFaces();forgeStage()}catch(err){toast(err.message)}};
   $('#fgCancel').onclick=forgeClose;
   $('#fgSave').onclick=forgeSave;
   const del=$('#fgDel');if(del)del.onclick=()=>{forgeClose();lmaDelete(a)};
@@ -179,7 +206,7 @@ async function forgeSave(){
   // The picture after the agent exists; a failed upload keeps the agent.
   if(FG.face!==undefined&&saved){
     btn.textContent='Menyimpan avatar…';
-    try{if(FG.face)await liveApi('PUT','/api/console-agents/'+saved.id+'/avatar',{data:FG.face});else if(a.avatar)await liveApi('DELETE','/api/console-agents/'+saved.id+'/avatar')}
+    try{if(FG.face)await liveApi('PUT','/api/console-agents/'+saved.id+'/avatar',{data:await forgeAsData(FG.face)});else if(a.avatar)await liveApi('DELETE','/api/console-agents/'+saved.id+'/avatar')}
     catch(e){toast('Agent tersimpan, tapi avatar gagal: '+e.message)}
   }
   FG.busy=false;forgeClose();toast(FG.ed?'Agent disimpan':a.name+' bergabung ke tim');lmaReload();

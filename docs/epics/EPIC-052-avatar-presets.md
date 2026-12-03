@@ -1,0 +1,42 @@
+# EPIC-052: Preset avatar agent berkategori
+
+status: ready-for-qa
+environment: dev
+phase: 4
+priority: P3
+area: console
+retries: 0
+prd: ../product/PRD.md
+
+## Goal
+
+Di form tambah/atur agent, pengguna bisa memilih avatar siap pakai, dikelompokkan dalam tiga
+kategori, selain mengunggah foto sendiri.
+
+## Keputusan
+
+- Owner memberi 5 gambar dan meminta tiga kategori: doodle, bukan doodle, dan robot Reddie
+  (2026-12-03).
+- Kategori dan isinya:
+  - **Robot Reddie:** maskot dalam 8 warna aura. Memilih satu ikut mengganti warna aura.
+  - **Doodle:** 4 gambar, `public/assets/avatars/doodle-1..4.webp`.
+  - **Bukan doodle:** 1 gambar, `public/assets/avatars/realistis-1.webp`. Foto yang diunggah
+    sendiri juga masuk kategori ini.
+- Gambar dipotong persegi di bagian wajah dan diperkecil ke 256 px WebP (11–16 KB), ukuran yang
+  sama dengan hasil upload.
+- Memilih preset mengunggah gambar itu lewat `PUT /api/console-agents/:id/avatar` yang sudah ada,
+  jadi preset tampil di semua tempat avatar tampil. Tidak ada migrasi.
+- Preset disajikan dari `/assets/avatars/` dan hanya untuk pengguna yang sudah login.
+
+## Acceptance Criteria
+
+- [x] Form agent menampilkan tab Robot Reddie, Doodle, dan Bukan doodle, plus tombol Upload.
+- [x] Preset yang dipilih tersimpan sebagai avatar agent dan tampil di Multi Agent dan Chat.
+
+## Automation Log
+
+- 2026-12-03: dibuat.
+  - Tes: `test/tutorial-forge.test.js` (preset), `test/agent-style-avatar.test.js` (preset hanya
+    untuk yang sudah login).
+  - Playwright: memilih Doodle dan Bukan doodle tersimpan dengan ukuran file sama dengan presetnya.
+  - Gates: 348 tes lulus, QA PASS, SECURITY PASS.

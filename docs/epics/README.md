@@ -64,6 +64,7 @@ riwayat tersimpan di server, dan agent yang benar-benar membantu kerja tim.
 | [EPIC-049](EPIC-049-wizard-wa-tour.md)                 | Phase 4 | Langkah WhatsApp di wizard dan tour penggunaan | P2 | ready-for-qa |
 | [EPIC-050](EPIC-050-tutorial-agent-forge.md)           | Phase 4 | Tutorial, tambah agent bergaya game, gaya komunikasi, avatar | P2 | ready-for-qa |
 | [EPIC-051](EPIC-051-channel-owner-confirm-access.md)   | Phase 4 | Konfirmasi pemilik dan akses per orang di Telegram/WhatsApp | P1 | ready-for-qa |
+| [EPIC-052](EPIC-052-avatar-presets.md)                 | Phase 4 | Preset avatar agent berkategori | P3 | ready-for-qa |
 
 **Definition of MVP:** selesainya EPIC-000 → EPIC-002.
 

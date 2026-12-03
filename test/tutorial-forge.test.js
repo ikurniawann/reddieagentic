@@ -57,3 +57,21 @@ test('the built page carries the tutorial, the forge and agent faces', () => {
   const script = page.slice(page.lastIndexOf('<script>') + 8, page.lastIndexOf('</script>'));
   assert.doesNotThrow(() => new Function(script));
 });
+
+// EPIC-052: preset avatars in three categories; a preset is uploaded as the agent's own picture.
+test('every preset avatar is a small WebP file the forge lists by category', () => {
+  const FORGE_NOW = read('trial/live-agent-forge.js');
+  const cats = FORGE_NOW.slice(FORGE_NOW.indexOf('const FORGE_FACE_CATS=['), FORGE_NOW.indexOf('const forgePresetUrl'));
+  assert.match(cats, /\['robot','Robot Reddie'\]/);
+  assert.match(cats, /\['doodle','Doodle',\[/);
+  assert.match(cats, /\['real','Bukan doodle',\[/);
+  const keys = [...cats.matchAll(/'((?:doodle|realistis)-\d+)'/g)].map((m) => m[1]);
+  assert.strictEqual(keys.length, 5);
+  for (const k of keys) {
+    const buf = fs.readFileSync(path.join(ROOT, 'public', 'assets', 'avatars', k + '.webp'));
+    assert.strictEqual(buf.toString('latin1', 0, 4) + buf.toString('latin1', 8, 12), 'RIFFWEBP', k);
+    assert.ok(buf.length < 256 * 1024, k + ' fits the avatar limit');
+  }
+  // A preset is read as a data: URL and sent through the normal avatar upload.
+  assert.match(FORGE_NOW, /data:await forgeAsData\(FG\.face\)/);
+});
