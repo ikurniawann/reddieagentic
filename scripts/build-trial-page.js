@@ -28,7 +28,8 @@ const LIVE_CHAT = fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-chat
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-local.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-telegram.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-whatsapp.js'), 'utf8') + '\n' +
-  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-office.js'), 'utf8');
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-office.js'), 'utf8') + '\n' +
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-tour.js'), 'utf8');
 
 const REGISTER_URL = 'https://rederp.reddie.id/register?utm_source=agenticreddie.reddie.id&utm_medium=trial-console&utm_campaign=free-trial';
 
