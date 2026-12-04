@@ -16,13 +16,18 @@
 //     switched that on for this PC (EPIC-058), in the same folders. A delete
 //     moves the file into the Reddie trash (~/.reddie/trash, kept 30 days) and
 //     an edit keeps the old text there too;
-//   - never runs anything on this PC.
+//   - drives a browser of its own (Chrome, Edge, Brave or Chromium with a
+//     separate Reddie profile in ~/.reddie/browser) only when the owner
+//     switched that on (EPIC-059): open http(s) pages, read them, click, type
+//     (never into password fields), scroll, and take screenshots;
+//   - never runs any other program on this PC.
 'use strict';
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { spawn } = require('child_process');
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const SERVER = process.env.REDDIE_SERVER || '__REDDIE_SERVER__';
 const DIR = process.env.REDDIE_HOME || path.join(os.homedir(), '.reddie');
 const CONFIG = path.join(DIR, 'config.json');
@@ -73,8 +78,8 @@ function deniedName(name) {
 }
 
 let allowed = [];   // [{ shown, real }]
-let perms = { edit: false, move: false, delete: false };   // from the server, every poll
-function setPerms(p) { perms = { edit: !!(p && p.edit === true), move: !!(p && p.move === true), delete: !!(p && p.delete === true) }; }
+let perms = { edit: false, move: false, delete: false, browser: false };   // from the server, every poll
+function setPerms(p) { perms = { edit: !!(p && p.edit === true), move: !!(p && p.move === true), delete: !!(p && p.delete === true), browser: !!(p && p.browser === true) }; }
 function setFolders(list) {
   const out = [];
   for (const f of Array.isArray(list) ? list : []) {
@@ -280,7 +285,223 @@ function remove(args) {
   return { deleted: real, trash: to, note: `File dipindah ke Sampah Reddie di PC ini (${TRASH}) dan dihapus permanen setelah ${TRASH_DAYS} hari.` };
 }
 
-const TOOLS = { list, search, read, copy, write, move, remove };
+
+/* ── browser (EPIC-059) ── */
+// One browser window of Reddie's own: its own profile, so the agent never sees
+// the owner's usual cookies and passwords. The owner logs in there by hand when
+// a site needs it. Driven over the DevTools protocol on 127.0.0.1.
+const BROWSER_DIR = path.join(DIR, 'browser');
+const NAV_MS = 20000;
+const MAX_PAGE_TEXT = 20000;
+const MAX_ELEMENTS = 200;
+function browserCandidates() {
+  if (process.env.REDDIE_BROWSER) return [process.env.REDDIE_BROWSER];
+  if (isWin) {
+    const roots = [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA].filter(Boolean);
+    const rel = ['Google\\Chrome\\Application\\chrome.exe', 'Microsoft\\Edge\\Application\\msedge.exe', 'BraveSoftware\\Brave-Browser\\Application\\brave.exe', 'Chromium\\Application\\chrome.exe'];
+    return rel.flatMap((r) => roots.map((x) => path.join(x, r)));
+  }
+  if (osName === 'mac') {
+    const apps = [['Google Chrome', 'Google Chrome'], ['Microsoft Edge', 'Microsoft Edge'], ['Brave Browser', 'Brave Browser'], ['Chromium', 'Chromium']];
+    return apps.flatMap(([a, b]) => [path.join('/Applications', a + '.app', 'Contents', 'MacOS', b), path.join(os.homedir(), 'Applications', a + '.app', 'Contents', 'MacOS', b)]);
+  }
+  const names = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge', 'microsoft-edge-stable', 'brave-browser'];
+  return names.flatMap((n) => (process.env.PATH || '/usr/bin').split(':').map((d) => path.join(d, n)));
+}
+const findBrowser = () => browserCandidates().find((p) => { try { return fs.statSync(p).isFile(); } catch (e) { return false; } }) || null;
+
+async function livePort() {
+  let port;
+  try { port = Number(fs.readFileSync(path.join(BROWSER_DIR, 'DevToolsActivePort'), 'utf8').split('\n')[0]); } catch (e) { return 0; }
+  if (!port) return 0;
+  try { const r = await fetch(`http://127.0.0.1:${port}/json/version`, { signal: AbortSignal.timeout(1500) }); return r.ok ? port : 0; } catch (e) { return 0; }
+}
+
+let B = null;   // { ws, send, session, target }
+async function browser() {
+  if (B && B.ws.readyState === 1) return B;
+  if (typeof WebSocket !== 'function') throw new Error('Node.js di PC ini terlalu lama untuk kontrol browser. Jalankan perintah update Reddie Bridge dari halaman Local Connection.');
+  fs.mkdirSync(BROWSER_DIR, { recursive: true, mode: 0o700 });
+  let port = await livePort();
+  if (!port) {
+    const exe = findBrowser();
+    if (!exe) throw new Error('Chrome, Edge, Brave, atau Chromium tidak ditemukan di PC ini. Pasang salah satunya dulu.');
+    try { fs.unlinkSync(path.join(BROWSER_DIR, 'DevToolsActivePort')); } catch (e) { /* none */ }
+    const args = ['--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1', '--user-data-dir=' + BROWSER_DIR, '--no-first-run', '--no-default-browser-check', '--disable-sync', 'about:blank'];
+    // Tests only (CI hosts without user namespaces); a PC keeps the sandbox.
+    if (process.env.REDDIE_BROWSER_HEADLESS === '1') args.unshift('--headless=new');
+    if (process.env.REDDIE_BROWSER_NO_SANDBOX === '1') args.unshift('--no-sandbox');
+    const child = spawn(exe, args, { detached: true, stdio: 'ignore' });
+    child.on('error', () => {});
+    child.unref();
+    for (let i = 0; i < 80 && !port; i++) { await sleep(250); port = await livePort(); }
+    if (!port) throw new Error('browser tidak bisa dibuka');
+    log('browser dibuka:', exe);
+  }
+  const ver = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+  const ws = new WebSocket(ver.webSocketDebuggerUrl);
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error('tidak bisa terhubung ke browser')); });
+  const waiters = new Map();
+  let id = 0;
+  ws.onmessage = (e) => {
+    let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+    const w = m.id && waiters.get(m.id);
+    if (!w) return;
+    waiters.delete(m.id); clearTimeout(w.timer);
+    if (m.error) w.rej(new Error(m.error.message)); else w.res(m.result || {});
+  };
+  ws.onclose = () => { for (const w of waiters.values()) { clearTimeout(w.timer); w.rej(new Error('browser ditutup')); } waiters.clear(); if (B && B.ws === ws) B = null; };
+  const send = (method, params = {}, sessionId) => new Promise((res, rej) => {
+    const i = ++id;
+    const timer = setTimeout(() => { waiters.delete(i); rej(new Error('browser tidak menjawab')); }, NAV_MS + 5000);
+    waiters.set(i, { res, rej, timer });
+    ws.send(JSON.stringify({ id: i, method, params, ...(sessionId ? { sessionId } : {}) }));
+  });
+  B = { ws, send, session: null, target: null };
+  return B;
+}
+
+// The tab the agent works in: the one it used last, else any open tab, else a new one.
+async function tab() {
+  const b = await browser();
+  if (b.session) {
+    try { await b.send('Runtime.evaluate', { expression: '1' }, b.session); return b; } catch (e) { b.session = null; }
+  }
+  const { targetInfos } = await b.send('Target.getTargets');
+  const pages = targetInfos.filter((t) => t.type === 'page');
+  const t = pages.find((x) => x.targetId === b.target) || pages[0];
+  const targetId = t ? t.targetId : (await b.send('Target.createTarget', { url: 'about:blank' })).targetId;
+  const { sessionId } = await b.send('Target.attachToTarget', { targetId, flatten: true });
+  b.session = sessionId; b.target = targetId;
+  await b.send('Page.enable', {}, sessionId);
+  return b;
+}
+async function evalIn(b, expression) {
+  const r = await b.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, b.session);
+  if (r.exceptionDetails) throw new Error('halaman menolak perintah ini');
+  return r.result ? r.result.value : undefined;
+}
+async function settle(b) {
+  const t0 = Date.now();
+  await sleep(300);
+  while (Date.now() - t0 < NAV_MS) {
+    let state = '';
+    try { state = await evalIn(b, 'document.readyState'); } catch (e) { /* navigating */ }
+    if (state === 'complete') break;
+    await sleep(250);
+  }
+  await sleep(500);
+}
+
+// What the agent sees: the page text, and the things it can click or fill, numbered.
+const SNAPSHOT = `(() => {
+  const vis = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  document.querySelectorAll('[data-reddie-ref]').forEach((e) => e.removeAttribute('data-reddie-ref'));
+  const sel = 'a[href],button,input:not([type=hidden]),textarea,select,[role=button],[role=link],[role=tab],[role=menuitem],[role=checkbox],[role=option],[contenteditable=true],summary';
+  const els = [...document.querySelectorAll(sel)].filter(vis).slice(0, ${MAX_ELEMENTS});
+  const elements = els.map((el, i) => {
+    el.setAttribute('data-reddie-ref', String(i + 1));
+    const tag = el.tagName.toLowerCase();
+    const type = (el.getAttribute('type') || '').toLowerCase();
+    const secret = type === 'password';
+    const label = (el.getAttribute('aria-label') || el.innerText || (secret ? '' : el.value) || el.getAttribute('placeholder') || el.getAttribute('title') || el.getAttribute('name') || '').replace(/\\s+/g, ' ').trim().slice(0, 80);
+    return { ref: i + 1, kind: tag === 'a' ? 'link' : tag === 'input' ? (type || 'text') : tag, label, href: tag === 'a' ? String(el.href).slice(0, 200) : undefined };
+  });
+  const text = (document.body ? document.body.innerText : '').replace(/\\n{3,}/g, '\\n\\n');
+  return { url: location.href, title: document.title, text: text.slice(0, ${MAX_PAGE_TEXT}), textCut: text.length > ${MAX_PAGE_TEXT} || undefined, elements,
+    scroll: { y: Math.round(scrollY), height: document.documentElement.scrollHeight, view: innerHeight } };
+})()`;
+const snapshot = (b) => evalIn(b, SNAPSHOT);
+
+const refOf = (v) => { const n = Number(v); if (!Number.isInteger(n) || n < 1 || n > MAX_ELEMENTS) throw new Error('ref tidak valid; ambil nomor elemen dari local_browser_read'); return n; };
+async function elementPoint(b, n) {
+  const p = await evalIn(b, `(() => { const el = document.querySelector('[data-reddie-ref="${n}"]'); if (!el) return null;
+    el.scrollIntoView({ block: 'center', inline: 'center' }); const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, password: (el.getAttribute('type') || '').toLowerCase() === 'password' }; })()`);
+  if (!p) throw new Error('elemen itu tidak ada lagi di halaman; panggil local_browser_read untuk nomor yang baru');
+  return p;
+}
+async function mouseClick(b, p) {
+  for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
+    await b.send('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', clickCount: 1 }, b.session);
+  }
+}
+
+// One browser action at a time, whatever order the jobs arrive in.
+let browserQueue = Promise.resolve();
+const browserTool = (fn) => (args) => {
+  need('browser', 'kontrol browser');
+  const run = browserQueue.then(() => fn(args || {}));
+  browserQueue = run.catch(() => {});
+  return run;
+};
+
+const browserTools = {
+  b_open: browserTool(async (args) => {
+    const url = String(args.url || '').trim();
+    if (!/^https?:\/\/[^\s]+$/i.test(url) || url.length > 2000) throw new Error('hanya alamat http:// atau https:// yang bisa dibuka');
+    const b = await tab();
+    await b.send('Page.bringToFront', {}, b.session).catch(() => {});
+    const r = await b.send('Page.navigate', { url }, b.session);
+    if (r.errorText) throw new Error('halaman tidak bisa dibuka: ' + r.errorText);
+    await settle(b);
+    return snapshot(b);
+  }),
+  b_read: browserTool(async () => snapshot(await tab())),
+  b_click: browserTool(async (args) => {
+    const b = await tab();
+    await mouseClick(b, await elementPoint(b, refOf(args.ref)));
+    await settle(b);
+    return snapshot(b);
+  }),
+  b_type: browserTool(async (args) => {
+    const text = String(args.text == null ? '' : args.text);
+    if (text.length > 2000) throw new Error('teks terlalu panjang (maks 2000 karakter)');
+    const b = await tab();
+    const n = refOf(args.ref);
+    const p = await elementPoint(b, n);
+    if (p.password) throw new Error('agent tidak mengisi kolom password. Minta pengguna login sendiri di jendela browser Reddie, lalu lanjutkan');
+    await mouseClick(b, p);
+    await evalIn(b, `(() => { const el = document.querySelector('[data-reddie-ref="${n}"]'); if (!el) return;
+      el.focus(); if (typeof el.select === 'function') el.select(); else document.execCommand('selectAll'); })()`);
+    if (text) await b.send('Input.insertText', { text }, b.session);
+    if (args.submit === true) {
+      const key = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 };
+      await b.send('Input.dispatchKeyEvent', { type: 'keyDown', text: '\r', ...key }, b.session);
+      await b.send('Input.dispatchKeyEvent', { type: 'keyUp', ...key }, b.session);
+    }
+    await settle(b);
+    return snapshot(b);
+  }),
+  b_scroll: browserTool(async (args) => {
+    const b = await tab();
+    const dir = args.direction === 'up' ? -1 : args.direction === 'top' ? 0 : 1;
+    await evalIn(b, dir === 0 ? 'scrollTo(0, 0)' : `scrollBy(0, ${dir} * innerHeight * 0.8)`);
+    await sleep(400);
+    return snapshot(b);
+  }),
+  b_back: browserTool(async () => {
+    const b = await tab();
+    await evalIn(b, 'history.back()');
+    await settle(b);
+    return snapshot(b);
+  }),
+  b_shot: browserTool(async () => {
+    const b = await tab();
+    const { data } = await b.send('Page.captureScreenshot', { format: 'png' }, b.session);
+    const info = await evalIn(b, '({ url: location.href, title: document.title })');
+    return { name: 'layar-browser.png', b64: data, url: info.url, title: info.title };
+  }),
+  b_close: browserTool(async () => {
+    if (!(await livePort())) return { closed: true };
+    const b = await browser();
+    await b.send('Browser.close').catch(() => {});
+    B = null;
+    return { closed: true };
+  })
+};
+
+const TOOLS = { list, search, read, copy, write, move, remove, ...browserTools };
 
 /* ── machine info for the console ── */
 
@@ -338,11 +559,11 @@ function lockOrExit() {
 async function handle(cfg, job) {
   let out;
   const a = job.args || {};
-  const what = a.path || a.query || (a.from ? a.from + ' -> ' + a.to : '');
+  const what = a.path || a.query || a.url || (a.ref ? 'ref ' + a.ref : '') || (a.from ? a.from + ' -> ' + a.to : '');
   try {
     const fn = TOOLS[job.tool];
     if (!fn) throw new Error('perintah tidak dikenal');
-    out = { id: job.id, ok: true, data: fn(job.args || {}) };
+    out = { id: job.id, ok: true, data: await fn(job.args || {}) };
     log('ok', job.tool, what);
   } catch (e) {
     out = { id: job.id, ok: false, error: e.message };
@@ -389,4 +610,4 @@ if (require.main === module) {
   go.catch((e) => { console.error('Gagal: ' + e.message); process.exit(1); });
 }
 
-module.exports = { setFolders, setPerms, check, checkNew, list, search, read, copy, write, move, remove, deniedName, TOOLS, TRASH };
+module.exports = { setFolders, setPerms, check, checkNew, list, search, read, copy, write, move, remove, deniedName, TOOLS, TRASH, findBrowser };

@@ -2,7 +2,8 @@
 #   $env:REDDIE_CODE='RD-XXXXXXXX'; irm __REDDIE_SERVER__/local/install.ps1 | iex
 #   $env:REDDIE_CODE='update'; irm __REDDIE_SERVER__/local/install.ps1 | iex   (newer bridge, same pairing)
 # Installs into %LOCALAPPDATA%\Reddie only (no admin): Node.js 22 if this PC has
-# no Node 18+, the bridge script, and a Startup entry for your user. Remove with:
+# no Node with WebSocket (22.4+, for browser control), the bridge script, and a
+# Startup entry for your user. Remove with:
 #   & "$env:LOCALAPPDATA\Reddie\uninstall.ps1"
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -18,8 +19,8 @@ $env:REDDIE_HOME = $Dir
 $Node = $null
 $found = Get-Command node -ErrorAction SilentlyContinue
 if ($found) {
-  try { $major = [int](& $found.Source -p "process.versions.node.split('.')[0]") } catch { $major = 0 }
-  if ($major -ge 18) { $Node = $found.Source }
+  try { & $found.Source -e "process.exit(typeof WebSocket === 'function' ? 0 : 1)" 2>$null; $ok = ($LASTEXITCODE -eq 0) } catch { $ok = $false }
+  if ($ok) { $Node = $found.Source }
 }
 if (-not $Node -and (Test-Path "$Dir\node\node.exe")) { $Node = "$Dir\node\node.exe" }
 if (-not $Node) {
