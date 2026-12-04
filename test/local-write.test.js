@@ -130,18 +130,18 @@ test('server: per PC permission, owner turns only, and every attempt logged', as
     return { error: !!r.result.isError, text: r.result.content[0].text };
   };
   try {
-    assert.deepStrictEqual(lb.overview(user).devices[0].perms, { edit: false, move: false, delete: false }, 'read-only by default');
+    assert.deepStrictEqual(lb.overview(user).devices[0].perms, { edit: false, move: false, delete: false, browser: false }, 'read-only by default');
     let owner = lb.startTurn(user, null, 'main', { write: true });
-    assert.match(owner.line, /hanya boleh membaca/);
+    assert.match(owner.line, /tidak bisa mengubah/);
     const off = await call(owner.key, 'local_write', { path: path.join(kantor, 'a.md'), text: 'x' });
     assert.ok(off.error && /belum mengizinkan edit file di Laptop/.test(off.text), off.text);
 
     assert.throws(() => lb.setPerms(budi, deviceId, { edit: true }), /tidak ditemukan/, "not Budi's PC");
     assert.throws(() => lb.setPerms(user, deviceId, 'semua'), /tidak valid/);
     lb.setPerms(user, deviceId, { edit: true, delete: true });
-    assert.deepStrictEqual(lb.overview(user).devices[0].perms, { edit: true, move: false, delete: true });
+    assert.deepStrictEqual(lb.overview(user).devices[0].perms, { edit: true, move: false, delete: true, browser: false });
     lb.setPerms(user, deviceId, { delete: false });
-    assert.deepStrictEqual(lb.overview(user).devices[0].perms, { edit: true, move: false, delete: false }, 'a partial update keeps the rest');
+    assert.deepStrictEqual(lb.overview(user).devices[0].perms, { edit: true, move: false, delete: false, browser: false }, 'a partial update keeps the rest');
 
     owner = lb.startTurn(user, null, 'main', { write: true });
     assert.match(owner.line, /mengizinkan local_write/);
@@ -158,7 +158,7 @@ test('server: per PC permission, owner turns only, and every attempt logged', as
 
     // Someone else writing to the owner's bot on WhatsApp/Telegram: read only.
     const guest = lb.startTurn(user, null, 'main', { write: false });
-    assert.match(guest.line, /hanya boleh membaca/);
+    assert.match(guest.line, /tidak bisa mengubah/);
     const g = await call(guest.key, 'local_write', { path: path.join(kantor, 'tamu.md'), text: 'x' });
     assert.ok(g.error && /pemilik PC sendiri/.test(g.text));
     assert.ok(!fs.existsSync(path.join(kantor, 'tamu.md')));
@@ -194,7 +194,7 @@ test('server: an old bridge that does not know the tool gets a clear update mess
     const t = lb.startTurn(user, null, 'main', { write: true });
     const r = await lb.handleMcp({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'local_move', arguments: { session: t.key, from: 'C:\\a.pdf', to: 'C:\\b.pdf' } } });
     assert.match(r.result.content[0].text, /versi lama.*memperbarui Reddie Bridge/);
-    assert.strictEqual(lb.overview(user).bridgeVersion, '1.1.0');
+    assert.strictEqual(lb.overview(user).bridgeVersion, '1.2.0');
   } finally {
     running = false; lb.revoke(user, deviceId); await loop.catch(() => {}); lb.close();
   }

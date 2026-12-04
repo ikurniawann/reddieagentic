@@ -29,7 +29,7 @@ function tutTopics(){
       [['Buka Telegram Integrations','tg',()=>go('tg')]]],
     ['local','Local Connection','Akses file di PC',()=>!!S.local.connected,
       'Agent bisa membaca file di laptop atau PC kamu, hanya di folder yang kamu izinkan, dan hanya agent yang kamu pilih. Kamu juga bisa mengizinkan agent mengedit, memindah, atau menghapus file di PC itu.',
-      ['Buka <b>Local Connection</b>, pilih agent yang boleh memakai PC ini.','Klik <b>Buat kode</b> (berlaku 10 menit).','Di PC itu, buka Terminal atau PowerShell, tempel perintahnya, tekan Enter.','Tunggu PC tampil <b>online</b>, lalu tambahkan folder yang boleh dibaca agent.','Jika perlu, nyalakan <b>Edit</b>, <b>Pindah</b>, atau <b>Hapus</b> di kartu PC. File yang dihapus masuk Sampah Reddie di PC itu selama 30 hari.'],
+      ['Buka <b>Local Connection</b>, pilih agent yang boleh memakai PC ini.','Klik <b>Buat kode</b> (berlaku 10 menit).','Di PC itu, buka Terminal atau PowerShell, tempel perintahnya, tekan Enter.','Tunggu PC tampil <b>online</b>, lalu tambahkan folder yang boleh dibaca agent.','Jika perlu, nyalakan <b>Edit</b>, <b>Pindah</b>, <b>Hapus</b>, atau <b>Kontrol browser</b> di kartu PC. File yang dihapus masuk Sampah Reddie di PC itu selama 30 hari.'],
       [['Buka Local Connection','monitor',()=>go('local')]]],
     ['schedule','Jadwal rutin','Tugas otomatis',()=>!!(sum&&sum.routines&&sum.routines.total),
       'Agent mengerjakan tugas rutin sendiri, mis. laporan setiap pagi jam 8, dan hasilnya masuk ke chat.',

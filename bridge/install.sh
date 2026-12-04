@@ -2,7 +2,8 @@
 # Reddie Bridge installer for macOS and Linux (EPIC-036).
 #   curl -fsSL __REDDIE_SERVER__/local/install.sh | sh -s RD-XXXXXXXX
 #   curl -fsSL __REDDIE_SERVER__/local/install.sh | sh -s update   (newer bridge, same pairing)
-# Installs into ~/.reddie only (no sudo): Node.js 22 if this PC has no Node 18+,
+# Installs into ~/.reddie only (no sudo): Node.js 22 if this PC has no Node with
+# WebSocket (22.4+, needed for the browser control of EPIC-059),
 # the bridge script, and an auto-start entry for your user. Remove with:
 #   ~/.reddie/uninstall.sh
 set -eu
@@ -26,8 +27,7 @@ say() { printf '%s\n' "› $*"; }
 
 NODE=""
 if command -v node >/dev/null 2>&1; then
-  major=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)
-  if [ "$major" -ge 18 ] 2>/dev/null; then NODE=$(command -v node); fi
+  if node -e 'process.exit(typeof WebSocket === "function" ? 0 : 1)' >/dev/null 2>&1; then NODE=$(command -v node); fi
 fi
 if [ -z "$NODE" ] && [ -x "$DIR/node/bin/node" ]; then NODE="$DIR/node/bin/node"; fi
 if [ -z "$NODE" ]; then
