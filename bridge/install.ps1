@@ -1,5 +1,6 @@
 # Reddie Bridge installer for Windows (EPIC-036).
 #   $env:REDDIE_CODE='RD-XXXXXXXX'; irm __REDDIE_SERVER__/local/install.ps1 | iex
+#   $env:REDDIE_CODE='update'; irm __REDDIE_SERVER__/local/install.ps1 | iex   (newer bridge, same pairing)
 # Installs into %LOCALAPPDATA%\Reddie only (no admin): Node.js 22 if this PC has
 # no Node 18+, the bridge script, and a Startup entry for your user. Remove with:
 #   & "$env:LOCALAPPDATA\Reddie\uninstall.ps1"
@@ -10,6 +11,7 @@ $Server = '__REDDIE_SERVER__'
 $Dir = Join-Path $env:LOCALAPPDATA 'Reddie'
 $NodeVer = 'v22.12.0'
 if (-not $Code) { Write-Host 'Kode pairing belum ada. Salin perintah lengkap dari halaman Local Connection di console.'; return }
+if ($Code -eq 'update' -and -not (Test-Path "$Dir\config.json")) { Write-Host 'Reddie Bridge belum terpasang di PC ini. Buat kode pairing di halaman Local Connection.'; return }
 New-Item -ItemType Directory -Force -Path $Dir | Out-Null
 $env:REDDIE_HOME = $Dir
 
@@ -41,9 +43,13 @@ Write-Host '› mengunduh Reddie Bridge'
 Invoke-WebRequest "$Server/local/bridge.js" -OutFile "$Dir\reddie-bridge.js" -UseBasicParsing
 
 if (Test-Path "$Dir\bridge.pid") { try { Stop-Process -Id ([int](Get-Content "$Dir\bridge.pid")) -Force } catch {} ; Remove-Item "$Dir\bridge.pid" -ErrorAction SilentlyContinue }
-Write-Host "› memasangkan PC dengan kode $Code"
-& $Node "$Dir\reddie-bridge.js" pair $Code
-if ($LASTEXITCODE -ne 0) { throw 'Pairing gagal. Buat kode baru di console lalu coba lagi.' }
+if ($Code -eq 'update') {
+  Write-Host '› memperbarui Reddie Bridge (pairing tetap)'
+} else {
+  Write-Host "› memasangkan PC dengan kode $Code"
+  & $Node "$Dir\reddie-bridge.js" pair $Code
+  if ($LASTEXITCODE -ne 0) { throw 'Pairing gagal. Buat kode baru di console lalu coba lagi.' }
+}
 
 # Auto-start: a hidden launcher in the user's Startup folder.
 $vbs = Join-Path $Dir 'start-bridge.vbs'

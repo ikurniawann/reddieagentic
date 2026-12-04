@@ -205,7 +205,7 @@ test('Data Room "PC saya": the owner browses, searches and fetches files on thei
 
 test('the MCP endpoint wants the secret and refuses the public tunnel', async () => {
   const list = await mcp({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
-  assert.deepStrictEqual(list.body.result.tools.map((t) => t.name), ['local_status', 'local_list', 'local_search', 'local_read', 'local_copy_to_dataroom']);
+  assert.deepStrictEqual(list.body.result.tools.map((t) => t.name), ['local_status', 'local_list', 'local_search', 'local_read', 'local_copy_to_dataroom', 'local_write', 'local_move', 'local_delete']);
   assert.strictEqual((await mcp({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, { 'X-Reddie-MCP': 'salah' })).status, 403);
   assert.strictEqual((await mcp({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, { 'CF-Connecting-IP': '1.2.3.4' })).status, 403);
   const init = await mcp({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '2025-03-26' } });

@@ -1,6 +1,7 @@
 #!/bin/sh
 # Reddie Bridge installer for macOS and Linux (EPIC-036).
 #   curl -fsSL __REDDIE_SERVER__/local/install.sh | sh -s RD-XXXXXXXX
+#   curl -fsSL __REDDIE_SERVER__/local/install.sh | sh -s update   (newer bridge, same pairing)
 # Installs into ~/.reddie only (no sudo): Node.js 22 if this PC has no Node 18+,
 # the bridge script, and an auto-start entry for your user. Remove with:
 #   ~/.reddie/uninstall.sh
@@ -12,6 +13,10 @@ NODE_VER="v22.12.0"
 
 if [ -z "$CODE" ]; then
   echo "Kode pairing belum ada. Salin perintah lengkap dari halaman Local Connection di console."
+  exit 1
+fi
+if [ "$CODE" = "update" ] && [ ! -f "$DIR/config.json" ]; then
+  echo "Reddie Bridge belum terpasang di PC ini. Buat kode pairing di halaman Local Connection."
   exit 1
 fi
 mkdir -p "$DIR"
@@ -48,8 +53,12 @@ mv "$DIR/reddie-bridge.js.new" "$DIR/reddie-bridge.js"
 
 # Stop a bridge that is already running, then pair this PC.
 if [ -f "$DIR/bridge.pid" ]; then kill "$(cat "$DIR/bridge.pid")" 2>/dev/null || true; rm -f "$DIR/bridge.pid"; fi
-say "memasangkan PC dengan kode $CODE"
-"$NODE" "$DIR/reddie-bridge.js" pair "$CODE"
+if [ "$CODE" = "update" ]; then
+  say "memperbarui Reddie Bridge (pairing tetap)"
+else
+  say "memasangkan PC dengan kode $CODE"
+  "$NODE" "$DIR/reddie-bridge.js" pair "$CODE"
+fi
 
 cat > "$DIR/uninstall.sh" <<UNINST
 #!/bin/sh

@@ -918,11 +918,12 @@ function handleLocalApi(req, res, user, urlNoQuery, reqUrl) {
       done(() => localBridge.newPairCode(user, body.agents === undefined ? null : body.agents, localAgentChoices(user)));
     });
   }
-  const m = /^\/api\/local\/devices\/(\d+)(\/folders|\/agents)?$/.exec(urlNoQuery);
+  const m = /^\/api\/local\/devices\/(\d+)(\/folders|\/agents|\/perms)?$/.exec(urlNoQuery);
   if (m && m[2] && req.method === 'PUT') {
     return readBody(req, 16 * 1024, (raw) => {
       let body = {};
       try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+      if (m[2] === '/perms') return done(() => ({ device: localBridge.setPerms(user, m[1], body.perms) }));
       if (m[2] === '/agents') return done(() => ({ device: localBridge.setAgents(user, m[1], body.agents === undefined ? null : body.agents, localAgentChoices(user)) }));
       done(() => ({ device: localBridge.setFolders(user, m[1], body.folders) }));
     });
