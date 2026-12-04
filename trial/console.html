@@ -1748,10 +1748,18 @@ const LLC_OS={
   win:{n:'Windows',sh:'PowerShell',cmd:(s,c)=>`$env:REDDIE_CODE='${c}'; irm ${s}/local/install.ps1 | iex`},
   linux:{n:'Linux',sh:'Terminal',cmd:(s,c)=>`curl -fsSL ${s}/local/install.sh | sh -s ${c}`}
 };
+// EPIC-058: what agents may change on one PC, besides reading.
+const LLC_PERMS=[
+  ['edit','Edit & buat file','Membuat file teks baru dan mengubah isi file (txt, md, csv, json, html). Isi lama disimpan di Sampah Reddie.','doc'],
+  ['move','Pindah & ganti nama','Memindahkan atau mengganti nama file dan folder di dalam folder yang diizinkan. Tidak pernah menimpa file lain.','folder'],
+  ['delete','Hapus file','Memindahkan file atau folder ke Sampah Reddie di PC itu. Bisa dikembalikan selama 30 hari.','trash']
+];
+const llcVer=v=>String(v||'0').split('.').map(Number);
+const llcOld=(v,want)=>{const a=llcVer(v),b=llcVer(want);for(let i=0;i<3;i++){if((a[i]||0)!==(b[i]||0))return (a[i]||0)<(b[i]||0)}return false};
 const llcGuessOs=()=>{const u=navigator.userAgent;return /Windows/i.test(u)?'win':/Mac|iPhone|iPad/i.test(u)?'mac':'linux'};
 const llcAgo=ms=>{if(!ms)return '—';const s=Math.round((Date.now()-ms)/1000);return s<60?'baru saja':s<3600?Math.round(s/60)+' menit lalu':s<86400?Math.round(s/3600)+' jam lalu':Math.round(s/86400)+' hari lalu'};
 const llcTime=ms=>new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(ms);
-const LLC_TOOL={local_status:'Cek status',local_list:'Lihat folder',local_search:'Cari file',local_read:'Baca file',local_copy_to_dataroom:'Salin ke Data Room',pair:'PC dipasangkan',unpair:'PC diputuskan',folders:'Folder diubah',agents:'Agent diubah'};
+const LLC_TOOL={local_status:'Cek status',local_list:'Lihat folder',local_search:'Cari file',local_read:'Baca file',local_copy_to_dataroom:'Salin ke Data Room',local_write:'Edit file',local_move:'Pindah file',local_delete:'Hapus file',perms:'Izin diubah',pair:'PC dipasangkan',unpair:'PC diputuskan',folders:'Folder diubah',agents:'Agent diubah'};
 
 function llcSync(){
   const on=LLC.data&&LLC.data.devices?LLC.data.devices.find(d=>d.online):null;
@@ -1790,7 +1798,8 @@ function llcDevice(d){
       <button class="btn btn-line btn-sm" data-llc-off="${d.id}" style="color:var(--red)">${ic('power',14)}Putuskan</button></div>
     ${d.online&&i.ram!=null?`<div class="grid g3" style="margin-top:18px;gap:14px">${meter('CPU',i.cpu,'',i.cpu==null?'—':Math.round(i.cpu)+'%')}${meter('RAM',i.ram,'green',Math.round(i.ram)+'%')}<div><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="hint">Disk kosong</span><b>${i.diskFreeGb==null?'—':Math.round(i.diskFreeGb)+' GB'}</b></div></div></div>`:''}
     ${llcAgents(d)}
-    <div class="field" style="margin-top:18px"><label>Folder yang boleh dibaca agent</label>
+    ${llcPermsBox(d)}
+    <div class="field" style="margin-top:18px"><label>Folder yang boleh dipakai agent</label>
       ${(d.folders.length?d.folders:[]).map((f,k)=>`<div class="cmd" style="margin-bottom:6px;background:var(--surface-2);color:var(--text)"><code style="white-space:normal;word-break:break-all">${esc(f)}</code><button data-llc-rmf="${d.id}:${k}" title="Hapus folder">${ic('trash',15)}</button></div>`).join('')||'<div class="hint" style="margin-bottom:8px">Belum ada folder. Agent tidak bisa membaca apa pun di PC ini.</div>'}
       <div class="row" style="gap:8px;margin-top:8px"><input class="inp mono" id="llcNew${d.id}" placeholder="${d.os==='win'?'C:\\Users\\nama\\Documents\\Kantor':'/Users/nama/Documents/Kantor'}" style="flex:1"><button class="btn btn-line btn-sm" data-llc-addf="${d.id}">${ic('plus',14)}Tambah</button></div>
       <div class="hint" style="margin-top:6px">Tulis path lengkap seperti di PC itu. Seluruh disk atau folder home tidak bisa diizinkan; file tersembunyi, .env, dan kunci (.pem, .key, id_rsa) selalu ditolak.</div></div>
@@ -1815,6 +1824,33 @@ function llcAgents(d){
     </div>
     <div class="hint" style="margin-top:6px">${esc(note)}</div></div>`;
 }
+// EPIC-058: read is always on; edit, move, delete are switched per PC.
+function llcPermsBox(d){
+  const p=d.perms||{},i=d.info||{},want=(LLC.data&&LLC.data.bridgeVersion)||'1.1.0';
+  const any=LLC_PERMS.some(([k])=>p[k]);
+  const old=any&&i.version&&llcOld(i.version,want);
+  const srv=(LLC.data&&LLC.data.server)||location.origin;
+  const upd=(LLC_OS[d.os]||LLC_OS.linux).cmd(srv,'update');
+  return `<div class="field" style="margin-top:18px"><label>Yang boleh dilakukan agent di PC ini</label>
+    <div class="list-row"><div class="ico-box">${ic('eye',18)}</div><div class="t"><b>Cari & baca file</b><small>Selalu aktif, hanya di folder yang diizinkan</small></div><span class="chip green">${ic('check',12)}Aktif</span></div>
+    ${LLC_PERMS.map(([k,t,sub,ico])=>`<div class="list-row"><div class="ico-box">${ic(ico,18)}</div><div class="t"><b>${t}</b><small>${sub}</small></div><button type="button" class="llc-sw ${p[k]?'on':''}" role="switch" aria-checked="${p[k]?'true':'false'}" aria-label="${t}" data-llc-perm="${d.id}" data-k="${k}"><i></i></button></div>`).join('')}
+    <div class="hint" style="margin-top:6px">Hanya berlaku saat kamu sendiri yang chat. Orang lain di Telegram atau WhatsApp tetap hanya bisa membaca. Semua aksi tercatat di Aktivitas.</div>
+    ${old?`<div class="llc-warn">${ic('shield',16)}Reddie Bridge di PC ini versi ${esc(i.version)}. Perbarui ke ${esc(want)} supaya izin ini berfungsi:</div><div class="cmd" style="margin-top:8px"><span class="p">${d.os==='win'?'PS&gt;':'$'}</span><code style="white-space:normal;word-break:break-all" id="llcUpd${d.id}">${esc(upd)}</code><button data-llc-cpupd="${d.id}" title="Salin">${ic('copy',16)}</button></div>`:''}
+  </div>`;
+}
+function llcCss(){
+  if($('#llcCss'))return;
+  const st=document.createElement('style');st.id='llcCss';
+  st.textContent=`.llc-sw{flex-shrink:0;width:44px;height:26px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;border:0;transition:background .15s}
+.llc-sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+.llc-sw.on{background:#22c55e}.llc-sw.on i{left:21px}
+.llc-sw:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.llc-warn{display:flex;gap:8px;align-items:center;margin-top:12px;background:var(--amber-soft,#fef3c7);color:var(--amber,#b45309);padding:10px 14px;border-radius:12px;font-weight:600;font-size:13px}`;
+  document.head.appendChild(st);
+}
+async function llcSavePerm(id,k,on){
+  try{await liveApi('PUT','/api/local/devices/'+id+'/perms',{perms:{[k]:on}});toast(on?'Izin diaktifkan':'Izin dimatikan');await llcReload()}catch(e){toast(e.message)}
+}
 async function llcSaveAgents(id,agents){
   try{await liveApi('PUT','/api/local/devices/'+id+'/agents',{agents});toast('Agent PC disimpan');await llcReload()}catch(e){toast(e.message)}
 }
@@ -1826,7 +1862,8 @@ function liveLocalPage(){
   const devs=D.devices||[];
   const on=devs.some(d=>d.online);
   const showInstall=!devs.length||LLC.adding;
-  const perms=[['File system','Cari, lihat, dan baca file di folder yang diizinkan',true,'folder'],['Salin ke Data Room','Agent menyalin file yang kamu minta ke Data Room',true,'upload'],['Terminal','Menjalankan perintah di PC',false,'term'],['Kontrol browser','Membuka & mengisi halaman web',false,'globe'],['Screen capture & clipboard','Melihat layar atau clipboard',false,'eye']];
+  const anyOn=k=>devs.some(d=>d.perms&&d.perms[k]);
+  const perms=[['Cari & baca file','Di folder yang diizinkan',true,'folder'],['Salin ke Data Room','Agent menyalin file yang kamu minta ke Data Room',true,'upload'],...LLC_PERMS.map(([k,t,,i])=>[t,'Diatur per PC di atas',anyOn(k),i,true]),['Terminal','Menjalankan perintah di PC',false,'term'],['Kontrol browser','Membuka & mengisi halaman web',false,'globe']];
   const acts=D.actions||[];
   return head(on)+`
   ${showInstall?`<div class="card" style="margin-bottom:16px;max-width:880px"><div class="card-h"><div><h3>${devs.length?'Tambah PC lain':'Pasang Reddie Bridge di PC kamu'}</h3><p>Satu kali saja. Setelah itu PC terhubung otomatis setiap menyala.</p></div>${devs.length?`<div class="r"><button class="btn btn-line btn-sm" id="llcCancel">Tutup</button></div>`:''}</div>${llcInstall()}</div>`:''}
@@ -1834,9 +1871,9 @@ function liveLocalPage(){
   ${devs.length&&!LLC.adding&&!(D.maxDevices&&devs.length>=D.maxDevices)?`<button class="btn btn-line" id="llcAdd" style="margin-bottom:16px">${ic('plus')}Tambah PC lain</button>`:''}
   ${D.maxDevices&&devs.length>=D.maxDevices?`<div class="hint" style="margin-bottom:16px">Akun trial bisa menghubungkan ${D.maxDevices} PC. Untuk mengganti PC, klik Putuskan pada PC yang lama.</div>`:''}
   <div class="grid g2">
-    <div class="card"><div class="card-h"><div><h3>Izin akses agent</h3><p>Versi ini hanya membaca. Agent tidak bisa menulis, menghapus, atau menjalankan apa pun di PC.</p></div></div>
-      ${perms.map(([t,s,o,i])=>`<div class="list-row"><div class="ico-box">${ic(i,18)}</div><div class="t"><b>${t}</b><small>${s}</small></div>${o?`<span class="chip green">${ic('check',12)}Aktif</span>`:'<span class="chip">Segera</span>'}</div>`).join('')}
-      <div class="hint" style="margin-top:12px">Coba di Chat: "Cari file proposal di laptopku", "Ringkas laporan.md di folder Kantor", "Salin invoice terbaru ke Data Room".</div>
+    <div class="card"><div class="card-h"><div><h3>Izin akses agent</h3><p>Membaca selalu aktif. Edit, pindah, dan hapus kamu nyalakan per PC. Agent tidak pernah menjalankan program di PC.</p></div></div>
+      ${perms.map(([t,s,o,i,sw])=>`<div class="list-row"><div class="ico-box">${ic(i,18)}</div><div class="t"><b>${t}</b><small>${s}</small></div>${o?`<span class="chip green">${ic('check',12)}Aktif</span>`:sw?'<span class="chip">Mati</span>':'<span class="chip">Segera</span>'}</div>`).join('')}
+      <div class="hint" style="margin-top:12px">Coba di Chat: "Cari file proposal di laptopku", "Pindahkan semua invoice ke folder Arsip", "Hapus draft-lama.md".</div>
     </div>
     <div class="card"><div class="card-h"><div><h3>Aktivitas agent di PC</h3><p>30 terakhir, termasuk yang ditolak</p></div></div>
       ${acts.length?`<div class="tbl-wrap"><table><thead><tr><th>Waktu</th><th>Aksi</th><th>Target</th><th></th></tr></thead><tbody>${acts.map(a=>`<tr><td class="hint" style="white-space:nowrap">${llcTime(a.at)}</td><td>${esc(LLC_TOOL[a.tool]||a.tool)}</td><td class="mono" style="font-size:12px;word-break:break-all">${esc(a.target||'')}</td><td>${a.ok?`<span class="chip green">OK</span>`:`<span class="chip amber" title="${esc(a.detail||'')}">Ditolak</span>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Belum ada aktivitas.</div>'}
@@ -1849,6 +1886,14 @@ async function llcSaveFolders(id,folders){
   try{await liveApi('PUT','/api/local/devices/'+id+'/folders',{folders});toast('Folder disimpan');await llcReload()}catch(e){toast(e.message)}
 }
 function llcBind(){
+  llcCss();
+  document.querySelectorAll('[data-llc-perm]').forEach(b=>b.onclick=()=>{
+    const id=Number(b.dataset.llcPerm),k=b.dataset.k,d=LLC.data.devices.find(x=>x.id===id);if(!d)return;
+    const on=!(d.perms&&d.perms[k]);
+    if(on&&k==='delete'&&!confirm('Izinkan agent menghapus file di '+d.name+'? File yang dihapus masuk Sampah Reddie di PC itu dan bisa dikembalikan selama 30 hari.'))return;
+    llcSavePerm(id,k,on);
+  });
+  document.querySelectorAll('[data-llc-cpupd]').forEach(b=>b.onclick=()=>{const c=$('#llcUpd'+b.dataset.llcCpupd);if(c)copyText(c.innerText)});
   document.querySelectorAll('[data-llc-os]').forEach(b=>b.onclick=()=>{LLC.os=b.dataset.llcOs;llcPaint()});
   document.querySelectorAll('[data-llc-pick]').forEach(b=>b.onclick=()=>{
     const k=b.dataset.llcPick;
@@ -2672,8 +2717,8 @@ function tutTopics(){
       ['Buka <b>@BotFather</b> di Telegram, kirim <span class="mono">/newbot</span>.','Beri nama dan username bot (harus diakhiri <span class="mono">bot</span>).','Salin <b>HTTP API token</b>.','Buka <b>Telegram Integrations</b>, tempel token, lalu hubungkan akun Telegram-mu.'],
       [['Buka Telegram Integrations','tg',()=>go('tg')]]],
     ['local','Local Connection','Akses file di PC',()=>!!S.local.connected,
-      'Agent bisa membaca file di laptop atau PC kamu, hanya di folder yang kamu izinkan, dan hanya agent yang kamu pilih.',
-      ['Buka <b>Local Connection</b>, pilih agent yang boleh memakai PC ini.','Klik <b>Buat kode</b> (berlaku 10 menit).','Di PC itu, buka Terminal atau PowerShell, tempel perintahnya, tekan Enter.','Tunggu PC tampil <b>online</b>, lalu tambahkan folder yang boleh dibaca agent.'],
+      'Agent bisa membaca file di laptop atau PC kamu, hanya di folder yang kamu izinkan, dan hanya agent yang kamu pilih. Kamu juga bisa mengizinkan agent mengedit, memindah, atau menghapus file di PC itu.',
+      ['Buka <b>Local Connection</b>, pilih agent yang boleh memakai PC ini.','Klik <b>Buat kode</b> (berlaku 10 menit).','Di PC itu, buka Terminal atau PowerShell, tempel perintahnya, tekan Enter.','Tunggu PC tampil <b>online</b>, lalu tambahkan folder yang boleh dibaca agent.','Jika perlu, nyalakan <b>Edit</b>, <b>Pindah</b>, atau <b>Hapus</b> di kartu PC. File yang dihapus masuk Sampah Reddie di PC itu selama 30 hari.'],
       [['Buka Local Connection','monitor',()=>go('local')]]],
     ['schedule','Jadwal rutin','Tugas otomatis',()=>!!(sum&&sum.routines&&sum.routines.total),
       'Agent mengerjakan tugas rutin sendiri, mis. laporan setiap pagi jam 8, dan hasilnya masuk ke chat.',

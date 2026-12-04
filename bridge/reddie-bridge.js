@@ -12,17 +12,23 @@
 //   - lists, searches and reads files, and sends a file when asked to copy it
 //     to the Data Room — only inside the folders allowed on the Local
 //     Connection page, never hidden files or the secrets on the deny list;
-//   - never writes, deletes, or runs anything on this PC.
+//   - edits text files, moves files, and deletes files only when the owner
+//     switched that on for this PC (EPIC-058), in the same folders. A delete
+//     moves the file into the Reddie trash (~/.reddie/trash, kept 30 days) and
+//     an edit keeps the old text there too;
+//   - never runs anything on this PC.
 'use strict';
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const SERVER = process.env.REDDIE_SERVER || '__REDDIE_SERVER__';
 const DIR = process.env.REDDIE_HOME || path.join(os.homedir(), '.reddie');
 const CONFIG = path.join(DIR, 'config.json');
 const PIDFILE = path.join(DIR, 'bridge.pid');
+const TRASH = path.join(DIR, 'trash');
+const TRASH_DAYS = 30;
 
 const MAX_READ = 200 * 1024;
 const MAX_LIST = 500;
@@ -37,6 +43,9 @@ const DENY_NAMES = new Set(['node_modules', 'appdata', 'library', '$recycle.bin'
   'id_rsa', 'id_ed25519', 'id_ecdsa', 'id_dsa', 'known_hosts', 'authorized_keys', 'credentials', 'credentials.json',
   'secrets.json', 'wallet.dat', 'login data', 'cookies', 'cookies.sqlite', 'key4.db', 'key3.db', 'logins.json', 'keepass',
   'passwords.csv', 'web data', 'local state', 'program files', 'program files (x86)', 'windows', 'programdata']);
+// Files an agent may create or edit: documents and data, never scripts or programs.
+const WRITE_EXT = new Set(['txt', 'md', 'markdown', 'csv', 'tsv', 'json', 'xml', 'yaml', 'yml', 'log', 'html', 'htm', 'css', 'rtf', 'srt', 'vtt']);
+const MAX_WRITE = 200 * 1024;
 const DENY_EXT = new Set(['pem', 'key', 'p12', 'pfx', 'kdbx', 'keychain', 'ovpn', 'gpg', 'asc', 'jks', 'keystore']);
 
 const log = (...a) => console.log(new Date().toISOString(), ...a);
@@ -64,6 +73,8 @@ function deniedName(name) {
 }
 
 let allowed = [];   // [{ shown, real }]
+let perms = { edit: false, move: false, delete: false };   // from the server, every poll
+function setPerms(p) { perms = { edit: !!(p && p.edit === true), move: !!(p && p.move === true), delete: !!(p && p.delete === true) }; }
 function setFolders(list) {
   const out = [];
   for (const f of Array.isArray(list) ? list : []) {
@@ -92,6 +103,76 @@ function check(p) {
   const rel = path.relative(root.real, real);
   if (rel && rel.split(path.sep).some(deniedName)) throw new Error('file ini tidak boleh dibaca agent');
   return real;
+}
+
+// For a path that may not exist yet (a new file, a move target): the real
+// path it would have, when its parent chain lies inside an allowed folder and
+// no part of it is hidden or denied; otherwise throws.
+function checkNew(p) {
+  if (!p || typeof p !== 'string') throw new Error('path kosong');
+  const abs = path.resolve(expand(p));
+  const rest = [];
+  let cur = abs;
+  while (!fs.existsSync(cur)) {
+    const up = path.dirname(cur);
+    if (up === cur) throw new Error('di luar folder yang diizinkan');
+    rest.unshift(path.basename(cur));
+    cur = up;
+  }
+  const real = path.join(fs.realpathSync(cur), ...rest);
+  const root = allowed.find((a) => inside(a.real, real));
+  if (!root) throw new Error('di luar folder yang diizinkan');
+  const rel = path.relative(root.real, real);
+  if (!rel) throw new Error('folder yang diizinkan itu sendiri tidak bisa diubah');
+  if (rel.split(path.sep).some(deniedName)) throw new Error('nama file atau folder ini tidak boleh dipakai agent');
+  return { real, root: root.real };
+}
+// A folder is moved or deleted whole only when nothing inside is hidden or on
+// the deny list: an agent never carries .env files or keys along.
+function cleanTree(real) {
+  if (!fs.statSync(real).isDirectory()) return;
+  const queue = [real];
+  let seen = 0;
+  while (queue.length) {
+    const dir = queue.shift();
+    for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (++seen > 5000) throw new Error('folder terlalu besar untuk dipindah atau dihapus agent (lebih dari 5000 item)');
+      if (deniedName(d.name)) throw new Error(`folder ini berisi file tersembunyi atau rahasia (${d.name}); agent tidak boleh memindah atau menghapusnya`);
+      if (d.isDirectory()) queue.push(path.join(dir, d.name));
+    }
+  }
+}
+const isRoot = (real) => allowed.some((a) => norm(a.real) === norm(real));
+function need(k, what) { if (!perms[k]) throw new Error(`pemilik PC belum mengizinkan ${what} di PC ini`); }
+const extOf = (p) => path.extname(p).slice(1).toLowerCase();
+
+// Moves a file or folder, also across disks.
+function moveAny(from, to) {
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  try { fs.renameSync(from, to); } catch (e) {
+    if (e.code !== 'EXDEV') throw e;
+    fs.cpSync(from, to, { recursive: true, errorOnExist: true, force: false });
+    fs.rmSync(from, { recursive: true });
+  }
+}
+// The Reddie trash: one folder per removal, named by time.
+function toTrash(real, keepOriginal = false) {
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const box = path.join(TRASH, stamp + '-' + Math.random().toString(36).slice(2, 7));
+  fs.mkdirSync(box, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(path.join(box, 'asal.txt'), real + '\n');
+  const to = path.join(box, path.basename(real));
+  if (keepOriginal) fs.copyFileSync(real, to); else moveAny(real, to);
+  return to;
+}
+function emptyOldTrash() {
+  let boxes = [];
+  try { boxes = fs.readdirSync(TRASH); } catch (e) { return; }
+  const old = Date.now() - TRASH_DAYS * 86400e3;
+  for (const b of boxes) {
+    const p = path.join(TRASH, b);
+    try { if (fs.statSync(p).mtimeMs < old) fs.rmSync(p, { recursive: true, force: true }); } catch (e) { /* in use */ }
+  }
 }
 
 /* ── tools ── */
@@ -152,7 +233,54 @@ function copy(args) {
   return { name: path.basename(real), size: st.size, b64: fs.readFileSync(real).toString('base64') };
 }
 
-const TOOLS = { list, search, read, copy };
+// EPIC-058: create a text file, or replace/append to one. The old text goes to the trash first.
+function write(args) {
+  need('edit', 'edit file');
+  if (typeof args.text !== 'string') throw new Error('isi file harus teks');
+  if (Buffer.byteLength(args.text, 'utf8') > MAX_WRITE) throw new Error('isi file lebih dari 200 KB');
+  const { real } = checkNew(args.path);
+  if (!WRITE_EXT.has(extOf(real))) throw new Error(`agent hanya boleh menulis file teks/dokumen (${[...WRITE_EXT].slice(0, 8).join(', ')}, ...), bukan .${extOf(real) || '?'}`);
+  if (fs.existsSync(real)) {
+    check(real);
+    const st = fs.statSync(real);
+    if (!st.isFile()) throw new Error('bukan file');
+    if (args.append && st.size + Buffer.byteLength(args.text, 'utf8') > MAX_WRITE * 5) throw new Error('file terlalu besar untuk ditambah');
+    const backup = toTrash(real, true);
+    if (args.append) fs.appendFileSync(real, args.text); else fs.writeFileSync(real, args.text);
+    return { path: real, size: fs.statSync(real).size, created: false, backup };
+  }
+  fs.mkdirSync(path.dirname(real), { recursive: true });
+  fs.writeFileSync(real, args.text, { flag: 'wx' });
+  return { path: real, size: fs.statSync(real).size, created: true };
+}
+
+// EPIC-058: move or rename inside the allowed folders. Never overwrites.
+function move(args) {
+  need('move', 'pindah file');
+  const from = check(args.from);
+  if (isRoot(from)) throw new Error('folder yang diizinkan itu sendiri tidak bisa dipindah');
+  let to = checkNew(args.to).real;
+  if (fs.existsSync(to) && fs.statSync(to).isDirectory() && !inside(from, to)) to = checkNew(path.join(to, path.basename(from))).real;
+  if (fs.existsSync(to)) throw new Error('di tujuan sudah ada file atau folder dengan nama itu');
+  if (inside(from, to)) throw new Error('folder tidak bisa dipindah ke dalam dirinya sendiri');
+  const isDir = fs.statSync(from).isDirectory();
+  cleanTree(from);
+  if (!isDir && extOf(from) !== extOf(to)) throw new Error('ekstensi file tidak boleh berubah saat dipindah');
+  moveAny(from, to);
+  return { from, to, type: isDir ? 'folder' : 'file' };
+}
+
+// EPIC-058: "delete" = move into the Reddie trash on this PC.
+function remove(args) {
+  need('delete', 'hapus file');
+  const real = check(args.path);
+  if (isRoot(real)) throw new Error('folder yang diizinkan itu sendiri tidak bisa dihapus');
+  cleanTree(real);
+  const to = toTrash(real);
+  return { deleted: real, trash: to, note: `File dipindah ke Sampah Reddie di PC ini (${TRASH}) dan dihapus permanen setelah ${TRASH_DAYS} hari.` };
+}
+
+const TOOLS = { list, search, read, copy, write, move, remove };
 
 /* ── machine info for the console ── */
 
@@ -209,7 +337,8 @@ function lockOrExit() {
 
 async function handle(cfg, job) {
   let out;
-  const what = (job.args && (job.args.path || job.args.query)) || '';
+  const a = job.args || {};
+  const what = a.path || a.query || (a.from ? a.from + ' -> ' + a.to : '');
   try {
     const fn = TOOLS[job.tool];
     if (!fn) throw new Error('perintah tidak dikenal');
@@ -222,6 +351,7 @@ async function handle(cfg, job) {
   try { await post(cfg.server, '/local/result', out, cfg.token, 120000); } catch (e) { log('gagal mengirim hasil:', e.message); }
 }
 
+let lastPurge = 0;
 async function run() {
   const cfg = readConfig();
   if (!cfg || !cfg.token) { console.error('PC ini belum dipasangkan. Jalankan installer dari halaman Local Connection.'); process.exit(2); }
@@ -233,6 +363,8 @@ async function run() {
       const r = await post(cfg.server, '/local/poll', { info: info() }, cfg.token, 40000);
       backoff = 1000;
       setFolders(r.folders);
+      setPerms(r.perms);
+      if (Date.now() - lastPurge > 86400e3) { lastPurge = Date.now(); emptyOldTrash(); }
       if (r.revoked) { log('PC ini diputuskan dari console. Bridge berhenti.'); process.exit(3); }
       for (const job of r.jobs || []) handle(cfg, job);
     } catch (e) {
@@ -257,4 +389,4 @@ if (require.main === module) {
   go.catch((e) => { console.error('Gagal: ' + e.message); process.exit(1); });
 }
 
-module.exports = { setFolders, check, list, search, read, copy, deniedName, TOOLS };
+module.exports = { setFolders, setPerms, check, checkNew, list, search, read, copy, write, move, remove, deniedName, TOOLS, TRASH };
