@@ -72,6 +72,8 @@ riwayat tersimpan di server, dan agent yang benar-benar membantu kerja tim.
 | [EPIC-057](EPIC-057-brain-v2-wizard-dialog.md)         | Phase 4 | Second Brain v2 dan wizard ERP hanya dialog | P3 | ready-for-qa |
 | [EPIC-058](EPIC-058-local-write-perms.md)              | Phase 4 | Izin edit, pindah, hapus file di PC lokal | P2 | ready-for-qa |
 | [EPIC-059](EPIC-059-local-browser.md)                  | Phase 4 | Kontrol browser di PC lokal lewat Reddie Bridge | P2 | ready-for-qa |
+| [EPIC-060](EPIC-060-self-improvement.md)               | Phase 4 | Agent belajar sendiri dan meminta kemampuan yang belum ada | P2 | ready-for-qa |
+| [EPIC-061](EPIC-061-agent-page.md)                     | Phase 4 | Halaman per agent dan Beranda baru | P2 | ready-for-qa |
 
 **Definition of MVP:** selesainya EPIC-000 → EPIC-002.
 

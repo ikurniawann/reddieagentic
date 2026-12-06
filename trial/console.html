@@ -179,6 +179,53 @@ textarea.inp{height:auto;padding:12px 14px;resize:vertical;min-height:84px;line-
 .sw input:checked+span::after{transform:translateX(18px)}
 .row{display:flex;align-items:center;gap:12px}
 .list-row{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
+/* EPIC-061: the page of one agent (trial/live-agent.js) */
+.lad-crumb{display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:13.5px;color:var(--muted)}.lad-crumb b{color:var(--text)}.lad-crumb .btn svg{transform:rotate(180deg)}
+.lad{display:grid;grid-template-columns:232px minmax(0,1fr);gap:18px;align-items:start}
+.lad-side{position:sticky;top:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:26px 14px 16px;border-radius:var(--r-lg);color:#fff;background:radial-gradient(120% 60% at 50% 12%,rgba(198,45,34,.55),transparent 70%),#121213}
+.lad-face{width:104px;height:104px;margin-bottom:6px}
+.lad-name{font-size:19px;font-weight:800;letter-spacing:-.3px;overflow-wrap:anywhere;text-align:center}
+.lad-role{font-size:12.5px;color:rgba(255,255,255,.72);text-align:center}
+.lad-status{display:inline-flex;align-items:center;gap:7px;margin-top:8px;padding:5px 12px;border-radius:999px;font-size:11.5px;font-weight:600;background:rgba(255,255,255,.12);color:rgba(255,255,255,.8)}.lad-status i{width:7px;height:7px;border-radius:50%;background:#8a8a92}.lad-status.on{background:rgba(22,163,74,.28);color:#d6f5e0}.lad-status.on i{background:#4ade80}
+.lad-nav{display:flex;flex-direction:column;gap:4px;width:100%;margin-top:18px}
+.lad-nav button{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:12px;font-size:13.5px;font-weight:600;color:rgba(255,255,255,.78);text-align:left;white-space:nowrap}
+.lad-nav button:hover{background:rgba(255,255,255,.08)}.lad-nav button.on{background:var(--red);color:#fff}
+.lad-chatbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:18px;padding:11px;border-radius:12px;border:1px solid rgba(255,255,255,.22);color:#fff;font-size:13px;font-weight:600}.lad-chatbtn:hover{background:rgba(255,255,255,.08)}.lad-chatbtn:disabled{opacity:.45}
+.lad-main{min-width:0}.lad-gap{margin-top:16px}
+.lad-hero{display:flex;align-items:center;gap:18px;background:linear-gradient(100deg,var(--red-soft),var(--surface) 70%)}.lad-hero>div:first-child{flex:1;min-width:0}
+.lad-hero h3{font-size:22px;font-weight:800;letter-spacing:-.5px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lad-hero h3 svg{color:var(--red);flex-shrink:0}
+.lad-hero p{margin-top:8px;font-size:14.5px;line-height:1.55;color:var(--text);max-width:60ch}
+.lad-hero-face{width:92px;height:92px;flex-shrink:0}
+.lad-setupline{display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:11px 16px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow);font-size:13px;color:var(--muted);text-align:left}.lad-setupline b{color:var(--text)}.lad-setupline>span:nth-of-type(2){flex:1;min-width:0}
+.lad-prog{display:block;width:120px;height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden;flex-shrink:0}.lad-prog i{display:block;height:100%;border-radius:999px;background:var(--red)}
+.lad-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.lad-stat{display:flex;align-items:center;gap:14px;padding:18px}.lad-stat[role=button]{cursor:pointer}.lad-stat b{display:block;font-size:26px;font-weight:800;letter-spacing:-.6px;line-height:1.1}.lad-stat small{font-size:12.5px;color:var(--muted)}
+.lad-ico{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:10px;background:var(--surface-2);color:var(--muted);flex-shrink:0}.lad-ico.lg{width:44px;height:44px;border-radius:14px}
+.lad-ico.red{background:var(--red-soft);color:var(--red)}.lad-ico.green{background:var(--green-soft);color:var(--green)}.lad-ico.amber{background:var(--amber-soft);color:var(--amber)}.lad-ico.blue{background:var(--blue-soft);color:var(--blue)}
+.lad-check{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:2px solid var(--line-2);flex-shrink:0;color:#fff}.lad-check.done{background:var(--green);border-color:var(--green)}.lad-check.error{background:var(--red);border-color:var(--red)}
+.lad-done{text-decoration:line-through;color:var(--muted)}
+.lad-ask{background:var(--red-soft)}.lad-ask b{display:flex;align-items:center;gap:8px;font-size:15px}.lad-ask b svg{color:var(--red)}.lad-ask p{margin:6px 0 12px}
+.lad-askbox{display:flex;gap:8px}.lad-askbox .inp{flex:1;min-width:0;background:var(--surface)}.lad-askbox .btn{border-radius:50%;width:42px;height:42px;padding:0;justify-content:center;flex-shrink:0}
+.lad-kv{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;font-size:13.5px}.lad-kv span{color:var(--muted)}.lad-kv b{font-weight:600;overflow-wrap:anywhere}
+.lad-pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.6;max-height:320px;overflow:auto}
+.lad-warn{background:var(--red-soft)}.lad-att{padding:8px 0;font-size:13.5px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.lad-att:last-child{border-bottom:0}.lad-att[role=button]{cursor:pointer}
+.lad-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.lad-tile{display:flex;gap:12px;align-items:flex-start;padding:16px}.lad-tile small{display:block;font-size:12px;color:var(--muted);font-weight:600}.lad-tile b{display:block;font-size:24px;font-weight:800;letter-spacing:-.5px;margin:2px 0}.lad-tile .hint{font-size:11.5px}
+.lad-legend{gap:14px;font-size:12px;color:var(--muted);flex-wrap:wrap}.lad-legend span{display:inline-flex;align-items:center;gap:6px}.lad-legend i{width:10px;height:10px;border-radius:3px}
+.lad-chart{display:flex;align-items:flex-end;gap:10px;height:190px}.lad-chart.dense{gap:3px}
+.lad-col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;gap:6px}.lad-col>span{font-size:11px;color:var(--muted-2);height:14px}
+.lad-bars{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid var(--line)}
+.lad-bars i{position:relative;width:38%;max-width:26px;min-height:2px;border-radius:5px 5px 0 0;background:var(--red)}.lad-bars i.r{background:var(--red-soft);box-shadow:inset 0 0 0 1px var(--red)}
+.lad-bars em{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;font-weight:700;color:var(--text)}
+.lad-log{max-height:340px;overflow:auto}
+.lad-main button:focus-visible,.lad-side button:focus-visible,.lad-stat:focus-visible,.lad-att:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media (max-width:1280px){.lad-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1100px){.lad-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.lad{grid-template-columns:minmax(0,1fr)}.lad-side{position:static;min-width:0;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;padding:14px;gap:4px 12px}.lad-face{width:52px;height:52px;margin:0}.lad-name{font-size:16px;text-align:left}.lad-role{display:none}.lad-status{margin:0}
+  .lad-nav{flex-direction:row;overflow-x:auto;margin-top:8px;scrollbar-width:none}.lad-nav button{padding:9px 12px;min-height:44px}.lad-chatbtn{display:none}
+  .lad-hero-face{width:60px;height:60px}.lad-hero h3{font-size:18px}.lad-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.lad-setupline{flex-wrap:wrap}.lad-prog{width:80px}}
+@media (max-width:520px){.lad-tiles{grid-template-columns:1fr}.lad-stat{padding:14px;gap:10px}.lad-stat b{font-size:22px}}
+.lmr-row{align-items:flex-start;flex-wrap:wrap}.lmr-row .t{flex:1;min-width:220px}.lmr-row .t small{display:block;margin-top:3px;overflow-wrap:anywhere}.lmr-q{color:var(--muted);font-style:italic}.lmr-act{display:flex;gap:6px;flex-shrink:0}
 .list-row:last-child{border-bottom:0}
 .list-row .t{flex:1;min-width:0}
 .list-row .t b{font-size:14px;font-weight:600;display:block}
@@ -1153,21 +1200,50 @@ window.addEventListener('resize',()=>{if(page==='data'&&!document.querySelector(
 const LMA_COLORS=['#c62d22','#2563eb','#d4a017','#16a34a','#7c3aed','#0d9488','#db2777','#27272a'];
 const lmaAdmin=()=>TRIAL.role==='admin'||TRIAL.role==='trial';
 function liveMultiPage(){
+  // EPIC-061: a visit lists the agents; one agent's page opens from a card
+  // (ladOpen) or from Beranda, which leaves the agent and tab in LAD.next.
+  if(LAD.next){const n=LAD.next;LAD.next=null;LAD.id=n.id;LAD.tab=n.tab||'overview';LAD.data=null;return ladPage()}
+  LAD.id=null;
   const card=(a,base)=>`<div class="card agent-card"><div class="stripe" style="background:${a.color}"></div>
     <div class="row"><span class="mas">${agentFace(a,a.enabled?'happy':'sleep')}</span><div style="flex:1;min-width:0"><b style="font-size:16px">${esc(a.name)}</b><div class="role">${esc(a.role||'Agent')}</div></div>${base||!lmaAdmin()?'':sw(a.enabled,`data-lma-on="${a.id}"`)}</div>
     ${lmaCapRow(base?'main':a.id)}
     <div class="kv"><div><small>Otak AI</small><b>Reddie AI</b></div><div><small>Channel</small><b>Console</b></div><div><small>Jawaban</small><b>${a.answers} pesan</b></div><div><small>Status</small><b style="color:${a.enabled?'var(--green)':'var(--muted)'}">${a.enabled?'Aktif':'Istirahat'}</b></div></div>
-    <div class="row"><button class="btn btn-line btn-sm" data-lma-chat="${base?'':a.id}" style="flex:1;justify-content:center" ${a.enabled?'':'disabled'}>${ic('chat',14)}Chat</button>${base?`<span class="hint" style="flex:1;text-align:center">Agent bawaan</span>`:lmaAdmin()?`<button class="btn btn-line btn-sm" data-lma-edit="${a.id}" style="flex:1;justify-content:center">${ic('gear',14)}Atur</button>`:''}</div>
+    <div class="row"><button class="btn btn-red btn-sm" data-lma-open="${base?'main':a.id}" style="flex:1;justify-content:center">${ic('eye',14)}Buka</button><button class="btn btn-line btn-sm" data-lma-chat="${base?'':a.id}" style="flex:1;justify-content:center" ${a.enabled?'':'disabled'}>${ic('chat',14)}Chat</button>${base?`<span class="hint" style="flex:1;text-align:center">Agent bawaan</span>`:lmaAdmin()?`<button class="btn btn-line btn-sm" data-lma-edit="${a.id}" style="flex:1;justify-content:center">${ic('gear',14)}Atur</button>`:''}</div>
   </div>`;
   const base={id:'',name:S.agent.name,role:'Executive Assistant · agent utama',color:S.agent.color,enabled:true,answers:LMA.baseAnswers};
   const tr=TRIAL.role==='trial',baseN=tr?0:1;
   const on=LMA.agents.filter(a=>a.enabled).length+baseN;
   return `<div class="page-h"><div><h2>Multi Agent</h2><p>${LMA.agents.length+baseN} agent · ${on} aktif${tr?` · trial maks. ${(TRIAL.trial||{}).maxAgents||3} agent`:''}. Setiap agent punya nama, peran, dan instruksi sendiri.</p></div><div class="r">${lmaAdmin()?`<button class="btn btn-red" id="lmaAdd">${ic('plus')}Tambah Agent</button>`:''}</div></div>
+  ${lmrCard()}
   ${lmapCard()}
   ${LMA.loaded?(tr&&!LMA.agents.length?`<div class="card empty">Belum ada agent. <button class="btn btn-red btn-sm" data-wizard="1">${ic('wand',14)}Buat lewat Setup Wizard</button></div>`:`<div class="grid g3">${tr?'':card(base,true)}${LMA.agents.map(a=>card(a,false)).join('')}</div>`):'<div class="card empty">Memuat agent…</div>'}`;
 }
-function lmaPaint(){if(page==='multi'){$('#content').innerHTML=liveMultiPage();lmaBind()}}
-async function lmaReload(){try{await lmaLoad()}catch(e){LMA.loaded=true;toast(e.message)}await lmaCapsLoad();lmaPaint();lmapRefresh()}
+function lmaPaint(){if(page==='multi'){if(LAD.id){ladPaint();return}$('#content').innerHTML=liveMultiPage();lmaBind()}}
+async function lmaReload(){try{await lmaLoad()}catch(e){LMA.loaded=true;toast(e.message)}await Promise.all([lmaCapsLoad(),lmrLoad()]);lmaPaint();lmapRefresh()}
+// EPIC-060: capabilities an agent asked for. The agent cannot switch anything
+// on itself; approving here runs the same switch as the console.
+const LMR={list:null};
+const LMR_KIND={web:'Akses internet',conn:'Koneksi',skill:'Skill',pc:'Izin PC',new:'Kemampuan baru'};
+async function lmrLoad(){try{const d=await liveApi('GET','/api/capability-requests');LMR.list=d.available?d.requests:null}catch(e){LMR.list=null}}
+function lmrCard(){
+  const l=LMR.list;if(!l)return '';
+  const wait=l.filter(r=>r.status==='pending'),done=l.filter(r=>r.status!=='pending');
+  const act=r=>r.status!=='pending'?`<span class="chip ${r.status==='approved'?'green':''}">${r.status==='approved'?(r.kind==='new'?'Dicatat':'Disetujui'):'Ditolak'}</span>`
+    :r.canApprove?`<div class="lmr-act"><button class="btn btn-red btn-sm" data-lmr-ok="${r.id}">${ic('check',13)}${r.kind==='new'?'Catat usulan':'Setujui'}</button><button class="btn btn-line btn-sm" data-lmr-no="${r.id}">Tolak</button></div>`
+    :`<span class="chip amber">${r.kind==='pc'?'Menunggu pemilik PC':'Menunggu admin'}</span>`;
+  const row=r=>`<div class="list-row lmr-row"><div class="t"><b>${esc(r.title)}</b><small>${esc(r.agentName)} · ${esc(LMR_KIND[r.kind]||r.kind)} · via ${esc(r.via||'Console')}${r.mine?'':' · dari pengguna lain'}</small>${r.asked?`<small class="lmr-q">Diminta: “${esc(r.asked)}”</small>`:''}${r.reason?`<small class="lmr-q">${esc(r.reason)}</small>`:''}${r.note&&r.status!=='pending'?`<small>${esc(r.note)}${r.decidedBy?' · '+esc(r.decidedBy):''}</small>`:''}</div>${act(r)}</div>`;
+  return `<div class="card" id="lmrWrap" style="margin-bottom:16px"><div><b>Permintaan kemampuan</b>${wait.length?` <span class="chip amber">${wait.length} menunggu</span>`:''}<div class="hint" style="margin-top:4px;line-height:1.6">Saat agent belum bisa mengerjakan permintaanmu, agent mengajukan kemampuan yang dibutuhkan di sini. Agent tidak bisa menyalakannya sendiri.</div></div>
+  ${wait.length?wait.map(row).join(''):'<div class="hint" style="margin-top:10px">Belum ada permintaan yang menunggu.</div>'}
+  ${done.length?`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">${done.length} permintaan sudah diproses</summary>${done.map(row).join('')}</details>`:''}</div>`;
+}
+const LMR_WARN={browser:'Agent akan bisa membuka dan mengendalikan jendela browser khusus Reddie di PC ini, termasuk mengisi form dan mengklik tombol.',delete:'Agent akan bisa memindahkan file ke Sampah Reddie di PC ini. File di sampah terhapus permanen setelah 30 hari.'};
+async function lmrDecide(id,ok){
+  const r=(LMR.list||[]).find(x=>x.id===id);if(!r)return;
+  const perm=r.kind==='pc'?r.option.split(':')[2]:null;
+  if(ok&&perm&&LMR_WARN[perm]&&!confirm(r.title+'\n\n'+LMR_WARN[perm]+'\n\nSetujui?'))return;
+  try{const d=await liveApi('POST','/api/capability-requests/'+id+'/'+(ok?'approve':'reject'));toast(ok?(d.request.note||'Disetujui')+' Minta agent mencoba lagi.':'Permintaan ditolak')}catch(e){toast(e.message)}
+  await Promise.all([lmrLoad(),lmaCapsLoad()]);lmaPaint();
+}
 // EPIC-040: per-agent capabilities (internet access).
 async function lmaCapsLoad(){try{const d=await liveApi('GET','/api/console-agents/capabilities');LMA.caps=d.available?Object.fromEntries((d.agents||[]).map(a=>[a.id,a])):null}catch(e){LMA.caps=null}}
 // EPIC-041: Skill & Koneksi, per agent.
@@ -1233,7 +1309,8 @@ async function lmaSkills(id,name){
       ${gReqs.length?gReqs.map(r=>`<div class="list-row"><div class="t"><b>${esc(r.name)}</b><small>${esc(r.email)}</small></div><span class="chip ${r.status==='pending'?'amber':'green'}">${r.status==='pending'?'Menunggu':r.status==='added'?'Ditambahkan':'Terhubung'}</span>${r.status==='pending'?`<button class="btn btn-red btn-sm" data-greq-add="${r.userId}">Sudah ditambahkan</button>`:''}<button class="btn btn-line btn-sm" data-greq-del="${r.userId}" title="Hapus permintaan">Hapus</button></div>`).join(''):'<div class="hint">Belum ada permintaan.</div>'}</div>`};
   const render=()=>{
     const sk=d.skills||[];
-    const ok=sk.filter(k=>k.status==='ready'||k.status==='web');
+    const own=sk.filter(k=>k.origin==='agent');
+    const ok=sk.filter(k=>(k.status==='ready'||k.status==='web')&&k.origin!=='agent');
     const conn=sk.filter(k=>k.status==='connection');
     const term=sk.filter(k=>k.status==='terminal');
     const lbl=k=>LMA_SKILL_ID[k.name]||[k.name,k.description];
@@ -1241,6 +1318,8 @@ async function lmaSkills(id,name){
     const body=tab==='skill'?`
       <div class="hint" style="margin-bottom:8px">${ok.filter(k=>k.enabled).length} dari ${ok.length} skill aktif. Skill berlaku mulai pesan berikutnya.</div>
       ${ok.map(row).join('')}
+      <div style="margin-top:14px"><b style="font-size:13px">Dibuat agent sendiri</b><div class="hint" style="margin:4px 0 6px;line-height:1.6">Agent menyimpan langkah kerja yang berhasil sebagai skill supaya lain kali lebih cepat. Setiap skill dipindai keamanannya sebelum tersimpan.</div>
+        ${own.length?own.map(k=>`<div class="list-row"><div class="t"><b>${esc(k.name)}</b><small>${esc(k.description||'Tanpa deskripsi')}</small></div>${d.canEdit?sw(k.enabled,`data-sk="${esc(k.name)}"`)+`<button class="btn btn-line btn-sm" data-sk-del="${esc(k.name)}" title="Hapus skill">${ic('trash',13)}</button>`:`<span class="chip ${k.enabled?'green':''}">${k.enabled?'Aktif':'Mati'}</span>`}</div>`).join(''):'<div class="hint">Belum ada.</div>'}</div>
       ${conn.length?`<div style="margin-top:14px"><b style="font-size:13px">Butuh koneksi</b>${conn.map(k=>{const [t,dsc]=lbl(k);return `<div class="list-row"><div class="t"><b>${esc(t)}</b><small>${esc(dsc)}</small></div><span class="chip">Setelah ${esc(k.connection==='google'?'Google':k.connection)} terhubung</span></div>`}).join('')}</div>`:''}
       <details style="margin-top:14px"><summary class="hint" style="cursor:pointer">${term.length} skill butuh terminal (belum didukung)</summary><div class="hint" style="margin:8px 0;line-height:1.6">Skill ini menjalankan skrip atau program di server. Terminal sengaja tidak diberikan ke agent demi keamanan.</div>${term.map(k=>`<div class="list-row"><div class="t"><b class="mono" style="font-size:12.5px">${esc(k.name)}</b><small>${esc(k.description)}</small></div></div>`).join('')}</details>`
     :`<div class="hint" style="margin-bottom:10px">Pilih koneksi yang boleh dipakai agent ini. Koneksi melekat ke akun masing-masing pengguna: saat seseorang chat, agent memakai akun miliknya, bukan milik orang lain.</div>
@@ -1270,6 +1349,8 @@ async function lmaSkills(id,name){
         if(el.dataset.cn==='notion'&&el.checked&&nst&&nst.available&&!nst.connected)nOpen=true;
         render();const t=$('#nTok');if(t)t.focus()}catch(e){toast(e.message);el.checked=!el.checked}
     });
+    document.querySelectorAll('[data-sk-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Hapus skill "'+b.dataset.skDel+'" buatan agent? File-nya dipindah ke folder skills-removed di server.'))return;
+      try{const r=await liveApi('DELETE','/api/console-agents/capabilities/'+encodeURIComponent(id)+'/skills/'+encodeURIComponent(b.dataset.skDel));d.skills=r.skills;toast('Skill dihapus');render()}catch(e){toast(e.message)}});
     document.querySelectorAll('[data-sk]').forEach(el=>el.onchange=async()=>{
       try{const r=await liveApi('PUT','/api/console-agents/capabilities/'+encodeURIComponent(id)+'/skills',{name:el.dataset.sk,enabled:el.checked});d.skills=r.skills;toast(el.checked?'Skill diaktifkan':'Skill dimatikan')}catch(e){toast(e.message);el.checked=!el.checked}
     });
@@ -1293,15 +1374,18 @@ function lmaBind(){
   all('[data-lma-on]').forEach(el=>el.onchange=async()=>{
     try{await liveApi('PATCH','/api/console-agents/'+el.dataset.lmaOn,{enabled:el.checked});toast(el.checked?'Agent diaktifkan':'Agent diistirahatkan')}catch(e){toast(e.message)}lmaReload()});
   all('[data-lma-chat]').forEach(b=>b.onclick=()=>livePick(b.dataset.lmaChat||''));
+  all('[data-lma-open]').forEach(b=>b.onclick=()=>ladOpen(b.dataset.lmaOpen));
   all('[data-lma-skills]').forEach(b=>b.onclick=()=>lmaSkills(b.dataset.lmaSkills,b.dataset.name));
   all('[data-lma-web]').forEach(el=>el.onchange=async()=>{
     try{await liveApi('PUT','/api/console-agents/capabilities/'+encodeURIComponent(el.dataset.lmaWeb),{web:el.checked});toast(el.checked?'Akses internet dinyalakan. Berlaku untuk pesan berikutnya.':'Akses internet dimatikan')}catch(e){toast(e.message);el.checked=!el.checked}
     await lmaCapsLoad();lmaPaint()});
   all('[data-lma-edit]').forEach(b=>b.onclick=()=>lmaModal(LMA.agents.find(x=>x.id===b.dataset.lmaEdit)));
   const add=$('#lmaAdd');if(add)add.onclick=()=>lmaModal(null);
+  all('[data-lmr-ok]').forEach(b=>b.onclick=()=>lmrDecide(b.dataset.lmrOk,true));
+  all('[data-lmr-no]').forEach(b=>b.onclick=()=>lmrDecide(b.dataset.lmrNo,false));
   lmapBind();
 }
-function liveMultiAfter(){lmaBind();lmaReload()}
+function liveMultiAfter(){if(LAD.id){ladBind();ladLoad()}else lmaBind();lmaReload()}
 
 // Back from Google's consent page: say how it went, then tidy the address.
 (function(){try{const q=new URLSearchParams(location.search);const g=q.get('google');if(!g)return;
@@ -1429,13 +1513,146 @@ async function lmapSim(){
 function lmapBind(){requestAnimationFrame(lmapDraw);const b=$('#lmapSim');if(b)b.onclick=lmapSim}
 if(TRIAL.live)window.addEventListener('resize',()=>{clearTimeout(LMAP.rt);LMAP.rt=setTimeout(lmapDraw,120)});
 
+/* ================= LIVE AGENT PAGE (EPIC-061) =================
+   One agent, in depth: opened from a card on the Multi Agent page. A side
+   menu (Overview, Profil & Peran, Jadwal, Pengetahuan, Akses & Tools, Kinerja)
+   over GET /api/console-agents/detail/:id. Every number is counted by the
+   server from recorded chats, schedule runs and files; nothing is estimated.
+   Uses LMA, liveApi, livePick, forgeOpen and lmaSkills.
+   Inlined into trial/console.html by scripts/build-trial-page.js. */
+const LAD={id:null,tab:'overview',days:7,data:null,seq:0,next:null};
+const LAD_TABS=[['overview','grid','Overview'],['profil','users','Profil & Peran'],['jadwal','clock','Jadwal'],['pengetahuan','book','Pengetahuan'],['akses','key','Akses & Tools'],['kinerja','zap','Kinerja']];
+const LAD_DAYS='MSSRKJS';
+function ladOpen(id){LAD.id=id||'main';LAD.tab='overview';LAD.data=null;ladPaint();ladLoad()}
+function ladClose(){LAD.id=null;LAD.data=null;lmaPaint()}
+async function ladLoad(){
+  const seq=++LAD.seq,id=LAD.id;if(!id)return;
+  try{const d=await liveApi('GET','/api/console-agents/detail/'+encodeURIComponent(id)+'?days='+LAD.days);if(seq!==LAD.seq||LAD.id!==id)return;LAD.data=d}
+  catch(e){if(seq!==LAD.seq)return;toast(e.message);if(!LAD.data){ladClose();return}}
+  ladPaint();
+}
+function ladPaint(){if(page==='multi'&&LAD.id){$('#content').innerHTML=ladPage();ladBind()}}
+function ladWhen(ms){
+  const d=new Date(ms),n=new Date(),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();
+  const diff=Math.round((day(n)-day(d))/864e5),hm=String(d.getHours()).padStart(2,'0')+'.'+String(d.getMinutes()).padStart(2,'0');
+  return (diff===0?'Hari ini':diff===1?'Kemarin':d.toLocaleDateString('id-ID',{day:'numeric',month:'short'}))+', '+hm;
+}
+function ladSchedDays(s){return s==='0123456'?'Setiap hari':s==='12345'?'Sen–Jum':[...s].map(c=>['Min','Sen','Sel','Rab','Kam','Jum','Sab'][c]).join(', ')}
+function ladSide(a){
+  return `<aside class="lad-side"><div class="lad-face">${agentFace(a,a.enabled?'happy':'sleep')}</div><b class="lad-name">${esc(a.name)}</b><span class="lad-role">${esc(a.role||'Agent')}</span><span class="lad-status ${a.enabled?'on':''}"><i></i>${a.enabled?'Aktif · Siap bekerja':'Istirahat'}</span>
+    <nav class="lad-nav">${LAD_TABS.map(([id,i,t])=>`<button class="${LAD.tab===id?'on':''}" data-lad-tab="${id}">${ic(i,17)}<span>${t}</span></button>`).join('')}</nav><button class="lad-chatbtn" data-lad-chat ${a.enabled?'':'disabled'}>${ic('chat',16)}Chat dengan ${esc(a.name)}</button></aside>`;
+}
+function ladHead(title,sub,right){const a=LAD.data.agent;
+  return `<div class="page-h"><div><h2>${title} <span class="chip ${a.enabled?'green':''}" style="vertical-align:middle"><i class="dot"></i>${a.enabled?'Aktif':'Istirahat'}</span></h2><p>${sub}</p></div><div class="r">${right||''}</div></div>`;
+}
+function ladActRow(x){
+  const tone=x.kind==='run'||x.kind==='decision'?(x.ok?'green':'red'):x.kind==='request'?'amber':'';
+  const i={run:x.ok?'check':'x',output:'doc',file:'upload',request:'key',decision:x.ok?'check':'x'}[x.kind]||'doc';
+  return `<div class="list-row"><span class="lad-ico ${tone}">${ic(i,15)}</span><div class="t"><b>${esc(x.text)}</b>${x.note?`<small>${esc(x.note)}</small>`:''}</div><span class="hint" style="white-space:nowrap">${ladWhen(x.at)}</span></div>`;
+}
+function ladOverview(d){
+  const a=d.agent,c=d.checklist,left=c.total-c.done;
+  const done=d.today.filter(t=>t.state==='done').length,fail=d.today.filter(t=>t.state==='error').length,pend=d.performance.totals.pending;
+  const h=new Date().getHours(),greet=h<11?'Selamat pagi':h<15?'Selamat siang':h<19?'Selamat sore':'Selamat malam';
+  // One sentence from today's real numbers; an idle agent says so.
+  const rest=d.today.length-done-fail;
+  const say=!a.enabled?'Saya sedang istirahat dan tidak menjawab pesan.':
+    (done?`Saya sudah menyelesaikan ${done} pekerjaan hari ini.`:d.today.length?'Belum ada pekerjaan yang selesai hari ini.':'Belum ada pekerjaan terjadwal untuk hari ini.')+
+    (rest?` ${rest} pekerjaan lagi menunggu gilirannya.`:'')+(fail?` ${fail} jadwal gagal dijalankan.`:'')+(pend?` Ada ${pend} hal yang perlu persetujuan Anda.`:'');
+  const st=(i,tone,v,l,tab)=>`<div class="card lad-stat" ${tab?`data-lad-tab="${tab}" role="button" tabindex="0"`:''}><span class="lad-ico ${tone} lg">${ic(i,20)}</span><div><b>${v}</b><small>${l}</small></div></div>`;
+  const state={done:['green','Selesai'],error:['red','Gagal'],scheduled:['blue','Terjadwal'],waiting:['amber','Menunggu']};
+  return `<div class="page-h"><div><h2>Overview</h2><p>Ringkasan pekerjaan, status, dan aktivitas ${esc(a.name)}.</p></div><div class="r"><span class="chip">${ic('clock',13)}${new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'short',year:'numeric'})}</span></div></div>
+  <div class="card lad-hero"><div><h3>${ic('spark',20)} ${greet}, ${esc(TRIAL.first)}.</h3><p>${esc(say)}</p></div><div class="lad-hero-face">${agentFace(a,a.enabled?'happy':'sleep')}</div></div>
+  ${left?`<button class="lad-setupline" data-lad-tab="${(c.items.find(i=>!i.done&&i.tab)||{}).tab||'profil'}"><span class="lad-prog"><i style="width:${c.percent}%"></i></span><b>${c.percent}%</b><span>Siapkan ${esc(a.name)}: ${esc((c.items.find(i=>!i.done)||{}).label||'')}${left>1?` dan ${left-1} lainnya`:''}</span>${ic('arrow',14)}</button>`:''}
+  <div class="lad-stats lad-gap">${st('doc','red',d.today.length,'Tugas hari ini','jadwal')}${st('check','green',done,'Selesai','jadwal')}${st('shield','amber',pend,'Butuh persetujuan','akses')}${st('clock','red',d.stats.schedules,'Tugas rutin aktif','jadwal')}</div>
+  <div class="grid g-main lad-gap"><div class="card"><div class="card-h"><h3>Pekerjaan hari ini</h3><div class="r"><button class="btn btn-ghost btn-sm" data-lad-tab="jadwal">Lihat semua</button></div></div>
+    ${d.today.length?d.today.map(t=>`<div class="list-row"><span class="lad-check ${t.state}">${t.state==='done'?ic('check',13):t.state==='error'?ic('x',13):''}</span><div class="t"><b class="${t.state==='done'?'lad-done':''}">${esc(t.title)}</b><small>${esc(t.time.replace(':','.'))} · ${state[t.state][1]}${t.error?' · '+esc(t.error):''}</small></div>${t.state==='done'?'':`<span class="chip ${state[t.state][0]}">${state[t.state][1]}</span>`}</div>`).join(''):`<div class="hint">${d.schedulesAvailable?'Tidak ada jadwal untuk hari ini.':'Workspace tim belum punya jadwal per agent.'}</div>`}</div>
+   <div class="grid" style="align-content:start"><div class="card"><div class="card-h"><h3>Aktivitas terbaru</h3><div class="r"><button class="btn btn-ghost btn-sm" data-lad-tab="kinerja">Lihat semua</button></div></div>
+      ${d.activity.length?d.activity.slice(0,4).map(ladActRow).join(''):'<div class="hint">Belum ada aktivitas tercatat.</div>'}</div>
+    <div class="card lad-ask"><b>${ic('spark',16)} Ingin mendelegasikan pekerjaan?</b><p class="hint">Cukup beri tahu ${esc(a.name)} lewat chat, misalnya:</p>
+      <form class="lad-askbox" id="ladAsk"><input class="inp" id="ladAskInp" maxlength="300" placeholder="Setiap Jumat, buat laporan penjualan mingguan." ${a.enabled?'':'disabled'} aria-label="Pesan untuk ${esc(a.name)}"><button class="btn btn-red" type="submit" aria-label="Buka chat" ${a.enabled?'':'disabled'}>${ic('arrow',16)}</button></form></div></div></div>`;
+}
+function ladProfil(d){
+  const a=d.agent;
+  return ladHead('Profil & Peran','Nama, peran, dan instruksi kerja '+esc(a.name)+'.',a.editable?`<button class="btn btn-red" data-lad-edit>${ic('gear',15)}Ubah profil</button>`:'')+
+  `<div class="grid g2 lad-gap"><div class="card"><div class="card-h"><h3>Identitas</h3></div><div class="lad-kv"><span>Nama</span><b>${esc(a.name)}</b><span>Peran</span><b>${esc(a.role||'Agent')}</b><span>Status</span><b>${a.enabled?'Aktif':'Istirahat'}</b></div></div>
+   <div class="card"><div class="card-h"><h3>Struktur</h3></div>${a.editable?`<div class="field"><label>Atasan langsung</label><input class="inp" id="ladSup" maxlength="60" value="${esc(a.supervisor||'')}" placeholder="Misalnya CEO"></div><div class="field"><label>Departemen</label><input class="inp" id="ladDep" maxlength="60" value="${esc(a.department||'')}" placeholder="Misalnya Executive Office"></div><button class="btn btn-line btn-sm" id="ladInfoSave">${ic('check',14)}Simpan</button>`:`<div class="hint">${a.id==='main'?'Agent utama tim diatur oleh admin server.':'Hanya admin yang bisa mengubah agent ini.'}</div>`}</div></div>
+  <div class="card lad-gap"><div class="card-h"><h3>Instruksi kerja</h3></div>${a.persona?`<div class="lad-pre">${esc(a.persona)}</div>`:`<div class="hint">${a.id==='main'?'Instruksi agent utama tersimpan di server.':'Belum ada instruksi. Klik Ubah profil untuk menulisnya.'}</div>`}</div>`;
+}
+function ladJadwal(d){
+  return ladHead('Jadwal','Tugas rutin yang dijalankan '+esc(d.agent.name)+' sendiri.',d.schedulesAvailable?`<button class="btn btn-red" data-lad-go="schedule">${ic('clock',15)}Kelola jadwal</button>`:'')+
+  `<div class="card">${d.schedules.length?d.schedules.map(s=>`<div class="list-row"><span class="chip">${esc(s.time.replace(':','.'))}</span><div class="t"><b>${esc(s.title)}</b><small>${ladSchedDays(s.days)}${s.last?' · terakhir '+ladWhen(s.last.at):''}${s.last&&s.last.status==='error'&&s.last.error?' · '+esc(s.last.error):''}</small></div><span class="chip ${!s.enabled?'':s.last&&s.last.status==='error'?'red':'green'}">${!s.enabled?'Mati':s.last&&s.last.status==='error'?'Gagal':'Aktif'}</span></div>`).join(''):`<div class="hint">${d.schedulesAvailable?'Belum ada jadwal untuk agent ini.':'Workspace tim belum punya jadwal per agent. Jadwal tim ada di halaman Schedule & Automation.'}</div>`}</div>`;
+}
+function ladPengetahuan(d){
+  const kb=n=>n>1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
+  return ladHead('Pengetahuan','File di Data Room yang bisa dibaca '+esc(d.agent.name)+'.',`<button class="btn btn-red" data-lad-go="data">${ic('folder',15)}Buka Data Room</button>`)+
+  `<div class="card"><div class="card-h"><h3>${d.stats.knowledge} file</h3><p>${d.knowledge.length<d.stats.knowledge?'Menampilkan '+d.knowledge.length+' terbaru':''}</p></div>
+  ${d.knowledge.length?d.knowledge.map(f=>`<div class="list-row"><span class="lad-ico">${ic(f.source==='agent'?'bot':'doc',15)}</span><div class="t"><b>${esc(f.originalName)}</b><small>${f.source==='agent'?'Dibuat agent':'Diunggah'} · ${kb(f.size)}</small></div><span class="hint" style="white-space:nowrap">${ladWhen(f.at)}</span></div>`).join(''):'<div class="hint">Belum ada file. Unggah dokumen di Data Room supaya agent bisa membacanya.</div>'}</div>`;
+}
+function ladAkses(d){
+  const a=d.agent,pend=d.requests.filter(r=>r.status==='pending');
+  return ladHead('Akses & Tools','Kemampuan yang menyala untuk '+esc(a.name)+'.',`<button class="btn btn-red" data-lad-skills>${ic('spark',15)}Atur Skill & Koneksi</button>`)+
+  (pend.length?`<div class="card lad-gap lad-warn"><div class="card-h"><h3>Permintaan dari agent</h3></div>${pend.map(r=>`<div class="list-row lmr-row"><div class="t"><b>${esc(r.title)}</b>${r.asked?`<small class="lmr-q">“${esc(r.asked)}”</small>`:''}${r.reason?`<small>${esc(r.reason)}</small>`:''}</div>${r.canApprove?`<div class="lmr-act"><button class="btn btn-red btn-sm" data-lad-ok="${r.id}">Setujui</button><button class="btn btn-line btn-sm" data-lad-no="${r.id}">Tolak</button></div>`:'<span class="chip amber">Menunggu admin</span>'}</div>`).join('')}</div>`:'')+
+  `<div class="card"><div class="card-h"><h3>Kemampuan</h3><p>${d.options.filter(o=>o.on).length} dari ${d.options.length} menyala</p></div>
+  ${d.options.length?d.options.map(o=>`<div class="list-row"><span class="lad-ico">${ic(o.id==='web'?'globe':o.id.startsWith('pc:')?'monitor':o.id.startsWith('skill:')?'spark':'link',15)}</span><div class="t"><b>${esc(o.name)}</b><small>${esc(o.desc||'')}</small></div><span class="chip ${o.on?'green':''}">${o.on?'Nyala':'Mati'}</span></div>`).join(''):'<div class="hint">Daftar kemampuan tidak tersedia di server ini.</div>'}</div>`;
+}
+function ladKinerja(d){
+  const p=d.performance,t=p.totals,a=d.agent;
+  const trend=t.prevAnswers?Math.round((t.answers-t.prevAnswers)/t.prevAnswers*100):null;
+  const tile=(i,tone,l,v,sub)=>`<div class="card lad-tile"><span class="lad-ico ${tone} lg">${ic(i,19)}</span><div><small>${l}</small><b>${v}</b><span class="hint">${sub}</span></div></div>`;
+  const max=Math.max(1,...p.series.map(s=>Math.max(s.answers,s.runsOk+s.runsFail)));
+  const dense=p.series.length>10;
+  return ladHead('Kinerja '+esc(a.name),'Dihitung dari percakapan, jadwal, dan file yang tercatat.',`<div class="tabs">${[7,30].map(n=>`<button class="${LAD.days===n?'on':''}" data-lad-days="${n}">${n} hari</button>`).join('')}</div>`)+
+  `<div class="lad-tiles lad-gap">
+    ${tile('chat','green','Pesan dijawab',t.answers,trend===null?'Belum ada pembanding':(trend>=0?'▲ +':'▼ ')+trend+'% vs '+d.days+' hari sebelumnya')}
+    ${tile('check','red','Tingkat berhasil',p.successRate===null?'–':String(p.successRate).replace('.',',')+'%',t.failed+' giliran gagal')}
+    ${tile('clock','blue','Jadwal dijalankan',t.runsOk+' / '+t.runs,t.runsFail?t.runsFail+' gagal':'Tanpa kegagalan')}
+    ${tile('doc','blue','Output dihasilkan',t.outputs,'File buatan agent')}
+    ${tile('shield','amber','Butuh tindakan',t.pending,'Menunggu persetujuan')}</div>
+  <div class="card lad-gap"><div class="card-h"><h3>Aktivitas per hari</h3><div class="r lad-legend"><span><i style="background:var(--red)"></i>Pesan dijawab</span><span><i style="background:var(--red-soft);border:1px solid var(--red)"></i>Jadwal dijalankan</span></div></div>
+    <div class="lad-chart ${dense?'dense':''}">${p.series.map((s,i)=>`<div class="lad-col" title="${s.date}: ${s.answers} pesan, ${s.runsOk+s.runsFail} jadwal"><div class="lad-bars"><i class="a" style="height:${Math.round(s.answers/max*100)}%">${!dense&&s.answers?`<em>${s.answers}</em>`:''}</i><i class="r" style="height:${Math.round((s.runsOk+s.runsFail)/max*100)}%">${!dense&&s.runsOk+s.runsFail?`<em>${s.runsOk+s.runsFail}</em>`:''}</i></div><span>${dense?(i%5===0||i===p.series.length-1?Number(s.date.slice(8)):''):s.day}</span></div>`).join('')}</div></div>
+  <div class="grid g2 lad-gap"><div class="card"><div class="card-h"><h3>Hasil pekerjaan terbaru</h3><div class="r"><button class="btn btn-ghost btn-sm" data-lad-go="data">Lihat semua</button></div></div>
+      ${d.outputs.length?d.outputs.map(f=>`<div class="list-row"><span class="lad-ico red">${ic('doc',15)}</span><div class="t"><b>${esc(f.originalName)}</b><small>${ladWhen(f.at)}</small></div></div>`).join(''):'<div class="hint">Agent belum membuat file.</div>'}</div>
+    <div class="card"><div class="card-h"><h3>Log aktivitas</h3></div>${d.activity.length?`<div class="lad-log">${d.activity.map(ladActRow).join('')}</div>`:'<div class="hint">Belum ada aktivitas tercatat.</div>'}</div></div>
+  <p class="hint" style="margin-top:14px">Reddie belum mengukur waktu yang dihemat atau ketepatan waktu, jadi angka itu tidak ditampilkan.</p>`;
+}
+function ladPage(){
+  const d=LAD.data;
+  const known=LAD.id==='main'?{id:'main',name:S.agent.name,role:'Agent utama tim',enabled:true}:(LMA.agents.find(x=>x.id===LAD.id)||{id:LAD.id,name:'Agent',enabled:true});
+  const a=d?d.agent:known;
+  const body=!d?'<div class="card empty">Memuat data agent…</div>':({overview:ladOverview,profil:ladProfil,jadwal:ladJadwal,pengetahuan:ladPengetahuan,akses:ladAkses,kinerja:ladKinerja}[LAD.tab]||ladOverview)(d);
+  return `<div class="lad-crumb"><button class="btn btn-ghost btn-sm" data-lad-back aria-label="Kembali ke Multi Agent">${ic('arrow',14)}Multi Agent</button><span>/</span><b>${esc(a.name)}</b></div>
+  <div class="lad">${ladSide(a)}<div class="lad-main">${body}</div></div>`;
+}
+function ladBind(){
+  const all=s=>document.querySelectorAll(s),d=LAD.data,a=d&&d.agent;
+  all('[data-lad-back]').forEach(b=>b.onclick=ladClose);
+  all('[data-lad-tab]').forEach(b=>{const f=()=>{LAD.tab=b.dataset.ladTab;ladPaint();$('#content').scrollTop=0};b.onclick=f;if(b.getAttribute('role')==='button')b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
+  all('[data-lad-go]').forEach(b=>b.onclick=()=>{const p=b.dataset.ladGo;LAD.id=null;go(p)});
+  all('[data-lad-days]').forEach(b=>b.onclick=()=>{LAD.days=Number(b.dataset.ladDays);ladLoad()});
+  all('[data-lad-chat]').forEach(b=>b.onclick=()=>livePick(LAD.id==='main'?'':LAD.id));
+  const ask=$('#ladAsk');if(ask)ask.onsubmit=e=>{e.preventDefault();const v=$('#ladAskInp').value.trim();livePick(LAD.id==='main'?'':LAD.id);
+    if(v)setTimeout(()=>{const i=$('#chatInp');if(i){i.value=v;i.focus()}},60)};
+  all('[data-lad-edit]').forEach(b=>b.onclick=()=>{const x=LMA.agents.find(y=>y.id===LAD.id);if(x)forgeOpen(x)});
+  all('[data-lad-skills]').forEach(b=>b.onclick=()=>lmaSkills(LAD.id,a.name));
+  const dec=async(id,ok)=>{const r=d.requests.find(x=>x.id===id);if(!r)return;const perm=r.kind==='pc'?r.option.split(':')[2]:null;
+    if(ok&&perm&&LMR_WARN[perm]&&!confirm(r.title+'\n\n'+LMR_WARN[perm]+'\n\nSetujui?'))return;
+    try{const o=await liveApi('POST','/api/capability-requests/'+id+'/'+(ok?'approve':'reject'));toast(ok?(o.request.note||'Disetujui')+' Minta agent mencoba lagi.':'Permintaan ditolak')}catch(e){toast(e.message)}
+    lmrLoad();lmaCapsLoad();ladLoad()};
+  all('[data-lad-ok]').forEach(b=>b.onclick=()=>dec(b.dataset.ladOk,true));
+  all('[data-lad-no]').forEach(b=>b.onclick=()=>dec(b.dataset.ladNo,false));
+  const sv=$('#ladInfoSave');if(sv)sv.onclick=async()=>{sv.disabled=true;
+    try{await liveApi('PATCH','/api/console-agents/'+LAD.id,{supervisor:$('#ladSup').value,department:$('#ladDep').value});toast('Informasi agent disimpan')}catch(e){toast(e.message)}
+    ladLoad()};
+}
+
 /* ================= LIVE HOME + NOT-YET PAGES (EPIC-031) =================
    Only on /console: Beranda from /api/console/summary and /healthz; the pages
    that are not connected yet (WhatsApp, Telegram, Local Connection) say so
    instead of showing sample data; the Office carries a "sample" note; the
    bell and the user menu show real things. Uses liveApi from live-chat.js.
    Inlined into trial/console.html by scripts/build-trial-page.js. */
-const LHOME={data:null,hermes:null,loaded:false};
+const LHOME={data:null,hermes:null,agent:null,loaded:false};
 const lhAgo=ms=>{const m=Math.round((Date.now()-ms)/60000);if(m<1)return 'baru saja';if(m<60)return m+' mnt';const h=Math.round(m/60);if(h<24)return h+' jam';return new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short'}).format(ms)};
 const lhName=id=>String(id||'').charAt(0).toUpperCase()+String(id||'').slice(1);
 function lhActivityRow(a){
@@ -1443,7 +1660,24 @@ function lhActivityRow(a){
   const sub=a.kind==='routine'?(a.status==='done'?'Selesai':a.status==='error'?'Gagal':'Berjalan')+' · '+lhName(a.agent):lhName(a.agent);
   return `<div class="list-row"><div class="ico-box ${k[1]}">${ic(k[0],18)}</div><div class="t"><b>${esc(k[2]+a.title)}</b><small>${esc(sub)}</small></div><span class="hint">${lhAgo(a.at)}</span></div>`;
 }
+// EPIC-061: Beranda is the overview of the account's main agent (the team's
+// main agent; on a trial account its first active agent). An account without
+// an agent, or a server that cannot say, keeps the set-up page below.
+const lhAgentId=()=>TRIAL.role==='trial'?((LMA.agents.find(a=>a.enabled)||LMA.agents[0]||{}).id||null):'main';
 function liveHomePage(){
+  if(!LHOME.loaded)return '<div class="card empty">Memuat…</div>';
+  const d=LHOME.agent,ts=TRIAL.trial||{};
+  if(!d)return liveHomeSetup();
+  return ladOverview(d)+(TRIAL.role==='trial'?`<p class="hint" style="margin-top:14px">Akun trial ${ts.expired?'sudah berakhir':'aktif '+ts.daysLeft+' hari lagi'}. ${(LHOME.data&&LHOME.data.today.questions)||ts.messagesToday||0} dari ${ts.dailyLimit||50} pesan terpakai hari ini.</p>`:'');
+}
+function lhBind(){
+  const d=LHOME.agent;if(!d||page!=='home')return;
+  const id=d.agent.id,all=s=>document.querySelectorAll('#content '+s),chat=()=>livePick(id==='main'?'':id);
+  all('[data-lad-tab]').forEach(b=>{const f=()=>{LAD.next={id,tab:b.dataset.ladTab};go('multi')};b.onclick=f;if(b.getAttribute('role')==='button')b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
+  all('[data-lad-go]').forEach(b=>b.onclick=()=>go(b.dataset.ladGo));
+  const ask=$('#ladAsk');if(ask)ask.onsubmit=e=>{e.preventDefault();const v=$('#ladAskInp').value.trim();chat();if(v)setTimeout(()=>{const i=$('#chatInp');if(i){i.value=v;i.focus()}},60)};
+}
+function liveHomeSetup(){
   const d=LHOME.data,h=LHOME.hermes,name=S.agent.name;
   const v=x=>d?x:'…';
   const tr=TRIAL.role==='trial',ts=TRIAL.trial||{};
@@ -1504,8 +1738,11 @@ async function liveHomeAfter(){
   const [s,hz]=await Promise.all([
     liveApi('GET','/api/console/summary').catch(e=>{toast(e.message);return null}),
     fetch('/healthz',{credentials:'same-origin'}).then(r=>r.json()).catch(()=>null)]);
+  if(!LMA.loaded){try{await lmaLoad()}catch(e){}}
+  const id=lhAgentId();
+  LHOME.agent=id?await liveApi('GET','/api/console-agents/detail/'+encodeURIComponent(id)).catch(()=>null):null;
   LHOME.data=s;LHOME.hermes=!!(hz&&hz.hermes==='ok');LHOME.loaded=true;
-  if(page==='home')$('#content').innerHTML=liveHomePage();
+  if(page==='home'){$('#content').innerHTML=liveHomePage();lhBind()}
   lwzAutoOpen();
 }
 /* Pages that are not connected yet: what they will do, no sample data. */

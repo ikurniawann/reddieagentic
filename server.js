@@ -42,6 +42,7 @@ const { createTrialAccounts, MAX_AGENTS: TRIAL_MAX_AGENTS } = require('./lib/tri
 const { createGoogleSso } = require('./lib/google-sso');
 const { createMailer, verificationEmail } = require('./lib/mailer');
 const { createLocalBridge, ensureHermesMcp } = require('./lib/local-bridge');
+const { createSelfImprove } = require('./lib/self-improve');
 const { createGoogleConnect } = require('./lib/google-connect');
 const { createAppsConnect } = require('./lib/apps-connect');
 const { createAgentSchedules } = require('./lib/agent-schedules');
@@ -270,6 +271,8 @@ const appsConnect = createAppsConnect({
   allowUser: (u) => !trialAccounts.isTrial(u),
   onEvent: (event, username, detail) => audit.record(db, { event, username, ip: 'web', detail })
 });
+// EPIC-060: an agent asks its owner for capabilities it lacks (/mcp/improve).
+const selfImprove = createSelfImprove({ db, onEvent: (event, username, detail) => audit.record(db, { event, username, ip: 'web', detail }) });
 let LOCAL_MCP_SECRET = '';
 if (LOCAL_ON) {
   const keyFile = path.join(path.dirname(process.env.CHAT_DB_PATH || path.join(__dirname, 'data', 'chat-center.db')), 'local-mcp.key');
@@ -288,7 +291,7 @@ if (LOCAL_ON) {
   // EPIC-046: the trial Hermes gets the PC server only (no Google or Notion for trial).
   if (process.env.CHAT_TRIAL_HERMES_DATA) {
     try {
-      const r = ensureHermesMcp({ dataDir: process.env.CHAT_TRIAL_HERMES_DATA, url: process.env.CHAT_LOCAL_MCP_URL || 'http://app:4010/mcp/local', secret: LOCAL_MCP_SECRET, servers: ['local'] });
+      const r = ensureHermesMcp({ dataDir: process.env.CHAT_TRIAL_HERMES_DATA, url: process.env.CHAT_LOCAL_MCP_URL || 'http://app:4010/mcp/local', secret: LOCAL_MCP_SECRET, servers: ['local', 'improve'] });
       if (r.updated.length) console.log('local bridge: MCP ditambahkan ke profil Hermes trial ' + r.updated.join(', ') + ' (berlaku setelah Hermes trial restart)');
       if (r.skipped.length) console.warn('local bridge: profil trial punya mcp_servers sendiri, dilewati: ' + r.skipped.join(', '));
     } catch (e) { console.error('local bridge: gagal menulis config Hermes trial:', e.message); }
@@ -323,6 +326,7 @@ const api = createApi({
   localBridge,
   googleConnect,
   appsConnect,
+  selfImprove: LOCAL_MCP_SECRET ? selfImprove : null,
   // EPIC-040: agent capabilities are switched on these Hermes profiles.
   hermesData: process.env.CHAT_HERMES_DATA || null,
   agents: AGENTS,
@@ -485,7 +489,7 @@ const googleSso = createGoogleSso({
 // The only API routes a trial account can reach.
 const TRIAL_ALLOW = [
   /^\/api\/conversations(\/|$)/, /^\/api\/files\//, /^\/api\/agents\/[^/]+\/files(\/|$)/,
-  /^\/api\/dataroom\/folders(\/|$)/, /^\/api\/console\/summary$/, /^\/api\/office$/, /^\/api\/brain(\/|$)/, /^\/api\/console-agents(\/|$)/, /^\/api\/trial\//
+  /^\/api\/dataroom\/folders(\/|$)/, /^\/api\/console\/summary$/, /^\/api\/office$/, /^\/api\/brain(\/|$)/, /^\/api\/console-agents(\/|$)/, /^\/api\/capability-requests(\/|$)/, /^\/api\/trial\//
 ];
 let trialCtx = null;
 if (TRIAL_SIGNUP) {
@@ -503,7 +507,8 @@ if (TRIAL_SIGNUP) {
       db, gateway: createGateway({ url: process.env.CHAT_TRIAL_HERMES_URL || GATEWAY, key: HERMES_API_KEY }),
       agents: [CONSOLE_AGENT], mediaDir: tMedia, agentFiles: tFiles, folders: tFolders, consoleAgents: tAgents,
       workspace: 'trial', allow: TRIAL_ALLOW, trialAccounts, hermesData: process.env.CHAT_TRIAL_HERMES_DATA || null,
-      localBridge   // EPIC-046: the trial account's own PC
+      localBridge,   // EPIC-046: the trial account's own PC
+      selfImprove: LOCAL_MCP_SECRET ? selfImprove : null
     })
   };
 }
@@ -1266,6 +1271,7 @@ const server = http.createServer((req, res) => {
   if (localBridge && urlNoQuery === '/mcp/local') { handleLocalMcp(req, res, localBridge); return; }
   if (LOCAL_MCP_SECRET && urlNoQuery === '/mcp/google') { handleLocalMcp(req, res, googleConnect); return; }
   if (LOCAL_MCP_SECRET && urlNoQuery === '/mcp/apps') { handleLocalMcp(req, res, appsConnect); return; }
+  if (LOCAL_MCP_SECRET && urlNoQuery === '/mcp/improve') { handleLocalMcp(req, res, selfImprove); return; }
   if (localBridge && urlNoQuery.startsWith('/local/')) { handleLocalBridge(req, res, urlNoQuery); return; }
 
   // Integrations (EPIC-013): /api/v1/ uses an API key, not a login session.

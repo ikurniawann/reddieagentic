@@ -4,7 +4,7 @@
    instead of showing sample data; the Office carries a "sample" note; the
    bell and the user menu show real things. Uses liveApi from live-chat.js.
    Inlined into trial/console.html by scripts/build-trial-page.js. */
-const LHOME={data:null,hermes:null,loaded:false};
+const LHOME={data:null,hermes:null,agent:null,loaded:false};
 const lhAgo=ms=>{const m=Math.round((Date.now()-ms)/60000);if(m<1)return 'baru saja';if(m<60)return m+' mnt';const h=Math.round(m/60);if(h<24)return h+' jam';return new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short'}).format(ms)};
 const lhName=id=>String(id||'').charAt(0).toUpperCase()+String(id||'').slice(1);
 function lhActivityRow(a){
@@ -12,7 +12,24 @@ function lhActivityRow(a){
   const sub=a.kind==='routine'?(a.status==='done'?'Selesai':a.status==='error'?'Gagal':'Berjalan')+' · '+lhName(a.agent):lhName(a.agent);
   return `<div class="list-row"><div class="ico-box ${k[1]}">${ic(k[0],18)}</div><div class="t"><b>${esc(k[2]+a.title)}</b><small>${esc(sub)}</small></div><span class="hint">${lhAgo(a.at)}</span></div>`;
 }
+// EPIC-061: Beranda is the overview of the account's main agent (the team's
+// main agent; on a trial account its first active agent). An account without
+// an agent, or a server that cannot say, keeps the set-up page below.
+const lhAgentId=()=>TRIAL.role==='trial'?((LMA.agents.find(a=>a.enabled)||LMA.agents[0]||{}).id||null):'main';
 function liveHomePage(){
+  if(!LHOME.loaded)return '<div class="card empty">Memuat…</div>';
+  const d=LHOME.agent,ts=TRIAL.trial||{};
+  if(!d)return liveHomeSetup();
+  return ladOverview(d)+(TRIAL.role==='trial'?`<p class="hint" style="margin-top:14px">Akun trial ${ts.expired?'sudah berakhir':'aktif '+ts.daysLeft+' hari lagi'}. ${(LHOME.data&&LHOME.data.today.questions)||ts.messagesToday||0} dari ${ts.dailyLimit||50} pesan terpakai hari ini.</p>`:'');
+}
+function lhBind(){
+  const d=LHOME.agent;if(!d||page!=='home')return;
+  const id=d.agent.id,all=s=>document.querySelectorAll('#content '+s),chat=()=>livePick(id==='main'?'':id);
+  all('[data-lad-tab]').forEach(b=>{const f=()=>{LAD.next={id,tab:b.dataset.ladTab};go('multi')};b.onclick=f;if(b.getAttribute('role')==='button')b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
+  all('[data-lad-go]').forEach(b=>b.onclick=()=>go(b.dataset.ladGo));
+  const ask=$('#ladAsk');if(ask)ask.onsubmit=e=>{e.preventDefault();const v=$('#ladAskInp').value.trim();chat();if(v)setTimeout(()=>{const i=$('#chatInp');if(i){i.value=v;i.focus()}},60)};
+}
+function liveHomeSetup(){
   const d=LHOME.data,h=LHOME.hermes,name=S.agent.name;
   const v=x=>d?x:'…';
   const tr=TRIAL.role==='trial',ts=TRIAL.trial||{};
@@ -73,8 +90,11 @@ async function liveHomeAfter(){
   const [s,hz]=await Promise.all([
     liveApi('GET','/api/console/summary').catch(e=>{toast(e.message);return null}),
     fetch('/healthz',{credentials:'same-origin'}).then(r=>r.json()).catch(()=>null)]);
+  if(!LMA.loaded){try{await lmaLoad()}catch(e){}}
+  const id=lhAgentId();
+  LHOME.agent=id?await liveApi('GET','/api/console-agents/detail/'+encodeURIComponent(id)).catch(()=>null):null;
   LHOME.data=s;LHOME.hermes=!!(hz&&hz.hermes==='ok');LHOME.loaded=true;
-  if(page==='home')$('#content').innerHTML=liveHomePage();
+  if(page==='home'){$('#content').innerHTML=liveHomePage();lhBind()}
   lwzAutoOpen();
 }
 /* Pages that are not connected yet: what they will do, no sample data. */
