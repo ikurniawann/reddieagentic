@@ -75,6 +75,7 @@ riwayat tersimpan di server, dan agent yang benar-benar membantu kerja tim.
 | [EPIC-060](EPIC-060-self-improvement.md)               | Phase 4 | Agent belajar sendiri dan meminta kemampuan yang belum ada | P2 | ready-for-qa |
 | [EPIC-061](EPIC-061-agent-page.md)                     | Phase 4 | Halaman per agent dan Beranda baru | P2 | ready-for-qa |
 | [EPIC-062](EPIC-062-cara-kerja.md)                     | Phase 4 | Cara Kerja agent: SOP jadi skill, peraturan kerja | P2 | ready-for-qa |
+| [EPIC-063](EPIC-063-pekerjaan-kewenangan.md)          | Phase 4 | Berikan tugas ke agent, kewenangan per aksi | P2 | ready-for-qa |
 
 **Definition of MVP:** selesainya EPIC-000 → EPIC-002.
 

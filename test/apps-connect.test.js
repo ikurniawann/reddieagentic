@@ -179,6 +179,26 @@ test('a write is proposed, refused in the same turn, and runs after the member a
   assert.strictEqual(no.appended[0].children[0].paragraph.rich_text[0].text.content, 'Catatan rapat 30 Nov');
 });
 
+test('EPIC-063: writing to Notion can be switched off for an agent', async () => {
+  const A = '/api/console-agents/authority/main';
+  let r = await srv.json(a, 'PUT', A, { action: 'notion:write', mode: 'deny' });
+  assert.strictEqual(r.status, 200, JSON.stringify(r.body));
+  assert.strictEqual(r.body.actions.find((x) => x.id === 'notion:write').mode, 'deny');
+  const conv = (await srv.json(a, 'POST', '/api/conversations', { agentId: 'reddie' })).body.conversation;
+  const pages = no.pages.length;
+  let propose;
+  onTurn = async (t) => { propose = await tool('notion_propose', { session: keyOf(t), kind: 'create_page', parent: DB, title: 'Dilarang', content: 'x' }); return 'ok'; };
+  await send(a, conv.id, 'catat di notion');
+  assert.ok(propose.error && /tidak mengizinkan/.test(propose.text), propose.text);
+  assert.strictEqual(no.pages.length, pages);
+
+  await srv.json(a, 'PUT', A, { action: 'notion:write', mode: 'ask' });
+  onTurn = async (t) => { propose = await tool('notion_propose', { session: keyOf(t), kind: 'create_page', parent: DB, title: 'Boleh', content: 'x' }); return 'ok'; };
+  await send(a, conv.id, 'catat lagi');
+  onTurn = null;
+  assert.ok(!propose.error, propose.text);
+});
+
 test('someone without Notion gets no line; disconnect removes it', async () => {
   const conv = (await srv.json(b, 'POST', '/api/conversations', { agentId: 'reddie' })).body.conversation;
   let seen;
