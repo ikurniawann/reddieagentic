@@ -12,7 +12,7 @@ function lwaPaint(){if(page==='wa'){$('#content').innerHTML=liveWaPage();lwaBind
 async function lwaPut(body,msg){try{LWA.d=await liveApi('PUT','/api/whatsapp',body);lwaSync();lwaPaint();if(msg)toast(msg)}catch(e){toast(e.message)}}
 
 function liveWaPage(){
-  const head=chip=>`<div class="page-h"><div><h2>WhatsApp Integrations</h2><p>Tautkan nomor WhatsApp khusus sebagai asisten. Pesan dijawab agent yang sama dengan di console, dan semua chat masuk bisa diringkas di WA Summary.</p></div><div class="r">${chip||''}</div></div>`;
+  const head=chip=>`<div class="page-h"><div><h2>WhatsApp Integrasi</h2><p>Tautkan nomor WhatsApp khusus sebagai asisten. Pesan dijawab agent yang sama dengan di console, dan semua chat masuk bisa diringkas di WhatsApp Summary.</p></div><div class="r">${chip||''}</div></div>`;
   if(!LWA.loaded)return head()+'<div class="card"><div class="empty">Memuat…</div></div>';
   const D=LWA.d;
   if(!D.available)return head()+`<div class="card"><div class="empty">${esc(D.error||'WhatsApp belum diaktifkan di server ini.')}</div></div>`;
@@ -28,7 +28,7 @@ function liveWaPage(){
       :`<b style="font-size:16px">Tautkan nomor WhatsApp</b>
         <div class="hint" style="margin:8px 0 14px;line-height:1.7">Pakai <b>nomor khusus untuk bot</b>, bukan nomor pribadi. Penautan memakai fitur perangkat tertaut (seperti WhatsApp Web) lewat library tidak resmi, jadi WhatsApp bisa memblokir nomor yang terlihat seperti bot.</div>
         ${ag.length?`<div class="field"><label>Agent yang menjawab</label><select class="inp" id="lwaAgent">${ag.map(a=>`<option value="${esc(a.personaId||'')}">${esc(a.name)}</option>`).join('')}</select></div>`:'<div class="hint" style="margin-bottom:12px">Buat agent dulu di Multi Agent.</div>'}
-        <div class="hint" style="margin-bottom:14px">Semua pesan masuk ke nomor ini disimpan untuk <b>WA Summary</b>. Bisa dimatikan kapan saja setelah tertaut.</div>
+        <div class="hint" style="margin-bottom:14px">Semua pesan masuk ke nomor ini disimpan untuk <b>WhatsApp Summary</b>. Bisa dimatikan kapan saja setelah tertaut.</div>
         <button class="btn btn-red" id="lwaPair" ${ag.length?'':'disabled'}>${ic('wa')}Tampilkan QR</button>`}
         ${D.error?`<div class="hint" style="margin-top:12px;color:var(--red)">${esc(D.error)}</div>`:''}</div>
       <div class="card"><div class="card-h"><div><h3>Cara kerjanya</h3></div></div><div class="hint" style="line-height:1.8">Server Reddie menautkan nomor bot sebagai perangkat, membaca pesan masuk, meneruskannya ke agent, lalu membalas dari nomor itu.<br><br>Yang dibalas: kamu sendiri (setelah menghubungkan WhatsApp pribadimu) dan nomor yang kamu izinkan. Pengirim lain mendapat satu pesan pemberitahuan per hari dan muncul di "Minta izin". Di grup, bot hanya menjawab kalau disebut atau dibalas.</div></div></div>`;
@@ -48,7 +48,7 @@ function liveWaPage(){
         :L?`<div class="hint" style="margin-bottom:10px">Dari WhatsApp <b>pribadimu</b>, kirim kode ini ke ${esc(lwaPhone(L.phone))}, lalu klik <b>Ini saya</b> pada permintaan atas nomormu di "Minta izin". Berlaku 10 menit. <b>Jangan bagikan kode ini</b>; untuk orang lain pakai "Bagikan bot".</div><div class="cmd"><code style="font-size:20px;letter-spacing:2px" id="lwaCode">${esc(L.code)}</code><button id="lwaCodeCp" title="Salin">${ic('copy',16)}</button></div><a class="btn btn-red" style="margin-top:12px;text-decoration:none;display:inline-flex" href="${esc(L.url)}" target="_blank" rel="noopener">${ic('wa',16)}Kirim lewat WhatsApp</a>`
         :`${D.requests&&D.requests.length?`<div class="hint" style="margin-bottom:10px">Sudah mengirim pesan ke nomor bot? Klik <b>Ini saya</b> pada daftar "Minta izin".</div>`:''}<button class="btn btn-red" id="lwaLink">${ic('link',16)}Buat kode penghubung</button><div class="hint" style="margin-top:8px">Khusus untuk WhatsApp kamu sendiri.</div>`}
       </div>
-      <div class="card"><div class="card-h"><div><h3>Simpan pesan untuk WA Summary</h3><p>Semua pesan masuk ke nomor bot, termasuk grup, disimpan di server untuk diringkas.</p></div><div class="r">${sw(b.storeAll,'id="lwaStore"')}</div></div>
+      <div class="card"><div class="card-h"><div><h3>Simpan pesan untuk WhatsApp Summary</h3><p>Semua pesan masuk ke nomor bot, termasuk grup, disimpan di server untuk diringkas.</p></div><div class="r">${sw(b.storeAll,'id="lwaStore"')}</div></div>
         <div class="hint">Mematikan ini menghentikan penyimpanan. Kamu bisa sekalian menghapus pesan yang sudah tersimpan.</div></div>
     </div>
     <div>
@@ -106,11 +106,11 @@ function liveWaAfter(){
   },2500);
 }
 
-/* ---------- WA Summary ---------- */
+/* ---------- WhatsApp Summary ---------- */
 async function lwaSumLoad(){try{LWA.sum=await liveApi('GET','/api/whatsapp/summary?range='+LWA.range)}catch(e){LWA.sum={error:e.message}}}
 function liveWaSumPage(){
   const tabs=`<div class="tabs">${LTG_RANGES.map(([k,l])=>`<button class="${LWA.range===k?'on':''}" data-lwa-range="${k}">${l}</button>`).join('')}</div>`;
-  const head=`<div class="page-h"><div><h2>WA Summary</h2><p>Ringkasan semua chat yang masuk ke nomor WhatsApp bot kamu.</p></div><div class="r">${tabs}</div></div>`;
+  const head=`<div class="page-h"><div><h2>WhatsApp Summary</h2><p>Ringkasan semua chat yang masuk ke nomor WhatsApp bot kamu.</p></div><div class="r">${tabs}</div></div>`;
   const s=LWA.sum;
   if(!s)return head+'<div class="card"><div class="empty">Memuat…</div></div>';
   if(s.error)return head+`<div class="card"><div class="empty">${esc(s.error)}</div></div>`;
@@ -120,7 +120,7 @@ function liveWaSumPage(){
   const aiByTitle=t=>ai&&ai.chats?ai.chats.find(c=>c.title===t):null;
   const avg=st.avgReplySec==null?'—':st.avgReplySec<90?st.avgReplySec+' dtk':Math.round(st.avgReplySec/60)+' mnt';
   const note=!s.linked?['Nomor WhatsApp belum ditautkan','Tautkan nomor bot dulu. Ringkasan muncul setelah ada pesan masuk.','Hubungkan']
-    :!s.storing?['Penyimpanan pesan sedang mati','Pesan baru tidak disimpan, jadi tidak ikut diringkas. Nyalakan di WA Integrations.','Atur']:null;
+    :!s.storing?['Penyimpanan pesan sedang mati','Pesan baru tidak disimpan, jadi tidak ikut diringkas. Nyalakan di WhatsApp Integrasi.','Atur']:null;
   return head+`
   ${note?`<div class="card" style="margin-bottom:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div class="ico-box amber">${ic('help')}</div><div style="flex:1"><b>${note[0]}</b><div class="hint">${note[1]}</div></div><button class="btn btn-red btn-sm" data-go="wa">${note[2]}</button></div>`:''}
   <div class="grid g4 keep" style="margin-bottom:16px">${[['chat','Pesan masuk',st.messages],['users','Chat aktif',st.chats],['bot','Dibalas agent',st.replies],['clock','Rata-rata balas',avg]].map(([i,l,v])=>`<div class="card stat"><div class="top"><div class="ico-box green">${ic(i)}</div></div><div><div class="v">${v}</div><div class="l">${l}</div></div></div>`).join('')}</div>

@@ -57,7 +57,7 @@ function lwzBody(s){
   if(s==='channel')return `<h2>Ngobrol lewat mana?</h2><p class="sub">Agent langsung bisa diajak ngobrol lewat Console. WhatsApp bisa kamu tautkan tepat setelah agent aktif. Telegram menyusul dari menunya.</p>
     <div class="ch-card on" style="margin-bottom:14px"><div class="row"><div class="ico-box green">${ic('chat')}</div><div style="flex:1"><b>Console</b><div class="hint">Chat, kirim file, dan beri tugas langsung dari sini</div></div><span class="chip green">${ic('check',12)}Aktif</span></div></div>
     <div class="ch-card" style="margin-bottom:14px"><div class="row"><div class="ico-box">${ic('wa')}</div><div style="flex:1"><b>WhatsApp</b><div class="hint">Tautkan nomor khusus bot sebagai perangkat (seperti WhatsApp Web). Langkah ini muncul setelah agent aktif.</div></div><span class="chip">Berikutnya</span></div></div>
-    <div class="ch-card"><div class="row"><div class="ico-box">${ic('tg')}</div><div style="flex:1"><b>Telegram</b><div class="hint">Pakai bot dari @BotFather. Hubungkan di menu Telegram Integrations setelah agent aktif.</div></div><span class="chip">Nanti</span></div></div>`;
+    <div class="ch-card"><div class="row"><div class="ico-box">${ic('tg')}</div><div style="flex:1"><b>Telegram</b><div class="hint">Pakai bot dari @BotFather. Hubungkan di menu Telegram Integrasi setelah agent aktif.</div></div><span class="chip">Nanti</span></div></div>`;
   if(s==='wa')return lwzWaBody();
   if(s==='tour')return `<h2>Mau keliling sebentar?</h2><p class="sub">Tour singkat menunjukkan menu utama console satu per satu. Kamu bisa mengulangnya kapan saja lewat tombol <b>Tour</b> di kanan atas.</p>
     <div class="preview-agent"><span class="mas">${lwzFace()}</span><div><b style="font-size:18px">${esc(a.name)} siap bekerja</b><div class="hint">${LTOUR_STEPS.length} langkah · sekitar satu menit</div></div></div>`;
@@ -66,18 +66,18 @@ function lwzBody(s){
     <div class="preview-agent"><span class="mas">${lwzFace()}</span><div><b style="font-size:20px">${esc(a.name)}</b><div class="hint">${esc(a.role)} · siap bekerja</div></div></div>`;
   return `<h2>Siap diaktifkan 🎉</h2><p class="sub">Cek lagi ringkasannya. Setelah aktif, ${esc(a.name)} langsung bisa diajak ngobrol di Console.</p>
     <div class="preview-agent" style="margin-bottom:12px"><span class="mas">${lwzFace()}</span><div><b style="font-size:20px">${esc(a.name)}</b><div class="hint">${esc(a.role)} · ${esc((FORGE_STYLES[a.style]||{}).t||'')}</div>${a.persona?`<div class="hint" style="margin-top:4px;max-width:480px">${esc(a.persona)}</div>`:''}</div></div>
-    ${[['spark','AI Brain','Reddie AI · disediakan Reddie',true],['folder','Folder Data Room','Folder "'+a.name+'" dibuat otomatis',true],['chat','Console','Aktif',true],['wa','WhatsApp','Ditautkan di langkah berikutnya',false],['tg','Telegram','Hubungkan di menu Telegram Integrations',false]].map(([i,t,sub,ok])=>`<div class="sum-row"><div class="ico-box ${ok?'green':'amber'}">${ic(i,18)}</div><div class="t"><b>${t}</b><small>${esc(sub)}</small></div>${ok?`<span class="chip green">${ic('check',12)}OK</span>`:`<span class="chip">${i==='wa'?'Berikutnya':'Nanti'}</span>`}</div>`).join('')}`;
+    ${[['spark','AI Brain','Reddie AI · disediakan Reddie',true],['folder','Folder Data Room','Folder "'+a.name+'" dibuat otomatis',true],['chat','Console','Aktif',true],['wa','WhatsApp','Ditautkan di langkah berikutnya',false],['tg','Telegram','Hubungkan di menu Telegram Integrasi',false]].map(([i,t,sub,ok])=>`<div class="sum-row"><div class="ico-box ${ok?'green':'amber'}">${ic(i,18)}</div><div class="t"><b>${t}</b><small>${esc(sub)}</small></div>${ok?`<span class="chip green">${ic('check',12)}OK</span>`:`<span class="chip">${i==='wa'?'Berikutnya':'Nanti'}</span>`}</div>`).join('')}`;
 }
 
-/* WhatsApp step (EPIC-049): the same pairing as the WA Integrations page
+/* WhatsApp step (EPIC-049): the same pairing as the WhatsApp Integrasi page
    (/api/whatsapp), with the new agent as the one that answers. */
 function lwzWaBody(){
   const D=LWZ.wa,a=LWZ.agent;
-  const h=`<h2>Tautkan WhatsApp</h2><p class="sub">Hubungkan nomor WhatsApp khusus bot supaya ${esc(a.name||'agent')} bisa diajak ngobrol dari HP. Kamu bisa melewati langkah ini dan menautkannya nanti di menu WA Integrations.</p>`;
+  const h=`<h2>Tautkan WhatsApp</h2><p class="sub">Hubungkan nomor WhatsApp khusus bot supaya ${esc(a.name||'agent')} bisa diajak ngobrol dari HP. Kamu bisa melewati langkah ini dan menautkannya nanti di menu WhatsApp Integrasi.</p>`;
   if(!D)return h+'<div class="empty">Memuat status WhatsApp…</div>';
   if(!D.available)return h+`<div class="empty">${esc(D.error||'WhatsApp belum diaktifkan di server ini.')}</div>`;
   if(D.linked){const b=D.bot||{};return h+`<div class="ok-box">${ic('check')}Nomor ${esc(lwaPhone(b.phone)||'bot')} sudah tertaut.</div>
-    <div class="hint" style="margin-top:12px;line-height:1.7">Bot hanya membalas kamu dan nomor yang kamu izinkan. Buka menu <b>WA Integrations</b> untuk menghubungkan WhatsApp pribadimu dan menambah nomor.</div>`}
+    <div class="hint" style="margin-top:12px;line-height:1.7">Bot hanya membalas kamu dan nomor yang kamu izinkan. Buka menu <b>WhatsApp Integrasi</b> untuk menghubungkan WhatsApp pribadimu dan menambah nomor.</div>`}
   if(D.state==='pairing'||D.state==='linked')return h+`<div class="wz-wa">
     <div style="display:grid;place-items:center;padding:12px;background:#fff;border-radius:16px;border:1px solid var(--line);width:240px;flex-shrink:0">${D.qr?`<img src="${esc(D.qr)}" alt="QR WhatsApp" style="width:100%;image-rendering:pixelated">`:`<div class="empty" style="padding:60px 10px">${D.state==='linked'?'Tertaut, menyiapkan…':'Menyiapkan QR…'}</div>`}</div>
     <div><b>Scan dari WhatsApp nomor bot</b><ol style="margin:10px 0 12px 18px;color:var(--muted);line-height:1.9;font-size:13.5px"><li>Buka WhatsApp di HP nomor bot</li><li>Ketuk <b>⋮ / Setelan → Perangkat tertaut → Tautkan perangkat</b></li><li>Arahkan kamera ke QR</li></ol>

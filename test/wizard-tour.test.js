@@ -35,11 +35,16 @@ test('the tour step starts the tour, or skips it straight to the new agent', () 
 test('every tour step points at a menu that exists in the sidebar', () => {
   const at = SRC.indexOf('const NAV=[');
   const nav = new Set([...SRC.slice(at, at + 1500).matchAll(/\{id:'([a-z]+)'/g)].map((m) => m[1]));
+  const groups = new Set([...SRC.slice(at, at + 1500).matchAll(/\{grp:'([a-z]+)'/g)].map((m) => m[1]));
+  assert.deepStrictEqual([...groups], ['wa', 'tg']);
+  for (const page of ['wa', 'wasum', 'tg', 'tgsum']) assert.ok(nav.has(page), `${page} is still a page under its menu`);
   const sels = [...TOUR.matchAll(/sel:'([^']+)'/g)].map((m) => m[1]);
   assert.ok(sels.length >= 7);
   for (const s of sels) {
     const id = (/data-go="([^"]+)"/.exec(s) || [])[1];
+    const grp = (/data-grp="([^"]+)"/.exec(s) || [])[1];   // a menu with pages under it (WhatsApp, Telegram)
     if (id) assert.ok(nav.has(id), `no sidebar menu for ${s}`);
+    else if (grp) assert.ok(groups.has(grp), `no sidebar menu group for ${s}`);
     else assert.strictEqual(s, '#tourBtn');
   }
 });

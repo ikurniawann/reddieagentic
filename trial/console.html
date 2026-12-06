@@ -71,6 +71,10 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .nav-item.on .chev{opacity:.8}
 .nav-item .badge{margin-left:auto;font-size:10.5px;font-weight:700;background:var(--sb-3);color:var(--sb-text);padding:2px 7px;border-radius:999px}
 .nav-item.on .badge{background:rgba(255,255,255,.22)}
+.nav-grp .badge{margin-left:auto}.nav-grp .badge+.chev{margin-left:8px}.nav-grp .chev{transition:transform .15s}.nav-grp.open .chev{transform:rotate(90deg)}
+.nav-grp.here{color:#fff}
+.nav-sub{margin:0 0 4px 22px;padding-left:10px;border-left:1px solid var(--sb-3)}.nav-sub .nav-item{padding:9px 12px;font-size:13.5px;border-radius:12px}
+.sb.mini .nav-sub{display:none}
 .nav-label{font-size:11px;letter-spacing:1.1px;font-weight:700;color:var(--sb-muted);padding:20px 12px 8px;white-space:nowrap}
 .nav-sep{height:1px;background:var(--sb-3);margin:0 12px 8px}
 .sb-card{background:var(--sb-2);border-radius:16px;padding:12px 14px;margin-top:10px;display:flex;align-items:center;gap:10px;cursor:pointer}
@@ -1807,6 +1811,18 @@ function ladBind(){
     ladLoad()};
 }
 
+/* ── Sidebar "Agent aktif": pick an agent, land on its page ── */
+async function ladPicker(){
+  if(!LMA.loaded){try{await lmaLoad()}catch(e){}}
+  const list=[...(TRIAL.role==='trial'?[]:[{id:'main',name:S.agent.name,role:'Agent utama tim',color:S.agent.color,enabled:true}]),...LMA.agents];
+  const cur=page==='multi'&&LAD.id?LAD.id:null;
+  modal(`<h3>Pilih agent</h3><p class="sub">Buka halaman agent: pekerjaan, cara kerja, akses, dan kinerjanya.</p>
+    ${list.length?list.map(a=>`<button class="list-row" style="width:100%;text-align:left" data-lad-pick="${esc(a.id)}"><span style="width:40px;height:40px;display:block;flex-shrink:0">${agentFace(a,a.enabled?'happy':'sleep')}</span><div class="t"><b>${esc(a.name)}</b><small>${esc(a.role||'Agent')}${a.enabled?'':' · istirahat'}</small></div>${a.id===cur?'<span class="chip green">Dibuka</span>':ic('arrow',16)}</button>`).join(''):'<div class="hint">Belum ada agent. Buat agent pertamamu di Multi Agent.</div>'}
+    <div class="modal-foot"><button class="btn btn-line" data-close>Tutup</button><button class="btn btn-red" id="ladPickAll">${ic('users',15)}Semua agent</button></div>`);
+  document.querySelectorAll('[data-lad-pick]').forEach(b=>b.onclick=()=>{closeModal();LAD.next={id:b.dataset.ladPick,tab:'overview'};go('multi')});
+  $('#ladPickAll').onclick=()=>{closeModal();LAD.id=null;go('multi')};
+}
+
 /* ================= LIVE HOME + NOT-YET PAGES (EPIC-031) =================
    Only on /console: Beranda from /api/console/summary and /healthz; the pages
    that are not connected yet (WhatsApp, Telegram, Local Connection) say so
@@ -1908,9 +1924,9 @@ async function liveHomeAfter(){
 }
 /* Pages that are not connected yet: what they will do, no sample data. */
 const LNOT={
-  wa:['WhatsApp Integrations','wa','Hubungkan nomor WhatsApp supaya agent bisa diajak ngobrol dan diberi tugas lewat WhatsApp.'],
-  wasum:['WA Summary','pie','Ringkasan percakapan WhatsApp yang dibuat agent, setelah WhatsApp tersambung.'],
-  tg:['Telegram Integrations','tg','Hubungkan bot Telegram sebagai jalur chat dan perintah ke agent.'],
+  wa:['WhatsApp Integrasi','wa','Hubungkan nomor WhatsApp supaya agent bisa diajak ngobrol dan diberi tugas lewat WhatsApp.'],
+  wasum:['WhatsApp Summary','pie','Ringkasan percakapan WhatsApp yang dibuat agent, setelah WhatsApp tersambung.'],
+  tg:['Telegram Integrasi','tg','Hubungkan bot Telegram sebagai jalur chat dan perintah ke agent.'],
   tgsum:['Telegram Summary','doc','Ringkasan percakapan Telegram, setelah bot Telegram tersambung.'],
   local:['Local Connection','monitor','Jalankan agent di PC kamu agar bisa membuka file dan aplikasi di sana.']};
 function livePlaceholder(id){
@@ -1989,7 +2005,7 @@ function lwzBody(s){
   if(s==='channel')return `<h2>Ngobrol lewat mana?</h2><p class="sub">Agent langsung bisa diajak ngobrol lewat Console. WhatsApp bisa kamu tautkan tepat setelah agent aktif. Telegram menyusul dari menunya.</p>
     <div class="ch-card on" style="margin-bottom:14px"><div class="row"><div class="ico-box green">${ic('chat')}</div><div style="flex:1"><b>Console</b><div class="hint">Chat, kirim file, dan beri tugas langsung dari sini</div></div><span class="chip green">${ic('check',12)}Aktif</span></div></div>
     <div class="ch-card" style="margin-bottom:14px"><div class="row"><div class="ico-box">${ic('wa')}</div><div style="flex:1"><b>WhatsApp</b><div class="hint">Tautkan nomor khusus bot sebagai perangkat (seperti WhatsApp Web). Langkah ini muncul setelah agent aktif.</div></div><span class="chip">Berikutnya</span></div></div>
-    <div class="ch-card"><div class="row"><div class="ico-box">${ic('tg')}</div><div style="flex:1"><b>Telegram</b><div class="hint">Pakai bot dari @BotFather. Hubungkan di menu Telegram Integrations setelah agent aktif.</div></div><span class="chip">Nanti</span></div></div>`;
+    <div class="ch-card"><div class="row"><div class="ico-box">${ic('tg')}</div><div style="flex:1"><b>Telegram</b><div class="hint">Pakai bot dari @BotFather. Hubungkan di menu Telegram Integrasi setelah agent aktif.</div></div><span class="chip">Nanti</span></div></div>`;
   if(s==='wa')return lwzWaBody();
   if(s==='tour')return `<h2>Mau keliling sebentar?</h2><p class="sub">Tour singkat menunjukkan menu utama console satu per satu. Kamu bisa mengulangnya kapan saja lewat tombol <b>Tour</b> di kanan atas.</p>
     <div class="preview-agent"><span class="mas">${lwzFace()}</span><div><b style="font-size:18px">${esc(a.name)} siap bekerja</b><div class="hint">${LTOUR_STEPS.length} langkah · sekitar satu menit</div></div></div>`;
@@ -1998,18 +2014,18 @@ function lwzBody(s){
     <div class="preview-agent"><span class="mas">${lwzFace()}</span><div><b style="font-size:20px">${esc(a.name)}</b><div class="hint">${esc(a.role)} · siap bekerja</div></div></div>`;
   return `<h2>Siap diaktifkan 🎉</h2><p class="sub">Cek lagi ringkasannya. Setelah aktif, ${esc(a.name)} langsung bisa diajak ngobrol di Console.</p>
     <div class="preview-agent" style="margin-bottom:12px"><span class="mas">${lwzFace()}</span><div><b style="font-size:20px">${esc(a.name)}</b><div class="hint">${esc(a.role)} · ${esc((FORGE_STYLES[a.style]||{}).t||'')}</div>${a.persona?`<div class="hint" style="margin-top:4px;max-width:480px">${esc(a.persona)}</div>`:''}</div></div>
-    ${[['spark','AI Brain','Reddie AI · disediakan Reddie',true],['folder','Folder Data Room','Folder "'+a.name+'" dibuat otomatis',true],['chat','Console','Aktif',true],['wa','WhatsApp','Ditautkan di langkah berikutnya',false],['tg','Telegram','Hubungkan di menu Telegram Integrations',false]].map(([i,t,sub,ok])=>`<div class="sum-row"><div class="ico-box ${ok?'green':'amber'}">${ic(i,18)}</div><div class="t"><b>${t}</b><small>${esc(sub)}</small></div>${ok?`<span class="chip green">${ic('check',12)}OK</span>`:`<span class="chip">${i==='wa'?'Berikutnya':'Nanti'}</span>`}</div>`).join('')}`;
+    ${[['spark','AI Brain','Reddie AI · disediakan Reddie',true],['folder','Folder Data Room','Folder "'+a.name+'" dibuat otomatis',true],['chat','Console','Aktif',true],['wa','WhatsApp','Ditautkan di langkah berikutnya',false],['tg','Telegram','Hubungkan di menu Telegram Integrasi',false]].map(([i,t,sub,ok])=>`<div class="sum-row"><div class="ico-box ${ok?'green':'amber'}">${ic(i,18)}</div><div class="t"><b>${t}</b><small>${esc(sub)}</small></div>${ok?`<span class="chip green">${ic('check',12)}OK</span>`:`<span class="chip">${i==='wa'?'Berikutnya':'Nanti'}</span>`}</div>`).join('')}`;
 }
 
-/* WhatsApp step (EPIC-049): the same pairing as the WA Integrations page
+/* WhatsApp step (EPIC-049): the same pairing as the WhatsApp Integrasi page
    (/api/whatsapp), with the new agent as the one that answers. */
 function lwzWaBody(){
   const D=LWZ.wa,a=LWZ.agent;
-  const h=`<h2>Tautkan WhatsApp</h2><p class="sub">Hubungkan nomor WhatsApp khusus bot supaya ${esc(a.name||'agent')} bisa diajak ngobrol dari HP. Kamu bisa melewati langkah ini dan menautkannya nanti di menu WA Integrations.</p>`;
+  const h=`<h2>Tautkan WhatsApp</h2><p class="sub">Hubungkan nomor WhatsApp khusus bot supaya ${esc(a.name||'agent')} bisa diajak ngobrol dari HP. Kamu bisa melewati langkah ini dan menautkannya nanti di menu WhatsApp Integrasi.</p>`;
   if(!D)return h+'<div class="empty">Memuat status WhatsApp…</div>';
   if(!D.available)return h+`<div class="empty">${esc(D.error||'WhatsApp belum diaktifkan di server ini.')}</div>`;
   if(D.linked){const b=D.bot||{};return h+`<div class="ok-box">${ic('check')}Nomor ${esc(lwaPhone(b.phone)||'bot')} sudah tertaut.</div>
-    <div class="hint" style="margin-top:12px;line-height:1.7">Bot hanya membalas kamu dan nomor yang kamu izinkan. Buka menu <b>WA Integrations</b> untuk menghubungkan WhatsApp pribadimu dan menambah nomor.</div>`}
+    <div class="hint" style="margin-top:12px;line-height:1.7">Bot hanya membalas kamu dan nomor yang kamu izinkan. Buka menu <b>WhatsApp Integrasi</b> untuk menghubungkan WhatsApp pribadimu dan menambah nomor.</div>`}
   if(D.state==='pairing'||D.state==='linked')return h+`<div class="wz-wa">
     <div style="display:grid;place-items:center;padding:12px;background:#fff;border-radius:16px;border:1px solid var(--line);width:240px;flex-shrink:0">${D.qr?`<img src="${esc(D.qr)}" alt="QR WhatsApp" style="width:100%;image-rendering:pixelated">`:`<div class="empty" style="padding:60px 10px">${D.state==='linked'?'Tertaut, menyiapkan…':'Menyiapkan QR…'}</div>`}</div>
     <div><b>Scan dari WhatsApp nomor bot</b><ol style="margin:10px 0 12px 18px;color:var(--muted);line-height:1.9;font-size:13.5px"><li>Buka WhatsApp di HP nomor bot</li><li>Ketuk <b>⋮ / Setelan → Perangkat tertaut → Tautkan perangkat</b></li><li>Arahkan kamera ke QR</li></ol>
@@ -2369,7 +2385,7 @@ function ltgForm(){
   <button class="btn btn-red" id="ltgConnect" ${ag.length?'':'disabled'}>${ic('check')}Verifikasi & hubungkan</button>`;
 }
 function liveTgPage(){
-  const head=(chip)=>`<div class="page-h"><div><h2>Telegram Integrations</h2><p>Hubungkan bot Telegram milikmu sebagai jalur chat ke agent. Pesan dijawab agent yang sama dengan di console.</p></div><div class="r">${chip||''}</div></div>`;
+  const head=(chip)=>`<div class="page-h"><div><h2>Telegram Integrasi</h2><p>Hubungkan bot Telegram milikmu sebagai jalur chat ke agent. Pesan dijawab agent yang sama dengan di console.</p></div><div class="r">${chip||''}</div></div>`;
   if(!LTG.loaded)return head()+'<div class="card"><div class="empty">Memuat…</div></div>';
   const D=LTG.d;
   if(!D.available)return head()+`<div class="card"><div class="empty">${esc(D.error||'Telegram belum diaktifkan di server ini.')}</div></div>`;
@@ -2506,7 +2522,7 @@ function lwaPaint(){if(page==='wa'){$('#content').innerHTML=liveWaPage();lwaBind
 async function lwaPut(body,msg){try{LWA.d=await liveApi('PUT','/api/whatsapp',body);lwaSync();lwaPaint();if(msg)toast(msg)}catch(e){toast(e.message)}}
 
 function liveWaPage(){
-  const head=chip=>`<div class="page-h"><div><h2>WhatsApp Integrations</h2><p>Tautkan nomor WhatsApp khusus sebagai asisten. Pesan dijawab agent yang sama dengan di console, dan semua chat masuk bisa diringkas di WA Summary.</p></div><div class="r">${chip||''}</div></div>`;
+  const head=chip=>`<div class="page-h"><div><h2>WhatsApp Integrasi</h2><p>Tautkan nomor WhatsApp khusus sebagai asisten. Pesan dijawab agent yang sama dengan di console, dan semua chat masuk bisa diringkas di WhatsApp Summary.</p></div><div class="r">${chip||''}</div></div>`;
   if(!LWA.loaded)return head()+'<div class="card"><div class="empty">Memuat…</div></div>';
   const D=LWA.d;
   if(!D.available)return head()+`<div class="card"><div class="empty">${esc(D.error||'WhatsApp belum diaktifkan di server ini.')}</div></div>`;
@@ -2522,7 +2538,7 @@ function liveWaPage(){
       :`<b style="font-size:16px">Tautkan nomor WhatsApp</b>
         <div class="hint" style="margin:8px 0 14px;line-height:1.7">Pakai <b>nomor khusus untuk bot</b>, bukan nomor pribadi. Penautan memakai fitur perangkat tertaut (seperti WhatsApp Web) lewat library tidak resmi, jadi WhatsApp bisa memblokir nomor yang terlihat seperti bot.</div>
         ${ag.length?`<div class="field"><label>Agent yang menjawab</label><select class="inp" id="lwaAgent">${ag.map(a=>`<option value="${esc(a.personaId||'')}">${esc(a.name)}</option>`).join('')}</select></div>`:'<div class="hint" style="margin-bottom:12px">Buat agent dulu di Multi Agent.</div>'}
-        <div class="hint" style="margin-bottom:14px">Semua pesan masuk ke nomor ini disimpan untuk <b>WA Summary</b>. Bisa dimatikan kapan saja setelah tertaut.</div>
+        <div class="hint" style="margin-bottom:14px">Semua pesan masuk ke nomor ini disimpan untuk <b>WhatsApp Summary</b>. Bisa dimatikan kapan saja setelah tertaut.</div>
         <button class="btn btn-red" id="lwaPair" ${ag.length?'':'disabled'}>${ic('wa')}Tampilkan QR</button>`}
         ${D.error?`<div class="hint" style="margin-top:12px;color:var(--red)">${esc(D.error)}</div>`:''}</div>
       <div class="card"><div class="card-h"><div><h3>Cara kerjanya</h3></div></div><div class="hint" style="line-height:1.8">Server Reddie menautkan nomor bot sebagai perangkat, membaca pesan masuk, meneruskannya ke agent, lalu membalas dari nomor itu.<br><br>Yang dibalas: kamu sendiri (setelah menghubungkan WhatsApp pribadimu) dan nomor yang kamu izinkan. Pengirim lain mendapat satu pesan pemberitahuan per hari dan muncul di "Minta izin". Di grup, bot hanya menjawab kalau disebut atau dibalas.</div></div></div>`;
@@ -2542,7 +2558,7 @@ function liveWaPage(){
         :L?`<div class="hint" style="margin-bottom:10px">Dari WhatsApp <b>pribadimu</b>, kirim kode ini ke ${esc(lwaPhone(L.phone))}, lalu klik <b>Ini saya</b> pada permintaan atas nomormu di "Minta izin". Berlaku 10 menit. <b>Jangan bagikan kode ini</b>; untuk orang lain pakai "Bagikan bot".</div><div class="cmd"><code style="font-size:20px;letter-spacing:2px" id="lwaCode">${esc(L.code)}</code><button id="lwaCodeCp" title="Salin">${ic('copy',16)}</button></div><a class="btn btn-red" style="margin-top:12px;text-decoration:none;display:inline-flex" href="${esc(L.url)}" target="_blank" rel="noopener">${ic('wa',16)}Kirim lewat WhatsApp</a>`
         :`${D.requests&&D.requests.length?`<div class="hint" style="margin-bottom:10px">Sudah mengirim pesan ke nomor bot? Klik <b>Ini saya</b> pada daftar "Minta izin".</div>`:''}<button class="btn btn-red" id="lwaLink">${ic('link',16)}Buat kode penghubung</button><div class="hint" style="margin-top:8px">Khusus untuk WhatsApp kamu sendiri.</div>`}
       </div>
-      <div class="card"><div class="card-h"><div><h3>Simpan pesan untuk WA Summary</h3><p>Semua pesan masuk ke nomor bot, termasuk grup, disimpan di server untuk diringkas.</p></div><div class="r">${sw(b.storeAll,'id="lwaStore"')}</div></div>
+      <div class="card"><div class="card-h"><div><h3>Simpan pesan untuk WhatsApp Summary</h3><p>Semua pesan masuk ke nomor bot, termasuk grup, disimpan di server untuk diringkas.</p></div><div class="r">${sw(b.storeAll,'id="lwaStore"')}</div></div>
         <div class="hint">Mematikan ini menghentikan penyimpanan. Kamu bisa sekalian menghapus pesan yang sudah tersimpan.</div></div>
     </div>
     <div>
@@ -2600,11 +2616,11 @@ function liveWaAfter(){
   },2500);
 }
 
-/* ---------- WA Summary ---------- */
+/* ---------- WhatsApp Summary ---------- */
 async function lwaSumLoad(){try{LWA.sum=await liveApi('GET','/api/whatsapp/summary?range='+LWA.range)}catch(e){LWA.sum={error:e.message}}}
 function liveWaSumPage(){
   const tabs=`<div class="tabs">${LTG_RANGES.map(([k,l])=>`<button class="${LWA.range===k?'on':''}" data-lwa-range="${k}">${l}</button>`).join('')}</div>`;
-  const head=`<div class="page-h"><div><h2>WA Summary</h2><p>Ringkasan semua chat yang masuk ke nomor WhatsApp bot kamu.</p></div><div class="r">${tabs}</div></div>`;
+  const head=`<div class="page-h"><div><h2>WhatsApp Summary</h2><p>Ringkasan semua chat yang masuk ke nomor WhatsApp bot kamu.</p></div><div class="r">${tabs}</div></div>`;
   const s=LWA.sum;
   if(!s)return head+'<div class="card"><div class="empty">Memuat…</div></div>';
   if(s.error)return head+`<div class="card"><div class="empty">${esc(s.error)}</div></div>`;
@@ -2614,7 +2630,7 @@ function liveWaSumPage(){
   const aiByTitle=t=>ai&&ai.chats?ai.chats.find(c=>c.title===t):null;
   const avg=st.avgReplySec==null?'—':st.avgReplySec<90?st.avgReplySec+' dtk':Math.round(st.avgReplySec/60)+' mnt';
   const note=!s.linked?['Nomor WhatsApp belum ditautkan','Tautkan nomor bot dulu. Ringkasan muncul setelah ada pesan masuk.','Hubungkan']
-    :!s.storing?['Penyimpanan pesan sedang mati','Pesan baru tidak disimpan, jadi tidak ikut diringkas. Nyalakan di WA Integrations.','Atur']:null;
+    :!s.storing?['Penyimpanan pesan sedang mati','Pesan baru tidak disimpan, jadi tidak ikut diringkas. Nyalakan di WhatsApp Integrasi.','Atur']:null;
   return head+`
   ${note?`<div class="card" style="margin-bottom:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div class="ico-box amber">${ic('help')}</div><div style="flex:1"><b>${note[0]}</b><div class="hint">${note[1]}</div></div><button class="btn btn-red btn-sm" data-go="wa">${note[2]}</button></div>`:''}
   <div class="grid g4 keep" style="margin-bottom:16px">${[['chat','Pesan masuk',st.messages],['users','Chat aktif',st.chats],['bot','Dibalas agent',st.replies],['clock','Rata-rata balas',avg]].map(([i,l,v])=>`<div class="card stat"><div class="top"><div class="ico-box green">${ic(i)}</div></div><div><div class="v">${v}</div><div class="l">${l}</div></div></div>`).join('')}</div>
@@ -2755,7 +2771,7 @@ const LTOUR_STEPS=[
   {sel:'#nav [data-go="schedule"]',title:'Schedule & Automation',text:'Atur tugas rutin, mis. laporan setiap pagi jam 8. Agent menjalankannya sendiri dan hasilnya masuk ke chat.'},
   {sel:'#nav [data-go="data"]',title:'Data Room',text:'Simpan file yang boleh dibaca agent. Setiap agent punya folder sendiri.'},
   {sel:'#nav [data-go="office"]',title:'Digital Virtual Office',text:'Kantor 3D tempat kamu melihat agent mana yang sedang bekerja dan apa yang sudah mereka kerjakan.'},
-  {sel:'#nav [data-go="wa"]',title:'WA Integrations',text:'Tautkan nomor WhatsApp khusus bot, hubungkan WhatsApp pribadimu, dan pilih siapa saja yang boleh dibalas.'},
+  {sel:'#nav [data-grp="wa"]',title:'WhatsApp',text:'Tautkan nomor WhatsApp khusus bot, hubungkan WhatsApp pribadimu, dan pilih siapa saja yang boleh dibalas.'},
   {sel:'#nav [data-go="local"]',title:'Local Connection',text:'Beri agent akses ke file di laptop atau PC kamu. Kamu memilih agent mana yang boleh memakai PC itu.'},
   {sel:'#tourBtn',title:'Ulangi tour',text:'Klik Tour di sini kapan saja untuk melihat penjelasan ini lagi.'}
 ];
@@ -2787,7 +2803,7 @@ const ltourSeen=el=>{if(!el)return false;const r=el.getBoundingClientRect();retu
 // same page in the bottom bar, or at its Menu button.
 function ltourTarget(step){
   const el=document.querySelector(step.sel);if(ltourSeen(el))return {el};
-  const id=(/data-go="([^"]+)"/.exec(step.sel)||[])[1];
+  const id=(/data-(?:go|grp)="([^"]+)"/.exec(step.sel)||[])[1];
   const bn=id&&document.querySelector('#bnav [data-go="'+id+'"]');if(ltourSeen(bn))return {el:bn};
   const menu=id&&document.querySelector('#bnav [data-menu]');if(ltourSeen(menu))return {el:menu,menu:true};
   return {el:null};
@@ -3110,12 +3126,12 @@ function tutTopics(){
       tutAdmin()&&tutNoStyle().length?[['Atur '+tutNoStyle()[0].name,'gear',()=>forgeOpen(tutNoStyle()[0])],['Buka Multi Agent','users',()=>go('multi')]]:[['Buka Multi Agent','users',()=>go('multi')]]],
     ['wa','WhatsApp','Tautkan nomor bot',()=>!!S.wa.connected,
       'Agent menjawab dari nomor WhatsApp khusus bot. Kamu dan nomor yang kamu izinkan bisa chat dengan agent dari HP.',
-      ['Siapkan <b>nomor khusus untuk bot</b>, bukan nomor pribadi.','Buka <b>WA Integrations</b>, pilih agent yang menjawab, klik <b>Tampilkan QR</b>.','Di HP nomor bot: <b>⋮ / Setelan → Perangkat tertaut → Tautkan perangkat</b>, lalu scan QR.','Klik <b>Buat kode penghubung</b> dan kirim kodenya dari WhatsApp pribadimu.','Tambahkan nomor lain yang boleh dibalas di <b>Nomor diizinkan</b>.'],
-      [['Buka WA Integrations','wa',()=>go('wa')]]],
+      ['Siapkan <b>nomor khusus untuk bot</b>, bukan nomor pribadi.','Buka <b>WhatsApp Integrasi</b>, pilih agent yang menjawab, klik <b>Tampilkan QR</b>.','Di HP nomor bot: <b>⋮ / Setelan → Perangkat tertaut → Tautkan perangkat</b>, lalu scan QR.','Klik <b>Buat kode penghubung</b> dan kirim kodenya dari WhatsApp pribadimu.','Tambahkan nomor lain yang boleh dibalas di <b>Nomor diizinkan</b>.'],
+      [['Buka WhatsApp Integrasi','wa',()=>go('wa')]]],
     ['tg','Telegram','Hubungkan bot',()=>!!S.tg.connected,
       'Bot Telegram milikmu menjadi jalur chat ke agent yang sama dengan di Console.',
-      ['Buka <b>@BotFather</b> di Telegram, kirim <span class="mono">/newbot</span>.','Beri nama dan username bot (harus diakhiri <span class="mono">bot</span>).','Salin <b>HTTP API token</b>.','Buka <b>Telegram Integrations</b>, tempel token, lalu hubungkan akun Telegram-mu.'],
-      [['Buka Telegram Integrations','tg',()=>go('tg')]]],
+      ['Buka <b>@BotFather</b> di Telegram, kirim <span class="mono">/newbot</span>.','Beri nama dan username bot (harus diakhiri <span class="mono">bot</span>).','Salin <b>HTTP API token</b>.','Buka <b>Telegram Integrasi</b>, tempel token, lalu hubungkan akun Telegram-mu.'],
+      [['Buka Telegram Integrasi','tg',()=>go('tg')]]],
     ['local','Local Connection','Akses file di PC',()=>!!S.local.connected,
       'Agent bisa membaca file di laptop atau PC kamu, hanya di folder yang kamu izinkan, dan hanya agent yang kamu pilih. Kamu juga bisa mengizinkan agent mengedit, memindah, atau menghapus file di PC itu.',
       ['Buka <b>Local Connection</b>, pilih agent yang boleh memakai PC ini.','Klik <b>Buat kode</b> (berlaku 10 menit).','Di PC itu, buka Terminal atau PowerShell, tempel perintahnya, tekan Enter.','Tunggu PC tampil <b>online</b>, lalu tambahkan folder yang boleh dibaca agent.','Jika perlu, nyalakan <b>Edit</b>, <b>Pindah</b>, <b>Hapus</b>, atau <b>Kontrol browser</b> di kartu PC. File yang dihapus masuk Sampah Reddie di PC itu selama 30 hari.'],
@@ -3804,26 +3820,30 @@ const NAV=[
     {id:'office',t:'Digital Virtual Office',i:'office'},
     {id:'brain',t:'Second Brain',i:'cpu'}]},
   {sec:'setup',label:'CORE MENU : SETUP',items:[
-    {id:'wa',t:'WA Integrations',i:'wa'},
-    {id:'wasum',t:'WA Summary',i:'pie'},
-    {id:'tg',t:'Telegram Integrations',i:'tg'},
-    {id:'tgsum',t:'Telegram Summary',i:'doc'},
+    {grp:'wa',t:'WhatsApp',i:'wa',sub:[{id:'wa',t:'Integrasi',full:'WhatsApp Integrasi'},{id:'wasum',t:'Summary',full:'WhatsApp Summary'}]},
+    {grp:'tg',t:'Telegram',i:'tg',sub:[{id:'tg',t:'Integrasi',full:'Telegram Integrasi'},{id:'tgsum',t:'Summary',full:'Telegram Summary'}]},
     {id:'local',t:'Local Connection',i:'monitor'}]},
   {sec:'help',label:'BANTUAN',items:[
     {id:'tutorial',t:'Tutorial',i:'book'}]}
 ];
-const ALL=[{id:'home',t:'Beranda',i:'home'},...NAV.flatMap(s=>s.items),{id:'erp',t:'Reddie ERP',i:'grid'}];
+const ALL=[{id:'home',t:'Beranda',i:'home'},...NAV.flatMap(s=>s.items.flatMap(it=>it.sub?it.sub.map(x=>({id:x.id,t:x.full,i:it.i})):[it])),{id:'erp',t:'Reddie ERP',i:'grid'}];
 const SUBS={home:'Ringkasan agent hari ini',chat:'Ngobrol & beri tugas ke agent',multi:'Kelola tim agent & orkestrasi',schedule:'Jadwal rutin & aturan otomatis',data:'Knowledge & file kerja agent',office:'Pantau agent bekerja secara live',wa:'Hubungkan WhatsApp untuk chat',wasum:'Ringkasan percakapan WhatsApp',tg:'Hubungkan bot Telegram',tgsum:'Ringkasan percakapan Telegram',local:'Runtime agent di PC lokal',tutorial:'Panduan setup langkah demi langkah',brain:'Peta skill & catatan tiap agent',erp:'POS, Inventory, Finance, HR'};
 
+const NAV_OPEN={};
 function renderNav(){
   const st=it=>{
-    if(it.id==='wa') return S.wa.connected?'':'<span class="badge">!</span>';
-    if(it.id==='tg') return S.tg.connected?'':'<span class="badge">!</span>';
     if(it.id==='local') return S.local.connected?'':'<span class="badge">!</span>';
     return `<svg class="i chev" viewBox="0 0 24 24">${P.chevR}</svg>`;
   };
+  // A menu with pages under it (WhatsApp, Telegram): open while one of its pages is shown, or when clicked.
+  const grp=it=>{
+    const here=it.sub.some(x=>x.id===page),open=here||NAV_OPEN[it.grp];
+    const warn=S[it.grp].connected?'':'<span class="badge">!</span>';
+    return `<button class="nav-item nav-grp ${here?'here':''} ${open?'open':''}" data-grp="${it.grp}" aria-expanded="${!!open}" title="${it.t}">${ic(it.i)}<span>${it.t}</span>${warn}<svg class="i chev" viewBox="0 0 24 24">${P.chevR}</svg></button>`+
+      (open?`<div class="nav-sub">${it.sub.map(x=>`<button class="nav-item ${page===x.id?'on':''}" data-go="${x.id}" title="${x.full}"><span>${x.t}</span></button>`).join('')}</div>`:'');
+  };
   $('#nav').innerHTML=`<button class="nav-item ${page==='home'?'on':''}" data-go="home" title="Beranda">${ic('home')}<span>Beranda</span></button>`+
-  NAV.map(s=>`<div class="nav-label">${s.label}</div><div class="nav-sep"></div>`+s.items.map(it=>`<button class="nav-item ${page===it.id?'on':''}" data-go="${it.id}" title="${it.t}">${ic(it.i)}<span>${it.t}</span>${st(it)}</button>`).join('')).join('');
+  NAV.map(s=>`<div class="nav-label">${s.label}</div><div class="nav-sep"></div>`+s.items.map(it=>it.sub?grp(it):`<button class="nav-item ${page===it.id?'on':''}" data-go="${it.id}" title="${it.t}">${ic(it.i)}<span>${it.t}</span>${st(it)}</button>`).join('')).join('');
   $('#bnav').innerHTML=[['home','home','Beranda'],['chat','chat','Chat'],['office','office','Office'],['local','monitor','PC']].map(([id,i,t])=>`<button class="${page===id?'on':''}" data-go="${id}">${ic(i,20)}${t}</button>`).join('')+`<button data-menu="1">${ic('menu',20)}Menu</button>`;
   document.querySelectorAll('#appSw button').forEach(b=>{const on=(b.dataset.app==='erp')===(page==='erp');b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   $('#sbMas').innerHTML=mascot(S.agent.color);
@@ -4720,6 +4740,10 @@ function upgradeModal(){if(TRIAL.live){erpWizardOpen();return}
 }
 /* ================= GLOBAL EVENTS ================= */
 document.addEventListener('click',e=>{
+  const ng=e.target.closest('[data-grp]');if(ng){const k=ng.dataset.grp,it=NAV.flatMap(s=>s.items).find(x=>x.grp===k);
+    // Folded sidebar has no room for the list: go to the first page of the menu.
+    if(S.mini&&innerWidth>900){go(it.sub[0].id);return}
+    if(!it.sub.some(x=>x.id===page))NAV_OPEN[k]=!NAV_OPEN[k];renderNav();return}
   const g=e.target.closest('[data-go]');if(g){if(g.dataset.prompt){curConv='console';window._pendingPrompt=g.dataset.prompt}go(g.dataset.go);return}
   if(e.target.closest('[data-upgrade]')){upgradeModal();return}
   if(e.target.closest('[data-wizard]')){openWizard();return}
@@ -4736,7 +4760,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()})
 $('#scrim').onclick=()=>{$('#sb').classList.remove('open');$('#scrim').classList.remove('show')};
 document.querySelectorAll('#appSw button').forEach(b=>b.onclick=()=>go(b.dataset.app==='erp'?'erp':(page==='erp'?'home':page)));
 $('#collapseBtn').onclick=()=>{S.mini=!S.mini;save();renderNav()};
-$('#agentSwitch').onclick=()=>{modal(`<h3>Ganti agent aktif</h3><p class="sub">Agent yang dipilih akan menjawab di Console.</p>${S.agents.map(a=>`<button class="list-row" style="width:100%;text-align:left" data-pick="${a.id}"><span style="width:40px;height:40px;display:block">${mascot(a.color,a.on?'happy':'sleep')}</span><div class="t"><b>${esc(a.name)}</b><small>${esc(a.role)}</small></div>${a.name===S.agent.name?'<span class="chip green">Aktif</span>':''}</button>`).join('')}<div class="modal-foot"><button class="btn btn-line" data-close>Tutup</button></div>`);
+$('#agentSwitch').onclick=()=>{if(TRIAL.live){ladPicker();return}modal(`<h3>Ganti agent aktif</h3><p class="sub">Agent yang dipilih akan menjawab di Console.</p>${S.agents.map(a=>`<button class="list-row" style="width:100%;text-align:left" data-pick="${a.id}"><span style="width:40px;height:40px;display:block">${mascot(a.color,a.on?'happy':'sleep')}</span><div class="t"><b>${esc(a.name)}</b><small>${esc(a.role)}</small></div>${a.name===S.agent.name?'<span class="chip green">Aktif</span>':''}</button>`).join('')}<div class="modal-foot"><button class="btn btn-line" data-close>Tutup</button></div>`);
   document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const a=S.agents.find(x=>x.id==b.dataset.pick);S.agent.name=a.name;S.agent.color=a.color;S.agent.role=a.role;save();closeModal();go(page);toast(a.name+' sekarang aktif')})};
 
 $('#wizBtn').innerHTML=ic('wand');$('#wizBtn').onclick=openWizard;
