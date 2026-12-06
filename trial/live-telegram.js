@@ -21,7 +21,7 @@ function ltgForm(){
   <button class="btn btn-red" id="ltgConnect" ${ag.length?'':'disabled'}>${ic('check')}Verifikasi & hubungkan</button>`;
 }
 function liveTgPage(){
-  const head=(chip)=>`<div class="page-h"><div><h2>Telegram Integrations</h2><p>Hubungkan bot Telegram milikmu sebagai jalur chat ke agent. Pesan dijawab agent yang sama dengan di console.</p></div><div class="r">${chip||''}</div></div>`;
+  const head=(chip)=>`<div class="page-h"><div><h2>Telegram Integrasi</h2><p>Hubungkan bot Telegram milikmu sebagai jalur chat ke agent. Pesan dijawab agent yang sama dengan di console.</p></div><div class="r">${chip||''}</div></div>`;
   if(!LTG.loaded)return head()+'<div class="card"><div class="empty">Memuat…</div></div>';
   const D=LTG.d;
   if(!D.available)return head()+`<div class="card"><div class="empty">${esc(D.error||'Telegram belum diaktifkan di server ini.')}</div></div>`;

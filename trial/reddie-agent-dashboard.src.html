@@ -66,6 +66,10 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .nav-item.on .chev{opacity:.8}
 .nav-item .badge{margin-left:auto;font-size:10.5px;font-weight:700;background:var(--sb-3);color:var(--sb-text);padding:2px 7px;border-radius:999px}
 .nav-item.on .badge{background:rgba(255,255,255,.22)}
+.nav-grp .badge{margin-left:auto}.nav-grp .badge+.chev{margin-left:8px}.nav-grp .chev{transition:transform .15s}.nav-grp.open .chev{transform:rotate(90deg)}
+.nav-grp.here{color:#fff}
+.nav-sub{margin:0 0 4px 22px;padding-left:10px;border-left:1px solid var(--sb-3)}.nav-sub .nav-item{padding:9px 12px;font-size:13.5px;border-radius:12px}
+.sb.mini .nav-sub{display:none}
 .nav-label{font-size:11px;letter-spacing:1.1px;font-weight:700;color:var(--sb-muted);padding:20px 12px 8px;white-space:nowrap}
 .nav-sep{height:1px;background:var(--sb-3);margin:0 12px 8px}
 .sb-card{background:var(--sb-2);border-radius:16px;padding:12px 14px;margin-top:10px;display:flex;align-items:center;gap:10px;cursor:pointer}
@@ -702,26 +706,30 @@ const NAV=[
     {id:'office',t:'Digital Virtual Office',i:'office'},
     {id:'brain',t:'Second Brain',i:'cpu'}]},
   {sec:'setup',label:'CORE MENU : SETUP',items:[
-    {id:'wa',t:'WA Integrations',i:'wa'},
-    {id:'wasum',t:'WA Summary',i:'pie'},
-    {id:'tg',t:'Telegram Integrations',i:'tg'},
-    {id:'tgsum',t:'Telegram Summary',i:'doc'},
+    {grp:'wa',t:'WhatsApp',i:'wa',sub:[{id:'wa',t:'Integrasi',full:'WhatsApp Integrasi'},{id:'wasum',t:'Summary',full:'WhatsApp Summary'}]},
+    {grp:'tg',t:'Telegram',i:'tg',sub:[{id:'tg',t:'Integrasi',full:'Telegram Integrasi'},{id:'tgsum',t:'Summary',full:'Telegram Summary'}]},
     {id:'local',t:'Local Connection',i:'monitor'}]},
   {sec:'help',label:'BANTUAN',items:[
     {id:'tutorial',t:'Tutorial',i:'book'}]}
 ];
-const ALL=[{id:'home',t:'Beranda',i:'home'},...NAV.flatMap(s=>s.items),{id:'erp',t:'Reddie ERP',i:'grid'}];
+const ALL=[{id:'home',t:'Beranda',i:'home'},...NAV.flatMap(s=>s.items.flatMap(it=>it.sub?it.sub.map(x=>({id:x.id,t:x.full,i:it.i})):[it])),{id:'erp',t:'Reddie ERP',i:'grid'}];
 const SUBS={home:'Ringkasan agent hari ini',chat:'Ngobrol & beri tugas ke agent',multi:'Kelola tim agent & orkestrasi',schedule:'Jadwal rutin & aturan otomatis',data:'Knowledge & file kerja agent',office:'Pantau agent bekerja secara live',wa:'Hubungkan WhatsApp untuk chat',wasum:'Ringkasan percakapan WhatsApp',tg:'Hubungkan bot Telegram',tgsum:'Ringkasan percakapan Telegram',local:'Runtime agent di PC lokal',tutorial:'Panduan setup langkah demi langkah',brain:'Peta skill & catatan tiap agent',erp:'POS, Inventory, Finance, HR'};
 
+const NAV_OPEN={};
 function renderNav(){
   const st=it=>{
-    if(it.id==='wa') return S.wa.connected?'':'<span class="badge">!</span>';
-    if(it.id==='tg') return S.tg.connected?'':'<span class="badge">!</span>';
     if(it.id==='local') return S.local.connected?'':'<span class="badge">!</span>';
     return `<svg class="i chev" viewBox="0 0 24 24">${P.chevR}</svg>`;
   };
+  // A menu with pages under it (WhatsApp, Telegram): open while one of its pages is shown, or when clicked.
+  const grp=it=>{
+    const here=it.sub.some(x=>x.id===page),open=here||NAV_OPEN[it.grp];
+    const warn=S[it.grp].connected?'':'<span class="badge">!</span>';
+    return `<button class="nav-item nav-grp ${here?'here':''} ${open?'open':''}" data-grp="${it.grp}" aria-expanded="${!!open}" title="${it.t}">${ic(it.i)}<span>${it.t}</span>${warn}<svg class="i chev" viewBox="0 0 24 24">${P.chevR}</svg></button>`+
+      (open?`<div class="nav-sub">${it.sub.map(x=>`<button class="nav-item ${page===x.id?'on':''}" data-go="${x.id}" title="${x.full}"><span>${x.t}</span></button>`).join('')}</div>`:'');
+  };
   $('#nav').innerHTML=`<button class="nav-item ${page==='home'?'on':''}" data-go="home" title="Beranda">${ic('home')}<span>Beranda</span></button>`+
-  NAV.map(s=>`<div class="nav-label">${s.label}</div><div class="nav-sep"></div>`+s.items.map(it=>`<button class="nav-item ${page===it.id?'on':''}" data-go="${it.id}" title="${it.t}">${ic(it.i)}<span>${it.t}</span>${st(it)}</button>`).join('')).join('');
+  NAV.map(s=>`<div class="nav-label">${s.label}</div><div class="nav-sep"></div>`+s.items.map(it=>it.sub?grp(it):`<button class="nav-item ${page===it.id?'on':''}" data-go="${it.id}" title="${it.t}">${ic(it.i)}<span>${it.t}</span>${st(it)}</button>`).join('')).join('');
   $('#bnav').innerHTML=[['home','home','Beranda'],['chat','chat','Chat'],['office','office','Office'],['local','monitor','PC']].map(([id,i,t])=>`<button class="${page===id?'on':''}" data-go="${id}">${ic(i,20)}${t}</button>`).join('')+`<button data-menu="1">${ic('menu',20)}Menu</button>`;
   document.querySelectorAll('#appSw button').forEach(b=>{const on=(b.dataset.app==='erp')===(page==='erp');b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   $('#sbMas').innerHTML=mascot(S.agent.color);
@@ -1618,6 +1626,10 @@ function upgradeModal(){
 }
 /* ================= GLOBAL EVENTS ================= */
 document.addEventListener('click',e=>{
+  const ng=e.target.closest('[data-grp]');if(ng){const k=ng.dataset.grp,it=NAV.flatMap(s=>s.items).find(x=>x.grp===k);
+    // Folded sidebar has no room for the list: go to the first page of the menu.
+    if(S.mini&&innerWidth>900){go(it.sub[0].id);return}
+    if(!it.sub.some(x=>x.id===page))NAV_OPEN[k]=!NAV_OPEN[k];renderNav();return}
   const g=e.target.closest('[data-go]');if(g){if(g.dataset.prompt){curConv='console';window._pendingPrompt=g.dataset.prompt}go(g.dataset.go);return}
   if(e.target.closest('[data-upgrade]')){upgradeModal();return}
   if(e.target.closest('[data-wizard]')){openWizard();return}
@@ -1634,7 +1646,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()})
 $('#scrim').onclick=()=>{$('#sb').classList.remove('open');$('#scrim').classList.remove('show')};
 document.querySelectorAll('#appSw button').forEach(b=>b.onclick=()=>go(b.dataset.app==='erp'?'erp':(page==='erp'?'home':page)));
 $('#collapseBtn').onclick=()=>{S.mini=!S.mini;save();renderNav()};
-$('#agentSwitch').onclick=()=>{modal(`<h3>Ganti agent aktif</h3><p class="sub">Agent yang dipilih akan menjawab di Console.</p>${S.agents.map(a=>`<button class="list-row" style="width:100%;text-align:left" data-pick="${a.id}"><span style="width:40px;height:40px;display:block">${mascot(a.color,a.on?'happy':'sleep')}</span><div class="t"><b>${esc(a.name)}</b><small>${esc(a.role)}</small></div>${a.name===S.agent.name?'<span class="chip green">Aktif</span>':''}</button>`).join('')}<div class="modal-foot"><button class="btn btn-line" data-close>Tutup</button></div>`);
+$('#agentSwitch').onclick=()=>{if(TRIAL.live){ladPicker();return}modal(`<h3>Ganti agent aktif</h3><p class="sub">Agent yang dipilih akan menjawab di Console.</p>${S.agents.map(a=>`<button class="list-row" style="width:100%;text-align:left" data-pick="${a.id}"><span style="width:40px;height:40px;display:block">${mascot(a.color,a.on?'happy':'sleep')}</span><div class="t"><b>${esc(a.name)}</b><small>${esc(a.role)}</small></div>${a.name===S.agent.name?'<span class="chip green">Aktif</span>':''}</button>`).join('')}<div class="modal-foot"><button class="btn btn-line" data-close>Tutup</button></div>`);
   document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const a=S.agents.find(x=>x.id==b.dataset.pick);S.agent.name=a.name;S.agent.color=a.color;S.agent.role=a.role;save();closeModal();go(page);toast(a.name+' sekarang aktif')})};
 
 $('#wizBtn').innerHTML=ic('wand');$('#wizBtn').onclick=openWizard;

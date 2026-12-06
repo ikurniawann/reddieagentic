@@ -99,9 +99,9 @@ async function liveHomeAfter(){
 }
 /* Pages that are not connected yet: what they will do, no sample data. */
 const LNOT={
-  wa:['WhatsApp Integrations','wa','Hubungkan nomor WhatsApp supaya agent bisa diajak ngobrol dan diberi tugas lewat WhatsApp.'],
-  wasum:['WA Summary','pie','Ringkasan percakapan WhatsApp yang dibuat agent, setelah WhatsApp tersambung.'],
-  tg:['Telegram Integrations','tg','Hubungkan bot Telegram sebagai jalur chat dan perintah ke agent.'],
+  wa:['WhatsApp Integrasi','wa','Hubungkan nomor WhatsApp supaya agent bisa diajak ngobrol dan diberi tugas lewat WhatsApp.'],
+  wasum:['WhatsApp Summary','pie','Ringkasan percakapan WhatsApp yang dibuat agent, setelah WhatsApp tersambung.'],
+  tg:['Telegram Integrasi','tg','Hubungkan bot Telegram sebagai jalur chat dan perintah ke agent.'],
   tgsum:['Telegram Summary','doc','Ringkasan percakapan Telegram, setelah bot Telegram tersambung.'],
   local:['Local Connection','monitor','Jalankan agent di PC kamu agar bisa membuka file dan aplikasi di sana.']};
 function livePlaceholder(id){

@@ -278,3 +278,15 @@ function ladBind(){
     try{await liveApi('PATCH','/api/console-agents/'+LAD.id,{supervisor:$('#ladSup').value,department:$('#ladDep').value});toast('Informasi agent disimpan')}catch(e){toast(e.message)}
     ladLoad()};
 }
+
+/* ── Sidebar "Agent aktif": pick an agent, land on its page ── */
+async function ladPicker(){
+  if(!LMA.loaded){try{await lmaLoad()}catch(e){}}
+  const list=[...(TRIAL.role==='trial'?[]:[{id:'main',name:S.agent.name,role:'Agent utama tim',color:S.agent.color,enabled:true}]),...LMA.agents];
+  const cur=page==='multi'&&LAD.id?LAD.id:null;
+  modal(`<h3>Pilih agent</h3><p class="sub">Buka halaman agent: pekerjaan, cara kerja, akses, dan kinerjanya.</p>
+    ${list.length?list.map(a=>`<button class="list-row" style="width:100%;text-align:left" data-lad-pick="${esc(a.id)}"><span style="width:40px;height:40px;display:block;flex-shrink:0">${agentFace(a,a.enabled?'happy':'sleep')}</span><div class="t"><b>${esc(a.name)}</b><small>${esc(a.role||'Agent')}${a.enabled?'':' · istirahat'}</small></div>${a.id===cur?'<span class="chip green">Dibuka</span>':ic('arrow',16)}</button>`).join(''):'<div class="hint">Belum ada agent. Buat agent pertamamu di Multi Agent.</div>'}
+    <div class="modal-foot"><button class="btn btn-line" data-close>Tutup</button><button class="btn btn-red" id="ladPickAll">${ic('users',15)}Semua agent</button></div>`);
+  document.querySelectorAll('[data-lad-pick]').forEach(b=>b.onclick=()=>{closeModal();LAD.next={id:b.dataset.ladPick,tab:'overview'};go('multi')});
+  $('#ladPickAll').onclick=()=>{closeModal();LAD.id=null;go('multi')};
+}

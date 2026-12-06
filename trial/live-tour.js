@@ -9,7 +9,7 @@ const LTOUR_STEPS=[
   {sel:'#nav [data-go="schedule"]',title:'Schedule & Automation',text:'Atur tugas rutin, mis. laporan setiap pagi jam 8. Agent menjalankannya sendiri dan hasilnya masuk ke chat.'},
   {sel:'#nav [data-go="data"]',title:'Data Room',text:'Simpan file yang boleh dibaca agent. Setiap agent punya folder sendiri.'},
   {sel:'#nav [data-go="office"]',title:'Digital Virtual Office',text:'Kantor 3D tempat kamu melihat agent mana yang sedang bekerja dan apa yang sudah mereka kerjakan.'},
-  {sel:'#nav [data-go="wa"]',title:'WA Integrations',text:'Tautkan nomor WhatsApp khusus bot, hubungkan WhatsApp pribadimu, dan pilih siapa saja yang boleh dibalas.'},
+  {sel:'#nav [data-grp="wa"]',title:'WhatsApp',text:'Tautkan nomor WhatsApp khusus bot, hubungkan WhatsApp pribadimu, dan pilih siapa saja yang boleh dibalas.'},
   {sel:'#nav [data-go="local"]',title:'Local Connection',text:'Beri agent akses ke file di laptop atau PC kamu. Kamu memilih agent mana yang boleh memakai PC itu.'},
   {sel:'#tourBtn',title:'Ulangi tour',text:'Klik Tour di sini kapan saja untuk melihat penjelasan ini lagi.'}
 ];
@@ -41,7 +41,7 @@ const ltourSeen=el=>{if(!el)return false;const r=el.getBoundingClientRect();retu
 // same page in the bottom bar, or at its Menu button.
 function ltourTarget(step){
   const el=document.querySelector(step.sel);if(ltourSeen(el))return {el};
-  const id=(/data-go="([^"]+)"/.exec(step.sel)||[])[1];
+  const id=(/data-(?:go|grp)="([^"]+)"/.exec(step.sel)||[])[1];
   const bn=id&&document.querySelector('#bnav [data-go="'+id+'"]');if(ltourSeen(bn))return {el:bn};
   const menu=id&&document.querySelector('#bnav [data-menu]');if(ltourSeen(menu))return {el:menu,menu:true};
   return {el:null};
