@@ -65,4 +65,5 @@ kinerja. Beranda menampilkan ringkasan agent utama akun.
 
 - 2026-12-07: dibangun. Gate: 378 tes lulus, QA PASS, security PASS (1 warning lama). UI dicek
   lewat Chromium headless di 1440 px dan 390 px: Beranda, enam tab, ganti periode, kembali ke
-  daftar, dan kotak delegasi membuka chat dengan teks terisi. Belum di-deploy.
+  daftar, dan kotak delegasi membuka chat dengan teks terisi.
+- 2026-12-07: di-deploy bersama EPIC-060 (schema v37, Hermes di-restart), PR 21 di-merge.

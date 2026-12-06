@@ -218,6 +218,15 @@ textarea.inp{height:auto;padding:12px 14px;resize:vertical;min-height:84px;line-
 .lad-bars i{position:relative;width:38%;max-width:26px;min-height:2px;border-radius:5px 5px 0 0;background:var(--red)}.lad-bars i.r{background:var(--red-soft);box-shadow:inset 0 0 0 1px var(--red)}
 .lad-bars em{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;font-weight:700;color:var(--text)}
 .lad-log{max-height:340px;overflow:auto}
+.law-tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}
+.law-row{width:100%;text-align:left;border-radius:12px;padding:11px 10px;border-bottom:0}.law-row:hover{background:var(--surface-2)}.law-row.on{background:var(--red-soft)}
+.law-steps{list-style:none;display:flex;flex-direction:column;gap:8px;margin:4px 0 0;padding:0}.law-steps li{display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border-radius:12px;background:var(--surface-2)}
+.law-steps i,.law-step>i{flex-shrink:0;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font-style:normal;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.law-steps b{display:block;font-size:14px;overflow-wrap:anywhere}.law-steps small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.45;overflow-wrap:anywhere}
+.law-sub{display:block;margin:16px 0 6px;font-size:13px}
+.law-rule{display:flex;gap:9px;align-items:flex-start;padding:6px 0;font-size:13.5px}.law-rule svg{color:var(--green);flex-shrink:0;margin-top:3px}.law-rule span{overflow-wrap:anywhere}
+.law-step{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}.law-step>i{margin-top:9px}.law-step>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+@media (max-width:1100px){.law-grid{grid-template-columns:1fr}}
 .lad-main button:focus-visible,.lad-side button:focus-visible,.lad-stat:focus-visible,.lad-att:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 @media (max-width:1280px){.lad-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:1100px){.lad-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1521,7 +1530,7 @@ if(TRIAL.live)window.addEventListener('resize',()=>{clearTimeout(LMAP.rt);LMAP.r
    Uses LMA, liveApi, livePick, forgeOpen and lmaSkills.
    Inlined into trial/console.html by scripts/build-trial-page.js. */
 const LAD={id:null,tab:'overview',days:7,data:null,seq:0,next:null};
-const LAD_TABS=[['overview','grid','Overview'],['profil','users','Profil & Peran'],['jadwal','clock','Jadwal'],['pengetahuan','book','Pengetahuan'],['akses','key','Akses & Tools'],['kinerja','zap','Kinerja']];
+const LAD_TABS=[['overview','grid','Overview'],['profil','users','Profil & Peran'],['jadwal','clock','Jadwal'],['pengetahuan','book','Pengetahuan'],['cara','doc','Cara Kerja'],['akses','key','Akses & Tools'],['kinerja','zap','Kinerja']];
 const LAD_DAYS='MSSRKJS';
 function ladOpen(id){LAD.id=id||'main';LAD.tab='overview';LAD.data=null;ladPaint();ladLoad()}
 function ladClose(){LAD.id=null;LAD.data=null;lmaPaint()}
@@ -1616,18 +1625,94 @@ function ladKinerja(d){
     <div class="card"><div class="card-h"><h3>Log aktivitas</h3></div>${d.activity.length?`<div class="lad-log">${d.activity.map(ladActRow).join('')}</div>`:'<div class="hint">Belum ada aktivitas tercatat.</div>'}</div></div>
   <p class="hint" style="margin-top:14px">Reddie belum mengukur waktu yang dihemat atau ketepatan waktu, jadi angka itu tidak ditampilkan.</p>`;
 }
+/* ── Cara Kerja (EPIC-062): SOPs that become skills, working rules, the SOUL ── */
+const LAW={data:null,id:null,sub:'sop',sel:null,seq:0};
+async function lawLoad(){
+  const seq=++LAW.seq,id=LAD.id;
+  try{const d=await liveApi('GET','/api/console-agents/work/'+encodeURIComponent(id));if(seq!==LAW.seq||LAD.id!==id)return;LAW.data=d;LAW.id=id}
+  catch(e){if(seq!==LAW.seq)return;LAW.data={error:e.message};LAW.id=id}
+  if(LAD.tab==='cara')ladPaint();
+}
+function lawSop(w){
+  const sel=w.sops.find(s=>s.name===LAW.sel)||w.sops[0]||null;
+  const row=s=>`<button class="list-row law-row ${sel&&sel.name===s.name?'on':''}" data-law-sel="${s.name}"><span class="lad-ico red">${ic('doc',15)}</span><div class="t"><b>${esc(s.title)}</b><small>${s.steps.length} langkah${s.drift?' · diubah agent':''}</small></div><span class="chip ${s.enabled?'green':''}">${s.enabled?'Aktif':'Draft'}</span></button>`;
+  return `<div class="grid g2 lad-gap law-grid"><div class="grid" style="align-content:start"><div class="card"><div class="card-h"><h3>Daftar SOP</h3><p>${w.sops.length} prosedur</p></div>
+      ${w.sops.length?w.sops.map(row).join(''):`<div class="hint">Belum ada SOP. ${w.canEdit?'Klik Tambah SOP untuk menulis prosedur pertama.':'Admin bisa menambahkannya.'}</div>`}</div>
+    <div class="card"><div class="card-h"><h3>Dipelajari agent sendiri</h3><p>${w.learned.length} skill</p></div>
+      ${w.learned.length?w.learned.map(k=>`<div class="list-row"><span class="lad-ico">${ic('bot',15)}</span><div class="t"><b>${esc(k.name)}</b><small>${esc(k.description||'Tanpa deskripsi')}</small></div><span class="chip ${k.enabled?'green':''}">${k.enabled?'Aktif':'Mati'}</span></div>`).join('')+'<p class="hint" style="margin-top:10px">Matikan atau hapus lewat Akses & Tools → Atur Skill & Koneksi.</p>':'<div class="hint">Agent belum menyimpan cara kerja sendiri.</div>'}</div></div>
+   <div class="card">${sel?`<div class="card-h"><div style="min-width:0"><h3 style="overflow-wrap:anywhere">${esc(sel.title)}</h3><p>${esc(sel.purpose||'Tanpa tujuan tertulis')}</p></div>${w.canEdit?`<div class="r">${sw(sel.enabled,`data-law-on="${sel.name}" aria-label="SOP aktif"`)}</div>`:''}</div>
+      ${sel.drift?`<div class="lad-att" style="color:var(--amber)">Agent mengubah isi skill ini. Simpan ulang SOP untuk memulihkan versi kamu.</div>`:''}
+      <ol class="law-steps">${sel.steps.map((st,i)=>`<li><i>${i+1}</i><div><b>${esc(st.title)}</b>${st.detail?`<small>${esc(st.detail)}</small>`:''}</div></li>`).join('')}</ol>
+      ${sel.notes.length?`<b class="law-sub">Ketentuan</b>${sel.notes.map(n=>`<div class="law-rule">${ic('check',13)}<span>${esc(n)}</span></div>`).join('')}`:''}
+      <p class="hint" style="margin-top:14px">${sel.updatedAt?'Terakhir diubah '+ladWhen(sel.updatedAt)+(sel.updatedBy?' oleh '+esc(sel.updatedBy):'')+'. ':''}Berlaku untuk percakapan baru.</p>
+      ${w.canEdit?`<div class="row" style="gap:8px;margin-top:12px"><button class="btn btn-line btn-sm" data-law-edit="${sel.name}">${ic('gear',14)}Edit</button><button class="btn btn-line btn-sm" data-law-del="${sel.name}">${ic('trash',14)}Hapus</button></div>`:''}`:'<div class="hint">Pilih SOP untuk melihat langkahnya.</div>'}</div></div>`;
+}
+function lawRules(w){
+  return `<div class="card lad-gap"><div class="card-h"><h3>Peraturan kerja</h3><p>${w.rules.length} peraturan</p></div>
+    ${w.rulesEditable?`<div class="field"><label for="lawRules">Satu peraturan per baris, maksimal 15</label><textarea class="inp" id="lawRules" rows="8" placeholder="Minta persetujuan sebelum mengirim penawaran harga.\nGunakan template standar perusahaan.">${esc(w.rules.join('\n'))}</textarea></div>
+      <button class="btn btn-red btn-sm" id="lawRulesSave">${ic('check',14)}Simpan peraturan</button><p class="hint" style="margin-top:10px">Peraturan ditulis ke instruksi agent dan berlaku untuk percakapan baru. Ini instruksi, bukan pengunci: untuk benar-benar mencegah sebuah aksi, matikan kemampuannya di Akses & Tools.</p>`
+    :(w.rules.length?w.rules.map(r=>`<div class="law-rule">${ic('check',13)}<span>${esc(r)}</span></div>`).join(''):`<div class="hint">${LAD.id==='main'?'Peraturan agent utama tim diatur di server.':'Belum ada peraturan kerja.'}</div>`)}</div>`;
+}
+function lawSoul(w){
+  return `<div class="card lad-gap"><div class="card-h"><div><h3>Operating Instruction</h3><p>${w.soul?'Terakhir diperbarui '+ladWhen(w.soul.updatedAt):'Tidak tersedia'}</p></div></div>
+    ${w.soul?`<div class="lad-pre" style="max-height:520px">${esc(w.soul.text)}</div><p class="hint" style="margin-top:10px">Ini instruksi lengkap yang dibaca agent: profil, peraturan kerja, dan aturan tetap Reddie. Ubah lewat Profil & Peran atau Peraturan Kerja.</p>`:'<div class="hint">Instruksi agent tidak bisa dibaca di server ini.</div>'}</div>`;
+}
+function ladCara(d){
+  const w=LAW.id===LAD.id?LAW.data:null,subs=[['sop','SOP'],['rules','Peraturan Kerja'],['soul','Operating Instruction']];
+  const head=ladHead('Cara Kerja','SOP, peraturan kerja, dan instruksi '+esc(d.agent.name)+'.',w&&w.canEdit&&!w.error&&LAW.sub==='sop'?`<button class="btn btn-red" id="lawAdd">${ic('plus',15)}Tambah SOP</button>`:'');
+  if(!w)return head+'<div class="card empty">Memuat cara kerja…</div>';
+  if(w.error)return head+`<div class="card"><div class="hint">Cara Kerja tidak tersedia untuk agent ini: ${esc(w.error)}</div></div>`;
+  return head+`<div class="tabs law-tabs">${subs.map(([id,t])=>`<button class="${LAW.sub===id?'on':''}" data-law-sub="${id}">${t}</button>`).join('')}</div>`+({sop:lawSop,rules:lawRules,soul:lawSoul}[LAW.sub])(w);
+}
+function lawEditor(sop){
+  const s=sop||{title:'',purpose:'',steps:[{title:'',detail:''}],notes:[]};
+  const step=(st,i)=>`<div class="law-step"><i>${i+1}</i><div><input class="inp" data-st-t maxlength="80" placeholder="Judul langkah" value="${esc(st.title)}" aria-label="Judul langkah ${i+1}"><input class="inp" data-st-d maxlength="400" placeholder="Keterangan (opsional)" value="${esc(st.detail||'')}" aria-label="Keterangan langkah ${i+1}"></div><button class="btn btn-ghost btn-sm" data-st-x aria-label="Hapus langkah ${i+1}">${ic('x',14)}</button></div>`;
+  modal(`<h3>${sop?'Edit SOP':'SOP baru'}</h3><p class="sub">SOP disimpan sebagai skill agent, jadi agent mengikutinya saat tugas ini diminta.</p>
+    <div class="field"><label for="lawT">Judul</label><input class="inp" id="lawT" maxlength="80" placeholder="Follow-up pekerjaan tim" value="${esc(s.title)}"></div>
+    <div class="field"><label for="lawP">Tujuan</label><input class="inp" id="lawP" maxlength="240" placeholder="Memastikan tugas tim selesai tepat waktu" value="${esc(s.purpose||'')}"></div>
+    <div class="field"><label>Langkah</label><div id="lawSteps">${s.steps.map(step).join('')}</div><button class="btn btn-line btn-sm" id="lawStepAdd" type="button">${ic('plus',14)}Tambah langkah</button></div>
+    <div class="field"><label for="lawN">Ketentuan (satu per baris, opsional)</label><textarea class="inp" id="lawN" rows="3" placeholder="Laporkan ke CEO jika ada tugas berisiko terlambat.">${esc((s.notes||[]).join('\n'))}</textarea></div>
+    <div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="lawSave">${ic('check',15)}Simpan</button></div>`);
+  const read=()=>[...document.querySelectorAll('#lawSteps .law-step')].map(r=>({title:r.querySelector('[data-st-t]').value,detail:r.querySelector('[data-st-d]').value}));
+  const redraw=list=>{$('#lawSteps').innerHTML=list.map(step).join('');bind()};
+  const bind=()=>document.querySelectorAll('#lawSteps [data-st-x]').forEach((b,i)=>b.onclick=()=>{const l=read();if(l.length<2){toast('SOP butuh minimal satu langkah');return}l.splice(i,1);redraw(l)});
+  bind();
+  $('#lawStepAdd').onclick=()=>{const l=read();if(l.length>=15){toast('Maksimal 15 langkah');return}l.push({title:'',detail:''});redraw(l);const a=document.querySelectorAll('#lawSteps [data-st-t]');a[a.length-1].focus()};
+  $('#lawSave').onclick=async()=>{const b=$('#lawSave');b.disabled=true;
+    const body={title:$('#lawT').value,purpose:$('#lawP').value,steps:read().filter(x=>x.title.trim()||x.detail.trim()),notes:$('#lawN').value.split('\n').map(x=>x.trim()).filter(Boolean)};
+    try{const base='/api/console-agents/work/'+encodeURIComponent(LAD.id)+'/sops';const r=sop?await liveApi('PUT',base+'/'+sop.name,body):await liveApi('POST',base,body);
+      LAW.data=r;LAW.sel=r.sop.name;closeModal();toast('SOP disimpan. Berlaku untuk percakapan baru.');ladPaint()}
+    catch(e){toast(e.message);b.disabled=false}};
+}
+function lawBind(){
+  const all=s=>document.querySelectorAll(s),w=LAW.data;if(!w||w.error)return;
+  all('[data-law-sub]').forEach(b=>b.onclick=()=>{LAW.sub=b.dataset.lawSub;ladPaint()});
+  all('[data-law-sel]').forEach(b=>b.onclick=()=>{LAW.sel=b.dataset.lawSel;ladPaint()});
+  const add=$('#lawAdd');if(add)add.onclick=()=>lawEditor(null);
+  all('[data-law-edit]').forEach(b=>b.onclick=()=>lawEditor(w.sops.find(s=>s.name===b.dataset.lawEdit)));
+  all('[data-law-del]').forEach(b=>b.onclick=()=>{const s=w.sops.find(x=>x.name===b.dataset.lawDel);if(!s)return;
+    modal(`<h3>Hapus SOP "${esc(s.title)}"?</h3><p class="sub">Agent berhenti memakai prosedur ini. File-nya dipindah ke folder skills-removed di server, tidak hilang permanen.</p><div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="lawDelGo">${ic('trash',15)}Hapus</button></div>`);
+    $('#lawDelGo').onclick=async()=>{closeModal();try{LAW.data=await liveApi('DELETE','/api/console-agents/work/'+encodeURIComponent(LAD.id)+'/sops/'+s.name);LAW.sel=null;toast('SOP dihapus')}catch(e){toast(e.message)}ladPaint()}});
+  all('[data-law-on]').forEach(el=>el.onchange=async()=>{
+    try{await liveApi('PUT','/api/console-agents/capabilities/'+encodeURIComponent(LAD.id)+'/skills',{name:el.dataset.lawOn,enabled:el.checked});toast(el.checked?'SOP diaktifkan':'SOP dijadikan draft')}catch(e){toast(e.message)}
+    lawLoad()});
+  const rs=$('#lawRulesSave');if(rs)rs.onclick=async()=>{rs.disabled=true;
+    try{await liveApi('PATCH','/api/console-agents/'+LAD.id,{rules:$('#lawRules').value.split('\n').map(x=>x.trim()).filter(Boolean)});toast('Peraturan kerja disimpan')}catch(e){toast(e.message)}
+    lawLoad()};
+}
 function ladPage(){
   const d=LAD.data;
   const known=LAD.id==='main'?{id:'main',name:S.agent.name,role:'Agent utama tim',enabled:true}:(LMA.agents.find(x=>x.id===LAD.id)||{id:LAD.id,name:'Agent',enabled:true});
   const a=d?d.agent:known;
-  const body=!d?'<div class="card empty">Memuat data agent…</div>':({overview:ladOverview,profil:ladProfil,jadwal:ladJadwal,pengetahuan:ladPengetahuan,akses:ladAkses,kinerja:ladKinerja}[LAD.tab]||ladOverview)(d);
+  const body=!d?'<div class="card empty">Memuat data agent…</div>':({overview:ladOverview,profil:ladProfil,jadwal:ladJadwal,pengetahuan:ladPengetahuan,cara:ladCara,akses:ladAkses,kinerja:ladKinerja}[LAD.tab]||ladOverview)(d);
   return `<div class="lad-crumb"><button class="btn btn-ghost btn-sm" data-lad-back aria-label="Kembali ke Multi Agent">${ic('arrow',14)}Multi Agent</button><span>/</span><b>${esc(a.name)}</b></div>
   <div class="lad">${ladSide(a)}<div class="lad-main">${body}</div></div>`;
 }
 function ladBind(){
   const all=s=>document.querySelectorAll(s),d=LAD.data,a=d&&d.agent;
   all('[data-lad-back]').forEach(b=>b.onclick=ladClose);
-  all('[data-lad-tab]').forEach(b=>{const f=()=>{LAD.tab=b.dataset.ladTab;ladPaint();$('#content').scrollTop=0};b.onclick=f;if(b.getAttribute('role')==='button')b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
+  if(LAD.tab==='cara')lawBind();
+  all('[data-lad-tab]').forEach(b=>{const f=()=>{LAD.tab=b.dataset.ladTab;if(LAD.tab==='cara')lawLoad();ladPaint();$('#content').scrollTop=0};b.onclick=f;if(b.getAttribute('role')==='button')b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
   all('[data-lad-go]').forEach(b=>b.onclick=()=>{const p=b.dataset.ladGo;LAD.id=null;go(p)});
   all('[data-lad-days]').forEach(b=>b.onclick=()=>{LAD.days=Number(b.dataset.ladDays);ladLoad()});
   all('[data-lad-chat]').forEach(b=>b.onclick=()=>livePick(LAD.id==='main'?'':LAD.id));
