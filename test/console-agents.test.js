@@ -71,7 +71,10 @@ test('a profile is built from the template, served, and moved aside on delete', 
     const hp = createHermesProfiles({ dataDir: h.dir, template: 'reddie' });
     await hp.create('marketie-ab12', { soul: '# M\n', description: 'Uji' });
     const dir = path.join(h.dir, 'profiles', 'marketie-ab12');
-    assert.strictEqual(fs.readFileSync(path.join(dir, 'config.yaml'), 'utf8'), fs.readFileSync(path.join(h.dir, 'profiles', 'reddie', 'config.yaml'), 'utf8'));
+    // The template's config, plus the skills block (EPIC-060: Hermes scans skills the agent writes).
+    const made = fs.readFileSync(path.join(dir, 'config.yaml'), 'utf8');
+    assert.ok(made.startsWith(fs.readFileSync(path.join(h.dir, 'profiles', 'reddie', 'config.yaml'), 'utf8')));
+    assert.match(made, /skills:\n  guard_agent_created: true\n/);
     assert.strictEqual(fs.statSync(path.join(dir, '.env')).mode & 0o777, 0o600);
     assert.strictEqual(fs.readFileSync(path.join(dir, 'SOUL.md'), 'utf8'), '# M\n');
     assert.deepStrictEqual(h.calls.map((c) => [c.verb, c.params.name]), [['serve-profile', 'marketie-ab12']]);

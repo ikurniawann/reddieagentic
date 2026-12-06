@@ -6,21 +6,50 @@
 const LMA_COLORS=['#c62d22','#2563eb','#d4a017','#16a34a','#7c3aed','#0d9488','#db2777','#27272a'];
 const lmaAdmin=()=>TRIAL.role==='admin'||TRIAL.role==='trial';
 function liveMultiPage(){
+  // EPIC-061: a visit lists the agents; one agent's page opens from a card
+  // (ladOpen) or from Beranda, which leaves the agent and tab in LAD.next.
+  if(LAD.next){const n=LAD.next;LAD.next=null;LAD.id=n.id;LAD.tab=n.tab||'overview';LAD.data=null;return ladPage()}
+  LAD.id=null;
   const card=(a,base)=>`<div class="card agent-card"><div class="stripe" style="background:${a.color}"></div>
     <div class="row"><span class="mas">${agentFace(a,a.enabled?'happy':'sleep')}</span><div style="flex:1;min-width:0"><b style="font-size:16px">${esc(a.name)}</b><div class="role">${esc(a.role||'Agent')}</div></div>${base||!lmaAdmin()?'':sw(a.enabled,`data-lma-on="${a.id}"`)}</div>
     ${lmaCapRow(base?'main':a.id)}
     <div class="kv"><div><small>Otak AI</small><b>Reddie AI</b></div><div><small>Channel</small><b>Console</b></div><div><small>Jawaban</small><b>${a.answers} pesan</b></div><div><small>Status</small><b style="color:${a.enabled?'var(--green)':'var(--muted)'}">${a.enabled?'Aktif':'Istirahat'}</b></div></div>
-    <div class="row"><button class="btn btn-line btn-sm" data-lma-chat="${base?'':a.id}" style="flex:1;justify-content:center" ${a.enabled?'':'disabled'}>${ic('chat',14)}Chat</button>${base?`<span class="hint" style="flex:1;text-align:center">Agent bawaan</span>`:lmaAdmin()?`<button class="btn btn-line btn-sm" data-lma-edit="${a.id}" style="flex:1;justify-content:center">${ic('gear',14)}Atur</button>`:''}</div>
+    <div class="row"><button class="btn btn-red btn-sm" data-lma-open="${base?'main':a.id}" style="flex:1;justify-content:center">${ic('eye',14)}Buka</button><button class="btn btn-line btn-sm" data-lma-chat="${base?'':a.id}" style="flex:1;justify-content:center" ${a.enabled?'':'disabled'}>${ic('chat',14)}Chat</button>${base?`<span class="hint" style="flex:1;text-align:center">Agent bawaan</span>`:lmaAdmin()?`<button class="btn btn-line btn-sm" data-lma-edit="${a.id}" style="flex:1;justify-content:center">${ic('gear',14)}Atur</button>`:''}</div>
   </div>`;
   const base={id:'',name:S.agent.name,role:'Executive Assistant · agent utama',color:S.agent.color,enabled:true,answers:LMA.baseAnswers};
   const tr=TRIAL.role==='trial',baseN=tr?0:1;
   const on=LMA.agents.filter(a=>a.enabled).length+baseN;
   return `<div class="page-h"><div><h2>Multi Agent</h2><p>${LMA.agents.length+baseN} agent · ${on} aktif${tr?` · trial maks. ${(TRIAL.trial||{}).maxAgents||3} agent`:''}. Setiap agent punya nama, peran, dan instruksi sendiri.</p></div><div class="r">${lmaAdmin()?`<button class="btn btn-red" id="lmaAdd">${ic('plus')}Tambah Agent</button>`:''}</div></div>
+  ${lmrCard()}
   ${lmapCard()}
   ${LMA.loaded?(tr&&!LMA.agents.length?`<div class="card empty">Belum ada agent. <button class="btn btn-red btn-sm" data-wizard="1">${ic('wand',14)}Buat lewat Setup Wizard</button></div>`:`<div class="grid g3">${tr?'':card(base,true)}${LMA.agents.map(a=>card(a,false)).join('')}</div>`):'<div class="card empty">Memuat agent…</div>'}`;
 }
-function lmaPaint(){if(page==='multi'){$('#content').innerHTML=liveMultiPage();lmaBind()}}
-async function lmaReload(){try{await lmaLoad()}catch(e){LMA.loaded=true;toast(e.message)}await lmaCapsLoad();lmaPaint();lmapRefresh()}
+function lmaPaint(){if(page==='multi'){if(LAD.id){ladPaint();return}$('#content').innerHTML=liveMultiPage();lmaBind()}}
+async function lmaReload(){try{await lmaLoad()}catch(e){LMA.loaded=true;toast(e.message)}await Promise.all([lmaCapsLoad(),lmrLoad()]);lmaPaint();lmapRefresh()}
+// EPIC-060: capabilities an agent asked for. The agent cannot switch anything
+// on itself; approving here runs the same switch as the console.
+const LMR={list:null};
+const LMR_KIND={web:'Akses internet',conn:'Koneksi',skill:'Skill',pc:'Izin PC',new:'Kemampuan baru'};
+async function lmrLoad(){try{const d=await liveApi('GET','/api/capability-requests');LMR.list=d.available?d.requests:null}catch(e){LMR.list=null}}
+function lmrCard(){
+  const l=LMR.list;if(!l)return '';
+  const wait=l.filter(r=>r.status==='pending'),done=l.filter(r=>r.status!=='pending');
+  const act=r=>r.status!=='pending'?`<span class="chip ${r.status==='approved'?'green':''}">${r.status==='approved'?(r.kind==='new'?'Dicatat':'Disetujui'):'Ditolak'}</span>`
+    :r.canApprove?`<div class="lmr-act"><button class="btn btn-red btn-sm" data-lmr-ok="${r.id}">${ic('check',13)}${r.kind==='new'?'Catat usulan':'Setujui'}</button><button class="btn btn-line btn-sm" data-lmr-no="${r.id}">Tolak</button></div>`
+    :`<span class="chip amber">${r.kind==='pc'?'Menunggu pemilik PC':'Menunggu admin'}</span>`;
+  const row=r=>`<div class="list-row lmr-row"><div class="t"><b>${esc(r.title)}</b><small>${esc(r.agentName)} · ${esc(LMR_KIND[r.kind]||r.kind)} · via ${esc(r.via||'Console')}${r.mine?'':' · dari pengguna lain'}</small>${r.asked?`<small class="lmr-q">Diminta: “${esc(r.asked)}”</small>`:''}${r.reason?`<small class="lmr-q">${esc(r.reason)}</small>`:''}${r.note&&r.status!=='pending'?`<small>${esc(r.note)}${r.decidedBy?' · '+esc(r.decidedBy):''}</small>`:''}</div>${act(r)}</div>`;
+  return `<div class="card" id="lmrWrap" style="margin-bottom:16px"><div><b>Permintaan kemampuan</b>${wait.length?` <span class="chip amber">${wait.length} menunggu</span>`:''}<div class="hint" style="margin-top:4px;line-height:1.6">Saat agent belum bisa mengerjakan permintaanmu, agent mengajukan kemampuan yang dibutuhkan di sini. Agent tidak bisa menyalakannya sendiri.</div></div>
+  ${wait.length?wait.map(row).join(''):'<div class="hint" style="margin-top:10px">Belum ada permintaan yang menunggu.</div>'}
+  ${done.length?`<details style="margin-top:10px"><summary class="hint" style="cursor:pointer">${done.length} permintaan sudah diproses</summary>${done.map(row).join('')}</details>`:''}</div>`;
+}
+const LMR_WARN={browser:'Agent akan bisa membuka dan mengendalikan jendela browser khusus Reddie di PC ini, termasuk mengisi form dan mengklik tombol.',delete:'Agent akan bisa memindahkan file ke Sampah Reddie di PC ini. File di sampah terhapus permanen setelah 30 hari.'};
+async function lmrDecide(id,ok){
+  const r=(LMR.list||[]).find(x=>x.id===id);if(!r)return;
+  const perm=r.kind==='pc'?r.option.split(':')[2]:null;
+  if(ok&&perm&&LMR_WARN[perm]&&!confirm(r.title+'\n\n'+LMR_WARN[perm]+'\n\nSetujui?'))return;
+  try{const d=await liveApi('POST','/api/capability-requests/'+id+'/'+(ok?'approve':'reject'));toast(ok?(d.request.note||'Disetujui')+' Minta agent mencoba lagi.':'Permintaan ditolak')}catch(e){toast(e.message)}
+  await Promise.all([lmrLoad(),lmaCapsLoad()]);lmaPaint();
+}
 // EPIC-040: per-agent capabilities (internet access).
 async function lmaCapsLoad(){try{const d=await liveApi('GET','/api/console-agents/capabilities');LMA.caps=d.available?Object.fromEntries((d.agents||[]).map(a=>[a.id,a])):null}catch(e){LMA.caps=null}}
 // EPIC-041: Skill & Koneksi, per agent.
@@ -86,7 +115,8 @@ async function lmaSkills(id,name){
       ${gReqs.length?gReqs.map(r=>`<div class="list-row"><div class="t"><b>${esc(r.name)}</b><small>${esc(r.email)}</small></div><span class="chip ${r.status==='pending'?'amber':'green'}">${r.status==='pending'?'Menunggu':r.status==='added'?'Ditambahkan':'Terhubung'}</span>${r.status==='pending'?`<button class="btn btn-red btn-sm" data-greq-add="${r.userId}">Sudah ditambahkan</button>`:''}<button class="btn btn-line btn-sm" data-greq-del="${r.userId}" title="Hapus permintaan">Hapus</button></div>`).join(''):'<div class="hint">Belum ada permintaan.</div>'}</div>`};
   const render=()=>{
     const sk=d.skills||[];
-    const ok=sk.filter(k=>k.status==='ready'||k.status==='web');
+    const own=sk.filter(k=>k.origin==='agent');
+    const ok=sk.filter(k=>(k.status==='ready'||k.status==='web')&&k.origin!=='agent');
     const conn=sk.filter(k=>k.status==='connection');
     const term=sk.filter(k=>k.status==='terminal');
     const lbl=k=>LMA_SKILL_ID[k.name]||[k.name,k.description];
@@ -94,6 +124,8 @@ async function lmaSkills(id,name){
     const body=tab==='skill'?`
       <div class="hint" style="margin-bottom:8px">${ok.filter(k=>k.enabled).length} dari ${ok.length} skill aktif. Skill berlaku mulai pesan berikutnya.</div>
       ${ok.map(row).join('')}
+      <div style="margin-top:14px"><b style="font-size:13px">Dibuat agent sendiri</b><div class="hint" style="margin:4px 0 6px;line-height:1.6">Agent menyimpan langkah kerja yang berhasil sebagai skill supaya lain kali lebih cepat. Setiap skill dipindai keamanannya sebelum tersimpan.</div>
+        ${own.length?own.map(k=>`<div class="list-row"><div class="t"><b>${esc(k.name)}</b><small>${esc(k.description||'Tanpa deskripsi')}</small></div>${d.canEdit?sw(k.enabled,`data-sk="${esc(k.name)}"`)+`<button class="btn btn-line btn-sm" data-sk-del="${esc(k.name)}" title="Hapus skill">${ic('trash',13)}</button>`:`<span class="chip ${k.enabled?'green':''}">${k.enabled?'Aktif':'Mati'}</span>`}</div>`).join(''):'<div class="hint">Belum ada.</div>'}</div>
       ${conn.length?`<div style="margin-top:14px"><b style="font-size:13px">Butuh koneksi</b>${conn.map(k=>{const [t,dsc]=lbl(k);return `<div class="list-row"><div class="t"><b>${esc(t)}</b><small>${esc(dsc)}</small></div><span class="chip">Setelah ${esc(k.connection==='google'?'Google':k.connection)} terhubung</span></div>`}).join('')}</div>`:''}
       <details style="margin-top:14px"><summary class="hint" style="cursor:pointer">${term.length} skill butuh terminal (belum didukung)</summary><div class="hint" style="margin:8px 0;line-height:1.6">Skill ini menjalankan skrip atau program di server. Terminal sengaja tidak diberikan ke agent demi keamanan.</div>${term.map(k=>`<div class="list-row"><div class="t"><b class="mono" style="font-size:12.5px">${esc(k.name)}</b><small>${esc(k.description)}</small></div></div>`).join('')}</details>`
     :`<div class="hint" style="margin-bottom:10px">Pilih koneksi yang boleh dipakai agent ini. Koneksi melekat ke akun masing-masing pengguna: saat seseorang chat, agent memakai akun miliknya, bukan milik orang lain.</div>
@@ -123,6 +155,8 @@ async function lmaSkills(id,name){
         if(el.dataset.cn==='notion'&&el.checked&&nst&&nst.available&&!nst.connected)nOpen=true;
         render();const t=$('#nTok');if(t)t.focus()}catch(e){toast(e.message);el.checked=!el.checked}
     });
+    document.querySelectorAll('[data-sk-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Hapus skill "'+b.dataset.skDel+'" buatan agent? File-nya dipindah ke folder skills-removed di server.'))return;
+      try{const r=await liveApi('DELETE','/api/console-agents/capabilities/'+encodeURIComponent(id)+'/skills/'+encodeURIComponent(b.dataset.skDel));d.skills=r.skills;toast('Skill dihapus');render()}catch(e){toast(e.message)}});
     document.querySelectorAll('[data-sk]').forEach(el=>el.onchange=async()=>{
       try{const r=await liveApi('PUT','/api/console-agents/capabilities/'+encodeURIComponent(id)+'/skills',{name:el.dataset.sk,enabled:el.checked});d.skills=r.skills;toast(el.checked?'Skill diaktifkan':'Skill dimatikan')}catch(e){toast(e.message);el.checked=!el.checked}
     });
@@ -146,15 +180,18 @@ function lmaBind(){
   all('[data-lma-on]').forEach(el=>el.onchange=async()=>{
     try{await liveApi('PATCH','/api/console-agents/'+el.dataset.lmaOn,{enabled:el.checked});toast(el.checked?'Agent diaktifkan':'Agent diistirahatkan')}catch(e){toast(e.message)}lmaReload()});
   all('[data-lma-chat]').forEach(b=>b.onclick=()=>livePick(b.dataset.lmaChat||''));
+  all('[data-lma-open]').forEach(b=>b.onclick=()=>ladOpen(b.dataset.lmaOpen));
   all('[data-lma-skills]').forEach(b=>b.onclick=()=>lmaSkills(b.dataset.lmaSkills,b.dataset.name));
   all('[data-lma-web]').forEach(el=>el.onchange=async()=>{
     try{await liveApi('PUT','/api/console-agents/capabilities/'+encodeURIComponent(el.dataset.lmaWeb),{web:el.checked});toast(el.checked?'Akses internet dinyalakan. Berlaku untuk pesan berikutnya.':'Akses internet dimatikan')}catch(e){toast(e.message);el.checked=!el.checked}
     await lmaCapsLoad();lmaPaint()});
   all('[data-lma-edit]').forEach(b=>b.onclick=()=>lmaModal(LMA.agents.find(x=>x.id===b.dataset.lmaEdit)));
   const add=$('#lmaAdd');if(add)add.onclick=()=>lmaModal(null);
+  all('[data-lmr-ok]').forEach(b=>b.onclick=()=>lmrDecide(b.dataset.lmrOk,true));
+  all('[data-lmr-no]').forEach(b=>b.onclick=()=>lmrDecide(b.dataset.lmrNo,false));
   lmapBind();
 }
-function liveMultiAfter(){lmaBind();lmaReload()}
+function liveMultiAfter(){if(LAD.id){ladBind();ladLoad()}else lmaBind();lmaReload()}
 
 // Back from Google's consent page: say how it went, then tidy the address.
 (function(){try{const q=new URLSearchParams(location.search);const g=q.get('google');if(!g)return;

@@ -91,7 +91,7 @@ test('skills: ready ones switch; script, connection and essential ones do not', 
   const after = by(caps.setSkill(dir, 'reddie', 'humanizer', false));
   assert.deepStrictEqual(after.humanizer, ['ready', false]);
   const text = fs.readFileSync(file, 'utf8');
-  assert.match(text, /# >>> reddie-skills[^\n]*\nskills:\n  disabled:\n    - email-inbox-triage\n    - humanizer\n    - pdf\n    - skrip-tim\n# <<< reddie-skills <<<\n$/);
+  assert.match(text, /# >>> reddie-skills[^\n]*\nskills:\n  guard_agent_created: true\n  disabled:\n    - email-inbox-triage\n    - humanizer\n    - pdf\n    - skrip-tim\n# <<< reddie-skills <<<\n$/);
   assert.match(text, /^platform_toolsets:\n  api_server:\n    - file/m, 'the rest of the config is untouched');
   assert.deepStrictEqual(by(caps.setSkill(dir, 'reddie', 'humanizer', true)).humanizer, ['ready', true]);
   assert.throws(() => caps.setSkill(dir, 'reddie', 'pdf', true), /butuh terminal/);
