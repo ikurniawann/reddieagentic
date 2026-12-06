@@ -181,6 +181,46 @@ test('a write is proposed, refused in the same turn, and runs after the member a
   assert.strictEqual(goo.events.length, 0);
 });
 
+test('EPIC-063: an action the owner switched off is refused at propose and at confirm', async () => {
+  const A = '/api/console-agents/authority/main';
+  assert.strictEqual((await fetch(srv.base + A)).status, 401);
+  let r = await srv.json(a, 'GET', A);
+  assert.strictEqual(r.status, 200, JSON.stringify(r.body));
+  const mode = (body, id) => body.actions.find((x) => x.id === id).mode;
+  assert.deepStrictEqual([r.body.canEdit, mode(r.body, 'google:email_send'), mode(r.body, 'google:event_create')], [true, 'ask', 'ask']);
+  assert.ok(!r.body.actions.some((x) => x.editable && x.mode === 'allow'), 'no outward action runs without asking');
+  assert.strictEqual((await srv.json(b, 'PUT', A, { action: 'google:email_send', mode: 'deny' })).status, 403, 'a member cannot change it');
+  assert.strictEqual((await srv.json(a, 'PUT', A, { action: 'google:email_send', mode: 'allow' })).status, 400, 'there is no allow-without-asking');
+  assert.strictEqual((await srv.json(a, 'PUT', A, { action: 'google:hapus', mode: 'deny' })).status, 400);
+
+  // Proposed while allowed, then switched off before the owner agrees: confirm refuses too.
+  const conv = (await srv.json(a, 'POST', '/api/conversations', { agentId: 'reddie' })).body.conversation;
+  let action;
+  onTurn = async (t) => { action = JSON.parse((await tool('google_propose', { session: keyOf(t), kind: 'email_send', to: 'budi@klien.id', subject: 'Halo', body: 'Tes.' })).text).action_id; return 'Setuju?'; };
+  await send(a, conv.id, 'kirim email ke Budi');
+  r = await srv.json(a, 'PUT', A, { action: 'google:email_send', mode: 'deny' });
+  assert.deepStrictEqual([r.status, mode(r.body, 'google:email_send'), mode(r.body, 'google:email_draft')], [200, 'deny', 'ask']);
+  const before = goo.sent.length;
+  let confirm, propose, draft;
+  onTurn = async (t) => {
+    const key = keyOf(t);
+    confirm = await tool('google_confirm', { session: key, action_id: action });
+    propose = await tool('google_propose', { session: key, kind: 'email_send', to: 'budi@klien.id', subject: 'Halo', body: 'Tes.' });
+    draft = await tool('google_propose', { session: key, kind: 'email_draft', to: 'budi@klien.id', subject: 'Halo', body: 'Tes.' });
+    return 'ok';
+  };
+  await send(a, conv.id, 'ya kirim');
+  onTurn = null;
+  assert.ok(confirm.error && /tidak mengizinkan/.test(confirm.text), confirm.text);
+  assert.ok(propose.error && /tidak mengizinkan/.test(propose.text), propose.text);
+  assert.ok(!draft.error, 'another action of the same connection still works: ' + draft.text);
+  assert.strictEqual(goo.sent.length, before, 'nothing was sent');
+
+  r = await srv.json(a, 'PUT', A, { action: 'google:email_send', mode: 'ask' });
+  assert.strictEqual(mode(r.body, 'google:email_send'), 'ask');
+  assert.strictEqual((await srv.json(a, 'GET', '/api/console-agents/authority/p_deadbeef')).status, 404);
+});
+
 test('someone without Google gets no line; disconnect revokes the token', async () => {
   const conv = (await srv.json(b, 'POST', '/api/conversations', { agentId: 'reddie' })).body.conversation;
   let seen;

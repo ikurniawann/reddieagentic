@@ -191,7 +191,7 @@ function lmaBind(){
   all('[data-lmr-no]').forEach(b=>b.onclick=()=>lmrDecide(b.dataset.lmrNo,false));
   lmapBind();
 }
-function liveMultiAfter(){if(LAD.id){ladBind();ladLoad()}else lmaBind();lmaReload()}
+function liveMultiAfter(){if(LAD.id){ladBind();ladLoad();if(LAD.tab==='pekerjaan')lajLoad();if(LAD.tab==='akses')lauLoad();if(LAD.tab==='cara')lawLoad()}else lmaBind();lmaReload()}
 
 // Back from Google's consent page: say how it went, then tidy the address.
 (function(){try{const q=new URLSearchParams(location.search);const g=q.get('google');if(!g)return;

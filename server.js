@@ -46,6 +46,7 @@ const { createSelfImprove } = require('./lib/self-improve');
 const { createGoogleConnect } = require('./lib/google-connect');
 const { createAppsConnect } = require('./lib/apps-connect');
 const { createAgentSchedules } = require('./lib/agent-schedules');
+const { createAgentJobs } = require('./lib/agent-jobs');
 const { createTelegram } = require('./lib/telegram');
 const { createWhatsAppBot } = require('./lib/whatsapp-bot');
 const trialLib = require('./lib/trial');
@@ -540,6 +541,11 @@ const agentSchedules = trialCtx ? createAgentSchedules({
   db, apiFor: (u) => (trialAccounts.isTrial(u) ? trialCtx.api : null),
   maxPerUser: intEnv('CHAT_TRIAL_MAX_SCHEDULES', 3, 1, 50), onEvent: auditEvent
 }) : null;
+// EPIC-063: one-off tasks for an agent ("Berikan tugas"), team and trial alike.
+const agentJobs = createAgentJobs({
+  db, apiFor: (u) => (trialAccounts.isTrial(u) ? (trialCtx ? trialCtx.api : null) : api),
+  maxOpen: intEnv('CHAT_MAX_OPEN_JOBS', 10, 1, 100), onEvent: auditEvent
+});
 // Sign-ups and Google sign-ins per address: enough for a person, not for a script.
 const signupLimiter = auth.createRateLimiter({ max: 10, windowMs: 60 * 60 * 1000 });
 
@@ -749,6 +755,29 @@ function handleSchedulesApi(req, res, user, urlNoQuery) {
     if (req.method === 'POST' && urlNoQuery === '/api/schedules') return send(() => agentSchedules.create(user, body));
     if (req.method === 'PATCH' && m && !m[2]) return send(() => agentSchedules.update(user, m[1], body));
     sendJson(res, 404, { error: 'not found' });
+  });
+}
+
+/* ── One-off tasks for an agent (EPIC-063) ── */
+
+function handleJobsApi(req, res, user, urlNoQuery, reqUrl) {
+  const send = (p, code = 200) => Promise.resolve().then(p)
+    .then((out) => sendJson(res, code, out))
+    .catch((e) => sendJson(res, e.status || 500, { error: e.status ? e.message : 'internal error' }));
+  const m = /^\/api\/agent-jobs\/(\d{1,10})\/cancel$/.exec(urlNoQuery);
+  if (req.method === 'GET' && urlNoQuery === '/api/agent-jobs') {
+    req.resume();
+    const agent = reqUrl.searchParams.get('agent');
+    if (agent !== null && !/^(main|p_[0-9a-f]{8})$/.test(agent)) return sendJson(res, 400, { error: 'agent tidak valid' });
+    return send(() => agentJobs.list(user, agent === null ? undefined : agent));
+  }
+  if (req.method === 'POST' && m) { req.resume(); return send(() => ({ job: agentJobs.cancel(user, m[1]) })); }
+  if (req.method !== 'POST' || urlNoQuery !== '/api/agent-jobs') { req.resume(); return sendJson(res, 404, { error: 'not found' }); }
+  if (!/^application\/json\b/.test(req.headers['content-type'] || '')) { req.resume(); return sendJson(res, 415, { error: 'JSON only' }); }
+  readBody(req, 16 * 1024, (raw) => {
+    let body = {};
+    try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+    send(() => ({ job: agentJobs.create(user, body) }), 201);
   });
 }
 
@@ -1326,6 +1355,7 @@ const server = http.createServer((req, res) => {
     if (urlNoQuery === '/api/telegram' || urlNoQuery.startsWith('/api/telegram/')) { handleTelegramApi(req, res, user, urlNoQuery, reqUrl); return; }
     if (urlNoQuery === '/api/whatsapp' || urlNoQuery.startsWith('/api/whatsapp/')) { handleWhatsAppApi(req, res, user, urlNoQuery, reqUrl); return; }
     if (urlNoQuery === '/api/schedules' || urlNoQuery.startsWith('/api/schedules/')) { handleSchedulesApi(req, res, user, urlNoQuery); return; }
+    if (urlNoQuery === '/api/agent-jobs' || urlNoQuery.startsWith('/api/agent-jobs/')) { handleJobsApi(req, res, user, urlNoQuery, reqUrl); return; }
     // EPIC-046: Local Connection for trial accounts too (their own PC only).
     if (urlNoQuery === '/api/local' || urlNoQuery.startsWith('/api/local/')) { handleLocalApi(req, res, user, urlNoQuery, reqUrl); return; }
     if (urlNoQuery.startsWith('/api/')) {
@@ -1371,6 +1401,7 @@ const server = http.createServer((req, res) => {
 
   // Local Connection page of the console (EPIC-036). Team accounts only:
   // trial accounts never get past the trial block above.
+  if (urlNoQuery === '/api/agent-jobs' || urlNoQuery.startsWith('/api/agent-jobs/')) { handleJobsApi(req, res, user, urlNoQuery, reqUrl); return; }
   if (urlNoQuery === '/api/local' || urlNoQuery.startsWith('/api/local/')) { handleLocalApi(req, res, user, urlNoQuery, reqUrl); return; }
 
   if (req.method === 'GET' && urlNoQuery === '/erp-wizard') { req.resume(); serveErpWizard(res); return; }
@@ -1420,6 +1451,7 @@ const server = http.createServer((req, res) => {
   if (telegram) telegram.startAll();
   if (waBot) waBot.startAll();
   if (agentSchedules) agentSchedules.start();
+  agentJobs.start();
 });
 
 // A pairing bridge runs in its own process group; don't leave it behind.
