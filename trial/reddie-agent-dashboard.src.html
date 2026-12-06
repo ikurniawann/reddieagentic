@@ -213,6 +213,15 @@ textarea.inp{height:auto;padding:12px 14px;resize:vertical;min-height:84px;line-
 .lad-bars i{position:relative;width:38%;max-width:26px;min-height:2px;border-radius:5px 5px 0 0;background:var(--red)}.lad-bars i.r{background:var(--red-soft);box-shadow:inset 0 0 0 1px var(--red)}
 .lad-bars em{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;font-weight:700;color:var(--text)}
 .lad-log{max-height:340px;overflow:auto}
+.law-tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}
+.law-row{width:100%;text-align:left;border-radius:12px;padding:11px 10px;border-bottom:0}.law-row:hover{background:var(--surface-2)}.law-row.on{background:var(--red-soft)}
+.law-steps{list-style:none;display:flex;flex-direction:column;gap:8px;margin:4px 0 0;padding:0}.law-steps li{display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border-radius:12px;background:var(--surface-2)}
+.law-steps i,.law-step>i{flex-shrink:0;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font-style:normal;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.law-steps b{display:block;font-size:14px;overflow-wrap:anywhere}.law-steps small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.45;overflow-wrap:anywhere}
+.law-sub{display:block;margin:16px 0 6px;font-size:13px}
+.law-rule{display:flex;gap:9px;align-items:flex-start;padding:6px 0;font-size:13.5px}.law-rule svg{color:var(--green);flex-shrink:0;margin-top:3px}.law-rule span{overflow-wrap:anywhere}
+.law-step{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}.law-step>i{margin-top:9px}.law-step>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+@media (max-width:1100px){.law-grid{grid-template-columns:1fr}}
 .lad-main button:focus-visible,.lad-side button:focus-visible,.lad-stat:focus-visible,.lad-att:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 @media (max-width:1280px){.lad-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:1100px){.lad-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}

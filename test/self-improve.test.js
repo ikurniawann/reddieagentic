@@ -178,3 +178,12 @@ test('someone else on WhatsApp/Telegram gets no key to ask with', async () => {
   assert.match(seen[0], /\[Kemampuan:[^\]]*session="ik_/, 'the owner');
   assert.doesNotMatch(seen[1], /Kemampuan:/, 'a guest');
 });
+
+test('capability requests and decisions reach the audit log', () => {
+  const { EVENTS } = require('../lib/audit');
+  for (const e of ['capability_requested', 'capability_approved', 'capability_rejected']) assert.ok(EVENTS.has(e), e);
+  const db = openDb(srv.dbPath);
+  const rows = db.prepare("SELECT event FROM audit_log WHERE event LIKE 'capability_%'").all().map((r) => r.event);
+  db.close();
+  assert.ok(rows.includes('capability_requested') && rows.includes('capability_approved') && rows.includes('capability_rejected'), rows.join(','));
+});
