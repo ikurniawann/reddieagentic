@@ -20,6 +20,7 @@ const out = path.join(__dirname, '..', 'trial', 'console.html');
 let html = fs.readFileSync(src, 'utf8');
 // Code for the logged-in /console page; inert on /trial (TRIAL.live is false).
 const LIVE_CHAT = fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-chat.js'), 'utf8') + '\n' +
+  fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-chat-ai.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-schedule.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-dataroom.js'), 'utf8') + '\n' +
   fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-multi.js'), 'utf8') + '\n' +

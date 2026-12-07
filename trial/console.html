@@ -324,6 +324,62 @@ html[data-theme="dark"] .meter.dark i{background:#d4d4d8}
 .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
 @keyframes ty{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
 .composer{padding:14px 16px;border-top:1px solid var(--line)}
+/* ---- Chat Agent: AI components (EPIC-064) ---- */
+.composer{position:relative}
+.msg.ai:has(.lai-box),.msg.lai-now{max-width:min(72%,640px);width:100%}
+.lai-box{border:1px solid var(--line);border-radius:14px;background:var(--surface);font-size:13px;overflow:hidden}
+.lai-box summary{display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;list-style:none;color:var(--muted);min-height:40px}
+.lai-box summary::-webkit-details-marker{display:none}
+.lai-box summary b{font-weight:600;color:var(--text)}.lai-box summary em{font-style:normal;font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted-2)}
+.lai-box summary>svg:last-child{margin-left:auto;transition:transform .2s;flex-shrink:0}.lai-box[open] summary>svg:last-child{transform:rotate(90deg)}
+.lai-box summary:focus-visible{outline:2px solid var(--red);outline-offset:-2px}
+.lai-think summary>svg:first-child{color:var(--red);flex-shrink:0}
+.lai-think-b{padding:2px 14px 12px 35px;color:var(--muted);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow-y:auto;border-left:2px solid var(--line);margin:0 0 10px 19px}
+.lai-stack{display:flex}.lai-stack i,.lai-tools li>i,.lai-ap-h>i,.lai-menu button>i{display:grid;place-items:center;border-radius:50%;flex-shrink:0}
+.lai-stack i{width:22px;height:22px;background:var(--red-soft);color:var(--red);border:2px solid var(--surface);margin-left:-7px}.lai-stack i:first-child{margin-left:0}
+.lai-tools ol{list-style:none;padding:0 12px 10px;display:flex;flex-direction:column;gap:2px}
+.lai-tools li{display:flex;align-items:center;gap:10px;padding:7px 4px;border-top:1px solid var(--line);min-width:0}
+.lai-tools li>i{width:26px;height:26px;background:var(--surface-2);color:var(--muted)}.lai-tools li.run>i{background:var(--red-soft);color:var(--red)}.lai-tools li.bad>i{background:var(--amber-soft);color:var(--amber)}
+.lai-tools li>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.lai-tools li b{font-weight:600}
+.lai-tools li code,.lai-ap code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lai-tools li>em{font-style:normal;font-size:12px;color:var(--muted-2);font-variant-numeric:tabular-nums;flex-shrink:0}.lai-tools li.bad>em{color:var(--amber)}
+.lai-spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-2);border-top-color:var(--red);animation:laiSpin .8s linear infinite;display:inline-block;flex-shrink:0}
+.lai-shim{background:linear-gradient(90deg,var(--text) 35%,var(--muted-2) 50%,var(--text) 65%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:laiShim 1.8s linear infinite}
+.lai-load{display:flex;align-items:baseline;gap:10px;padding:4px 2px 0}
+.lai-wave{font-size:15px;font-weight:700;letter-spacing:-.2px}.lai-wave span{display:inline-block;animation:laiWave 1.6s ease-in-out infinite}
+.lai-load em{font-style:normal;font-size:12px;color:var(--muted-2);font-variant-numeric:tabular-nums}
+.lai-steps{list-style:none;display:flex;flex-wrap:wrap;gap:4px 14px;padding:0 2px;font-size:11.5px;color:var(--muted-2)}
+.lai-steps li{display:flex;align-items:center;gap:6px}.lai-steps i{width:7px;height:7px;border-radius:50%;background:var(--line-2)}
+.lai-steps li.done{color:var(--muted)}.lai-steps li.done i{background:var(--green)}.lai-steps li.on{color:var(--text);font-weight:600}.lai-steps li.on i{background:var(--red);box-shadow:0 0 0 4px var(--red-soft)}
+.lai-ap{border:1px solid var(--line-2);border-radius:14px;background:var(--surface);padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:13px;max-width:440px}
+.lai-ap.old{color:var(--muted);font-size:12.5px}
+.lai-ap-h{display:flex;align-items:center;gap:10px}.lai-ap-h>i{width:32px;height:32px;background:var(--amber-soft);color:var(--amber)}.lai-ap-h b{display:block;font-weight:700}.lai-ap-h small{color:var(--muted);font-size:12px}
+.lai-ap code{background:var(--surface-2);border-radius:8px;padding:7px 10px;white-space:pre-wrap;overflow-wrap:anywhere}.lai-ap p{color:var(--muted);font-size:12.5px;line-height:1.5}
+.lai-ap-f{display:flex;gap:8px;justify-content:flex-end}.lai-ap-f .btn{min-height:36px}
+.lai-chip{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.22);font-size:11.5px;font-weight:600;vertical-align:1px}
+.lai-band{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-width:0}.lai-band>small{color:var(--muted-2);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.lai-pill{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 11px;border-radius:999px;border:1px solid var(--line-2);font-size:12.5px;font-weight:600;color:var(--text);background:var(--surface);flex-shrink:0;max-width:46%}
+.lai-pill>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lai-pill:hover{border-color:var(--red)}.lai-pill.on{border-color:var(--red);color:var(--red);background:var(--red-soft)}
+.lai-pill:focus-visible,.lai-menu button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.lai-pill kbd{font:600 11px ui-monospace,Menlo,monospace;padding:1px 5px;border-radius:5px;background:var(--surface-2);color:var(--muted)}
+.lai-pill .f,.lai-menu .f{width:20px;height:20px;display:block;border-radius:50%;overflow:hidden;flex-shrink:0}.lai-pill>svg:last-child{transform:rotate(90deg);color:var(--muted)}
+.lai-menu{position:absolute;bottom:calc(100% - 6px);width:min(320px,calc(100% - 16px));background:var(--surface);border:1px solid var(--line-2);border-radius:16px;box-shadow:var(--shadow-lg);padding:6px;z-index:30;max-height:320px;overflow-y:auto}
+.lai-menu h6{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-2);padding:8px 10px 6px}
+.lai-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:11px;text-align:left;min-height:44px}.lai-menu button:hover{background:var(--surface-2)}
+.lai-menu button>i:not(.f){width:30px;height:30px;background:var(--surface-2);color:var(--muted)}.lai-menu .f{width:30px;height:30px}
+.lai-menu button>span{flex:1;min-width:0}.lai-menu button b{display:block;font-size:13.5px;font-weight:600}.lai-menu button small{display:block;font-size:12px;color:var(--muted);line-height:1.4}
+.lai-menu button>svg:last-child{color:var(--red);flex-shrink:0}
+#laiMic.on{color:var(--red)}
+.lai-voice{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:8px 10px 8px 14px;border-radius:14px;background:var(--surface-2);min-width:0}
+.lai-voice .rec{width:9px;height:9px;border-radius:50%;background:var(--red);animation:laiRec 1.2s ease-in-out infinite;flex-shrink:0}
+.lai-voice b{font:600 13px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}.lai-voice small{color:var(--muted);font-size:12.5px;white-space:nowrap}
+.lai-bars{flex:1;min-width:0;height:28px;display:flex;align-items:center;gap:2px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
+.lai-bars i{flex:1;min-width:2px;height:6%;border-radius:2px;background:var(--red);transition:height .07s linear}
+@keyframes laiSpin{to{transform:rotate(360deg)}}@keyframes laiShim{from{background-position:220% 0}to{background-position:-20% 0}}
+@keyframes laiWave{0%,100%{opacity:1}50%{opacity:.3}}@keyframes laiRec{0%,100%{opacity:1}50%{opacity:.3}}
+@media (max-width:900px){.msg.ai:has(.lai-box),.msg.lai-now{max-width:92%}.lai-band>small,.lai-voice small{display:none}.lai-think-b{padding-left:14px;margin-left:12px}}
+@media (prefers-reduced-motion:reduce){.lai-wave span,.lai-shim,.lai-voice .rec{animation:none}.lai-shim{color:var(--text)!important;background:none}.lai-spin{animation-duration:2s}.lai-box summary>svg:last-child,.lai-bars i{transition:none}}
+
 .quick{display:flex;gap:8px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none}
 .quick button{font-size:12.5px;padding:7px 12px;border-radius:999px;border:1px solid var(--line-2);white-space:nowrap;color:var(--muted)}
 .quick button:hover{border-color:var(--red);color:var(--red)}
@@ -681,16 +737,19 @@ const LIVE_TYPING='<div class="msg ai"><div class="bub typing"><i></i><i></i><i>
 function liveRender(){
   const el=$('#msgs');if(!el)return;
   const who=liveWho().name;
+  const lastId=LIVE.msgs.length?LIVE.msgs[LIVE.msgs.length-1]:null;
+  // A message sent in an answer mode starts with a "[Mode: ...]" line for the agent: show it as a chip.
+  const mine=c=>{const x=/^\[Mode: ([^.\]]+)[^\]]*\]\n/.exec(c||'');return x?`<span class="lai-chip">${esc(x[1])}</span>${esc(c.slice(x[0].length))}`:esc(c)};
   let h=LIVE.msgs.map(m=>m.role==='user'
-    ?`<div class="msg me"><div class="bub">${esc(m.content)}${liveAtt(m)}</div><span class="meta">Kamu · ${liveTime(m.createdAt)}</span></div>`
+    ?`<div class="msg me"><div class="bub">${mine(m.content)}${liveAtt(m)}</div><span class="meta">Kamu · ${liveTime(m.createdAt)}</span></div>`
     :m.role==='error'
     ?`<div class="msg ai"><div class="bub" style="border:1px solid var(--red);color:var(--red)">${esc(m.content)}<button class="btn btn-line btn-sm" data-live-retry="1" style="margin-top:10px;display:flex">${ic('refresh',14)}Coba lagi</button></div><span class="meta">Gagal · ${liveTime(m.createdAt)}</span></div>`
-    :`<div class="msg ai"><div class="bub">${liveMd(m.content)}${liveAtt(m)}</div><span class="meta">${esc(who)} · ${liveTime(m.createdAt)}</span></div>`).join('');
+    :`<div class="msg ai">${laiTrace(m)}<div class="bub">${liveMd(m.content)}${liveAtt(m)}</div>${laiApproval(m,m===lastId)}<span class="meta">${esc(who)} · ${liveTime(m.createdAt)}</span></div>`).join('');
   if(!LIVE.loaded)h=LIVE_TYPING;
   else if(TRIAL.role==='trial'&&!LIVE.persona)h=`<div class="msg ai"><div class="bub">Belum ada agent. Buat agent pertamamu dulu.<button class="btn btn-red btn-sm" data-wizard="1" style="margin-top:10px;display:flex">${ic('wand',14)}Buka Setup Wizard</button></div></div>`;
   else if(!LIVE.msgs.length)h=`<div class="msg ai"><div class="bub">Halo ${esc(TRIAL.first)}! Aku ${esc(who)}. Tulis pesanmu di bawah, aku jawab langsung.</div></div>`;
-  if(LIVE.busy)h+=LIVE_TYPING;
-  el.innerHTML=h;el.scrollTop=el.scrollHeight;
+  if(LIVE.busy)h+='<div class="msg ai lai-now" id="laiNow">'+laiNow()+'</div>';
+  el.innerHTML=h;el.scrollTop=el.scrollHeight;laiAfterRender();
   const rb=el.querySelector('[data-live-retry]');if(rb)rb.onclick=liveRetry;
 }
 async function liveRefresh(){
@@ -708,6 +767,7 @@ function livePoll(){
   },2500);
 }
 async function liveLoad(){
+  laiComposer();
   if(LIVE.loading)return;LIVE.loading=true;
   try{
     if(!LMA.loaded){try{await lmaLoad();const l=$('#convList');if(l&&liveOnScreen())l.innerHTML=liveConvList()}catch(e){}}
@@ -742,15 +802,15 @@ async function liveTurn(start){
 function liveSend(q,attachments){
   q=(q||'').trim();attachments=attachments||[];
   if((!q&&!attachments.length)||LIVE.busy||!LIVE.loaded)return;
-  LIVE.busy=true;LIVE.msgs.push({role:'user',content:q,attachments,createdAt:Date.now()});liveRender();
+  LIVE.busy=true;LAI.t0=Date.now();LAI.progress=null;LIVE.msgs.push({role:'user',content:q,attachments,createdAt:Date.now()});liveRender();
   liveTurn(async()=>{
     if(!LIVE.cid){const d=await liveApi('POST','/api/conversations',{agentId:TRIAL.agentId,personaId:LIVE.persona?LIVE.persona.id:null});LIVE.cid=d.conversation.id}
-    await liveApi('POST','/api/conversations/'+LIVE.cid+'/messages',{text:q,attachments});
+    await liveApi('POST','/api/conversations/'+LIVE.cid+'/messages',{text:laiWire(q),attachments});
   });
 }
 function liveRetry(){
   if(LIVE.busy||!LIVE.cid)return;
-  LIVE.busy=true;liveRender();
+  LIVE.busy=true;LAI.t0=Date.now();LAI.progress=null;liveRender();
   liveTurn(()=>liveApi('POST','/api/conversations/'+LIVE.cid+'/retry'));
 }
 // "Reset" starts a fresh conversation; the old one is archived, not deleted.
@@ -760,6 +820,193 @@ async function liveReset(){
     try{await liveApi('PATCH','/api/conversations/'+LIVE.cid,{archived:true})}catch(e){toast(e.message);return}
   }
   LIVE.cid=null;LIVE.msgs=[];liveRender();toast('Percakapan baru dimulai');
+}
+
+/* ================= CHAT AGENT: AI COMPONENTS (EPIC-064) =================
+   What the agent is doing while it works, and how it got to a reply:
+     - loader: one line of waving text with the current state and the seconds
+     - thinking: the agent's reasoning, when its model reports any
+     - tools: every tool it used, with how long each took
+     - approval: a reply that proposes an outward action gets Allow / Deny
+   And the composer: answer mode ("/"), agent selector, voice dictation.
+   Everything shown comes from the server (messages[].trace and `progress`);
+   nothing here is invented. Inlined after live-chat.js. */
+const LAI={progress:null,t0:0,watch:0,tick:0,open:{think:true,tools:true},mode:'',menu:null,voice:null,dirty:false};
+const LAI_WORDS=['Berpikir','Memproses','Menganalisis','Menyusun jawaban'];
+const LAI_MODES=[
+  {id:'',t:'Jawab biasa',i:'chat',hint:'Agent menjawab dengan kemampuan yang menyala.',line:''},
+  {id:'web',t:'Cari di web',i:'globe',hint:'Agent mencari di internet dan menyertakan tautan sumbernya.',line:'[Mode: cari di web. Cari informasi terbaru di internet dan sertakan tautan sumbernya.]'},
+  {id:'data',t:'Dari Data Room',i:'folder',hint:'Agent menjawab dari file di Data Room miliknya.',line:'[Mode: Data Room. Jawab berdasarkan file di Data Room agent ini dan sebut nama filenya.]'}
+];
+// Tool name from Hermes -> what a person reads. Unknown tools show their own name.
+const LAI_TOOLS=[
+  [/^approval$/,'Perintah butuh izin, ditolak','shield'],
+  [/web_search|search_web/,'Mencari di web','search'],[/web_extract|web_fetch|browse|browser/,'Membuka halaman web','globe'],
+  [/terminal|shell|execute|process/,'Menjalankan perintah','term'],[/read_file|file_read|search_files/,'Membaca file','doc'],
+  [/write_file|patch|file_write|edit/,'Menulis file','doc'],[/todo/,'Menyusun daftar tugas','check'],
+  [/memory|session_search/,'Mengingat catatan','book'],[/skill/,'Membuka cara kerja','book'],
+  [/improve_/,'Mengecek kemampuan','key'],[/google|gmail|calendar|drive/,'Memakai Google','link'],[/notion/,'Memakai Notion','link'],
+  [/local|pc_/,'Memakai PC kamu','monitor'],[/image|vision/,'Mengolah gambar','eye'],[/delegate|agent/,'Meminta bantuan agent lain','users']
+];
+function laiTool(t){const n=String(t.tool||'').toLowerCase();const m=LAI_TOOLS.find(x=>x[0].test(n));return m?{verb:m[1],icon:m[2]}:{verb:(t.tool||'Tool').replace(/^mcp_/,'').replace(/_/g,' '),icon:'cpu'}}
+const laiSec=ms=>ms==null?'':ms<1000?'<1 dtk':Math.round(ms/1000)+' dtk';
+const laiWave=s=>[...s].map((c,i)=>`<span style="animation-delay:${(i*.07).toFixed(2)}s">${c===' '?'&nbsp;':esc(c)}</span>`).join('');
+
+/* ---------- thinking + tools (live and stored) ---------- */
+function laiThink(text,live,seconds){
+  if(!text)return '';
+  return `<details class="lai-box lai-think" data-lai-d="think" ${live&&LAI.open.think?'open':''}><summary>${ic('spark',15)}<b class="${live?'lai-shim':''}">${live?'Berpikir':'Berpikir selama '+seconds+' dtk'}</b>${live?'<em data-lai-sec></em>':''}${ic('chevR',14)}</summary><div class="lai-think-b">${esc(text)}</div></details>`;
+}
+function laiTools(tools,live,seconds){
+  if(!tools||!tools.length)return '';
+  const run=live&&tools.some(t=>t.status==='running');
+  const icons=tools.slice(0,4).map(t=>`<i>${ic(laiTool(t).icon,12)}</i>`).join('');
+  const head=run?`<span class="lai-spin"></span><b class="lai-shim">Bekerja</b>`:`<span class="lai-stack">${icons}</span><b>Memakai ${tools.length} tool</b>`;
+  return `<details class="lai-box lai-tools" data-lai-d="tools" ${live&&LAI.open.tools?'open':''}><summary>${head}${!live&&seconds?`<em>${seconds} dtk</em>`:''}${ic('chevR',14)}</summary><ol>${tools.map(t=>{const k=laiTool(t),r=t.status==='running',d=t.status==='denied';
+    return `<li class="${r?'run':d?'bad':''}"><i>${ic(k.icon,14)}</i><span><b class="${r?'lai-shim':''}">${esc(k.verb)}</b>${t.label?`<code>${esc(t.label)}</code>`:''}</span><em>${r?'<span class="lai-spin"></span>':d?'Ditolak':laiSec(t.ms)}</em></li>`}).join('')}</ol></details>`;
+}
+// Above a stored reply: how the agent got there.
+function laiTrace(m){const t=m.trace;if(!t)return '';return laiThink(t.thinking,false,t.seconds)+laiTools(t.tools,false,t.seconds)}
+
+/* ---------- approval: the reply proposes an outward action ---------- */
+// A proposal (email, calendar, Notion) is carried out only when the owner says
+// so in the next message, within 30 minutes. The buttons send that message.
+function laiApproval(m,last){
+  if(!last||LIVE.busy||!m.trace||!m.trace.tools)return '';
+  const p=m.trace.tools.filter(t=>/propose/.test(t.tool)).pop();
+  if(!p||m.trace.tools.some(t=>/confirm/.test(t.tool)))return '';
+  if(Date.now()-m.createdAt>30*60000)return '<div class="lai-ap old">Izin untuk tindakan ini sudah kedaluwarsa (30 menit). Minta agent mengusulkannya lagi.</div>';
+  const k=laiTool(p);
+  return `<div class="lai-ap"><div class="lai-ap-h"><i>${ic('shield',16)}</i><div><b>Agent meminta izin</b><small>${esc(k.verb)} · berlaku 30 menit</small></div></div>${p.label?`<code>${esc(p.label)}</code>`:''}<p>Rinciannya ada di jawaban agent di atas. Tindakan baru dijalankan setelah kamu mengizinkan.</p><div class="lai-ap-f"><button class="btn btn-line btn-sm" data-lai-ap="no">${ic('x',14)}Tolak</button><button class="btn btn-red btn-sm" data-lai-ap="yes">${ic('check',14)}Izinkan</button></div></div>`;
+}
+
+/* ---------- live block: shown while the agent works ---------- */
+function laiState(){
+  const p=LAI.progress;
+  if(p){const r=p.tools.filter(t=>t.status==='running').pop();
+    if(r)return{step:2,text:laiTool(r).verb};
+    if(p.writing)return{step:3,text:'Menulis jawaban'};
+    if(p.thinking||p.tools.length)return{step:1,text:'Berpikir'}}
+  const age=LAI.t0?Date.now()-LAI.t0:0;
+  return{step:age>1500?1:0,text:LAI_WORDS[Math.floor(age/2600)%LAI_WORDS.length]};
+}
+function laiNow(){
+  const p=LAI.progress,s=laiState();
+  const steps=['Diterima','Berpikir','Memakai tool','Menulis'];
+  return `${p?laiThink(p.thinking,true)+laiTools(p.tools,true):''}
+    <div class="lai-load" role="status" aria-label="Agent sedang bekerja"><b class="lai-wave" data-lai-word="${esc(s.text)}">${laiWave(s.text)}</b><em data-lai-sec></em></div>
+    <ol class="lai-steps">${steps.map((t,i)=>`<li class="${i<s.step?'done':i===s.step?'on':''}"><i></i>${t}</li>`).join('')}</ol>`;
+}
+function laiSecPaint(){const t=(LAI.progress&&LAI.progress.startedAt)||LAI.t0;if(!t)return;const s=Math.max(0,Math.floor((Date.now()-t)/1000))+' dtk';document.querySelectorAll('[data-lai-sec]').forEach(e=>e.textContent=s)}
+function laiBindNow(el){el.querySelectorAll('details[data-lai-d]').forEach(d=>d.ontoggle=()=>{LAI.open[d.dataset.laiD]=d.open})}
+// Repaints only the live block, so open sections and the scroll stay put.
+function laiPaintNow(){
+  const el=document.querySelector('#laiNow');if(!el)return;
+  const box=$('#msgs'),stick=box&&box.scrollHeight-box.scrollTop-box.clientHeight<80;
+  const s=laiState(),w=el.querySelector('.lai-wave');
+  if(w&&w.dataset.laiWord===s.text&&!LAI.dirty){laiSecPaint();return}
+  LAI.dirty=false;el.innerHTML=laiNow();laiSecPaint();laiBindNow(el);
+  if(stick)box.scrollTop=box.scrollHeight;
+}
+// While a turn runs: ask the server what the agent is doing, about once a second.
+function laiStart(){
+  laiStop();if(!LAI.t0)LAI.t0=Date.now();LAI.dirty=true;
+  LAI.tick=setInterval(()=>{if(!LIVE.busy){laiStop();return}laiPaintNow()},500);
+  const ask=async()=>{
+    if(!LIVE.busy)return;
+    if(LIVE.cid&&liveOnScreen()){try{const d=await liveApi('GET','/api/conversations/'+LIVE.cid+'/messages');
+      if(d.pending&&d.progress&&JSON.stringify(LAI.progress)!==JSON.stringify(d.progress)){LAI.progress=d.progress;LAI.dirty=true}}catch(e){}}
+    if(LIVE.busy)LAI.watch=setTimeout(ask,1200);
+  };
+  LAI.watch=setTimeout(ask,900);
+}
+function laiStop(){clearTimeout(LAI.watch);clearInterval(LAI.tick);LAI.watch=0;LAI.tick=0}
+function laiAfterRender(){
+  const el=$('#msgs');if(!el)return;
+  el.querySelectorAll('[data-lai-ap]').forEach(b=>b.onclick=()=>liveSend(b.dataset.laiAp==='yes'?'Ya, saya izinkan. Lanjutkan.':'Tidak, batalkan. Jangan dijalankan.'));
+  if(LIVE.busy){if(!LAI.tick)laiStart();laiSecPaint();const n=el.querySelector('#laiNow');if(n)laiBindNow(n)}
+  else{laiStop();LAI.progress=null;LAI.t0=0;LAI.open={think:true,tools:true}}
+}
+
+/* ---------- composer: answer mode, agent selector, voice ---------- */
+function laiWire(q){const m=LAI_MODES.find(x=>x.id===LAI.mode);return m&&m.line&&q?m.line+'\n'+q:q}
+function laiMenuClose(){const m=document.querySelector('.lai-menu');if(m)m.remove();LAI.menu=null}
+function laiMenu(kind,anchor){
+  if(LAI.menu===kind){laiMenuClose();return}
+  laiMenuClose();LAI.menu=kind;
+  const items=kind==='mode'
+    ?LAI_MODES.map(m=>`<button role="menuitemradio" aria-checked="${LAI.mode===m.id}" data-lai-mode="${m.id}"><i>${ic(m.i,16)}</i><span><b>${m.t}</b><small>${m.hint}</small></span>${LAI.mode===m.id?ic('check',14):''}</button>`).join('')
+    :[...(TRIAL.role==='trial'?[]:[{id:'',name:S.agent.name,role:'Agent utama tim',color:S.agent.color}]),...LMA.agents.filter(a=>a.enabled)].map(a=>{const on=(LIVE.persona?LIVE.persona.id:'')===a.id;
+      return `<button role="menuitemradio" aria-checked="${on}" data-lai-agent="${esc(a.id)}"><i class="f">${agentFace({color:a.color,avatar:a.avatar})}</i><span><b>${esc(a.name)}</b><small>${esc(a.role||'Agent')}</small></span>${on?ic('check',14):''}</button>`}).join('');
+  const m=document.createElement('div');m.className='lai-menu';m.setAttribute('role','menu');
+  m.innerHTML=`<h6>${kind==='mode'?'Cara menjawab':'Pilih agent'}</h6>${items||'<small style="padding:10px;display:block">Belum ada agent aktif.</small>'}`;
+  anchor.closest('.composer').appendChild(m);
+  m.style.left=Math.max(8,Math.min(anchor.offsetLeft,anchor.closest('.composer').clientWidth-m.offsetWidth-8))+'px';
+  m.querySelectorAll('[data-lai-mode]').forEach(b=>b.onclick=()=>{LAI.mode=b.dataset.laiMode;laiMenuClose();laiBand();const i=$('#chatInp');if(i){if(i.value==='/')i.value='';i.focus()}});
+  m.querySelectorAll('[data-lai-agent]').forEach(b=>b.onclick=()=>{laiMenuClose();livePick(b.dataset.laiAgent)});
+  const f=m.querySelector('button');if(f)f.focus();
+}
+function laiBand(){
+  const band=$('#laiBand');if(!band)return;
+  const m=LAI_MODES.find(x=>x.id===LAI.mode)||LAI_MODES[0],who=liveWho();
+  band.innerHTML=`<button class="lai-pill ${LAI.mode?'on':''}" id="laiMode" aria-haspopup="menu">${ic(m.i,14)}<span>${m.t}</span><kbd>/</kbd></button>
+    <button class="lai-pill" id="laiAgent" aria-haspopup="menu"><i class="f">${agentFace({color:who.color,avatar:who.avatar})}</i><span>${esc(who.name)}</span>${ic('chevR',12)}</button>
+    <small>${m.hint}</small>`;
+  $('#laiMode').onclick=e=>laiMenu('mode',e.currentTarget);
+  $('#laiAgent').onclick=e=>laiMenu('agent',e.currentTarget);
+}
+function laiComposer(){
+  const box=document.querySelector('.composer .box'),inp=$('#chatInp');
+  if(!box||!inp)return;
+  if($('#laiBand')){laiBand();return}
+  const band=document.createElement('div');band.id='laiBand';band.className='lai-band';
+  box.parentNode.insertBefore(band,box);laiBand();
+  const clip=box.querySelector('[title="Lampiran"]');if(clip)clip.remove();
+  inp.addEventListener('input',()=>{if(inp.value==='/')laiMenu('mode',$('#laiMode'))});
+  const mic=box.querySelector('[title="Suara"]');
+  if(mic){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR)mic.remove();else{mic.id='laiMic';mic.title='Dikte dengan suara';mic.setAttribute('aria-label','Dikte dengan suara');mic.onclick=()=>LAI.voice?laiVoiceStop(true):laiVoiceStart(SR)}}
+}
+if(TRIAL.live){
+  document.addEventListener('click',e=>{if(LAI.menu&&!e.target.closest('.lai-menu')&&!e.target.closest('.lai-pill'))laiMenuClose()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(LAI.menu)laiMenuClose();if(LAI.voice)laiVoiceStop(false)}});
+}
+
+/* ---------- voice: dictation into the message box ---------- */
+// The browser turns speech into text (Web Speech API). No audio reaches this
+// app's server; the text lands in the box and the person still presses send.
+function laiVoiceStart(SR){
+  const inp=$('#chatInp'),box=document.querySelector('.composer .box');if(!inp||!box)return;
+  const v=LAI.voice={rec:new SR(),base:inp.value?inp.value.replace(/\s*$/,' '):'',t0:Date.now(),stream:null,ctx:null,raf:0,timer:0,bars:Array(40).fill(.06)};
+  const strip=document.createElement('div');strip.id='laiVoice';strip.className='lai-voice';
+  strip.innerHTML=`<i class="rec"></i><b id="laiVT">00:00</b><div class="lai-bars" aria-hidden="true">${v.bars.map(()=>'<i></i>').join('')}</div><small>Mendengarkan…</small><button class="btn btn-line btn-sm" id="laiVX">${ic('x',14)}Batal</button><button class="btn btn-red btn-sm" id="laiVOk">${ic('check',14)}Pakai</button>`;
+  box.parentNode.insertBefore(strip,box);
+  $('#laiVX').onclick=()=>laiVoiceStop(false);$('#laiVOk').onclick=()=>laiVoiceStop(true);
+  const mic=$('#laiMic');if(mic)mic.classList.add('on');
+  v.rec.lang='id-ID';v.rec.interimResults=true;v.rec.continuous=true;
+  v.rec.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;inp.value=v.base+t};
+  v.rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')toast('Izin mikrofon ditolak. Izinkan mikrofon untuk situs ini.');else if(e.error!=='aborted'&&e.error!=='no-speech')toast('Dikte berhenti: '+e.error);if(LAI.voice===v)laiVoiceStop(true)};
+  v.rec.onend=()=>{if(LAI.voice===v)laiVoiceStop(true)};
+  try{v.rec.start()}catch(e){toast('Dikte tidak bisa dimulai.');laiVoiceStop(false);return}
+  v.timer=setInterval(()=>{const s=Math.floor((Date.now()-v.t0)/1000),el=$('#laiVT');if(el)el.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},500);
+  // The level meter is a nicety: without it the bars stay flat.
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{
+    if(LAI.voice!==v){st.getTracks().forEach(t=>t.stop());return}
+    v.stream=st;v.ctx=new (window.AudioContext||window.webkitAudioContext)();const an=v.ctx.createAnalyser();an.fftSize=256;v.ctx.createMediaStreamSource(st).connect(an);
+    const buf=new Uint8Array(an.fftSize);let last=0;
+    const draw=ts=>{if(LAI.voice!==v)return;v.raf=requestAnimationFrame(draw);if(ts-last<70)return;last=ts;an.getByteTimeDomainData(buf);let pk=0;for(const x of buf)pk=Math.max(pk,Math.abs(x-128)/128);
+      v.bars.push(Math.max(.06,Math.min(1,pk*1.8)));v.bars.shift();const els=document.querySelectorAll('#laiVoice .lai-bars i');v.bars.forEach((h,i)=>{if(els[i])els[i].style.height=Math.round(h*100)+'%'})};
+    v.raf=requestAnimationFrame(draw);
+  }).catch(()=>{});
+}
+function laiVoiceStop(keep){
+  const v=LAI.voice;if(!v)return;LAI.voice=null;
+  clearInterval(v.timer);cancelAnimationFrame(v.raf);
+  try{v.rec.onend=null;v.rec.stop()}catch(e){}
+  if(v.stream)v.stream.getTracks().forEach(t=>t.stop());
+  if(v.ctx)try{v.ctx.close()}catch(e){}
+  const s=$('#laiVoice');if(s)s.remove();const mic=$('#laiMic');if(mic)mic.classList.remove('on');
+  const inp=$('#chatInp');if(inp){if(!keep)inp.value=v.base.replace(/\s+$/,'');inp.focus()}
 }
 
 /* ================= LIVE SCHEDULE (EPIC-028) =================

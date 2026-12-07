@@ -85,16 +85,19 @@ const LIVE_TYPING='<div class="msg ai"><div class="bub typing"><i></i><i></i><i>
 function liveRender(){
   const el=$('#msgs');if(!el)return;
   const who=liveWho().name;
+  const lastId=LIVE.msgs.length?LIVE.msgs[LIVE.msgs.length-1]:null;
+  // A message sent in an answer mode starts with a "[Mode: ...]" line for the agent: show it as a chip.
+  const mine=c=>{const x=/^\[Mode: ([^.\]]+)[^\]]*\]\n/.exec(c||'');return x?`<span class="lai-chip">${esc(x[1])}</span>${esc(c.slice(x[0].length))}`:esc(c)};
   let h=LIVE.msgs.map(m=>m.role==='user'
-    ?`<div class="msg me"><div class="bub">${esc(m.content)}${liveAtt(m)}</div><span class="meta">Kamu · ${liveTime(m.createdAt)}</span></div>`
+    ?`<div class="msg me"><div class="bub">${mine(m.content)}${liveAtt(m)}</div><span class="meta">Kamu · ${liveTime(m.createdAt)}</span></div>`
     :m.role==='error'
     ?`<div class="msg ai"><div class="bub" style="border:1px solid var(--red);color:var(--red)">${esc(m.content)}<button class="btn btn-line btn-sm" data-live-retry="1" style="margin-top:10px;display:flex">${ic('refresh',14)}Coba lagi</button></div><span class="meta">Gagal · ${liveTime(m.createdAt)}</span></div>`
-    :`<div class="msg ai"><div class="bub">${liveMd(m.content)}${liveAtt(m)}</div><span class="meta">${esc(who)} · ${liveTime(m.createdAt)}</span></div>`).join('');
+    :`<div class="msg ai">${laiTrace(m)}<div class="bub">${liveMd(m.content)}${liveAtt(m)}</div>${laiApproval(m,m===lastId)}<span class="meta">${esc(who)} · ${liveTime(m.createdAt)}</span></div>`).join('');
   if(!LIVE.loaded)h=LIVE_TYPING;
   else if(TRIAL.role==='trial'&&!LIVE.persona)h=`<div class="msg ai"><div class="bub">Belum ada agent. Buat agent pertamamu dulu.<button class="btn btn-red btn-sm" data-wizard="1" style="margin-top:10px;display:flex">${ic('wand',14)}Buka Setup Wizard</button></div></div>`;
   else if(!LIVE.msgs.length)h=`<div class="msg ai"><div class="bub">Halo ${esc(TRIAL.first)}! Aku ${esc(who)}. Tulis pesanmu di bawah, aku jawab langsung.</div></div>`;
-  if(LIVE.busy)h+=LIVE_TYPING;
-  el.innerHTML=h;el.scrollTop=el.scrollHeight;
+  if(LIVE.busy)h+='<div class="msg ai lai-now" id="laiNow">'+laiNow()+'</div>';
+  el.innerHTML=h;el.scrollTop=el.scrollHeight;laiAfterRender();
   const rb=el.querySelector('[data-live-retry]');if(rb)rb.onclick=liveRetry;
 }
 async function liveRefresh(){
@@ -112,6 +115,7 @@ function livePoll(){
   },2500);
 }
 async function liveLoad(){
+  laiComposer();
   if(LIVE.loading)return;LIVE.loading=true;
   try{
     if(!LMA.loaded){try{await lmaLoad();const l=$('#convList');if(l&&liveOnScreen())l.innerHTML=liveConvList()}catch(e){}}
@@ -146,15 +150,15 @@ async function liveTurn(start){
 function liveSend(q,attachments){
   q=(q||'').trim();attachments=attachments||[];
   if((!q&&!attachments.length)||LIVE.busy||!LIVE.loaded)return;
-  LIVE.busy=true;LIVE.msgs.push({role:'user',content:q,attachments,createdAt:Date.now()});liveRender();
+  LIVE.busy=true;LAI.t0=Date.now();LAI.progress=null;LIVE.msgs.push({role:'user',content:q,attachments,createdAt:Date.now()});liveRender();
   liveTurn(async()=>{
     if(!LIVE.cid){const d=await liveApi('POST','/api/conversations',{agentId:TRIAL.agentId,personaId:LIVE.persona?LIVE.persona.id:null});LIVE.cid=d.conversation.id}
-    await liveApi('POST','/api/conversations/'+LIVE.cid+'/messages',{text:q,attachments});
+    await liveApi('POST','/api/conversations/'+LIVE.cid+'/messages',{text:laiWire(q),attachments});
   });
 }
 function liveRetry(){
   if(LIVE.busy||!LIVE.cid)return;
-  LIVE.busy=true;liveRender();
+  LIVE.busy=true;LAI.t0=Date.now();LAI.progress=null;liveRender();
   liveTurn(()=>liveApi('POST','/api/conversations/'+LIVE.cid+'/retry'));
 }
 // "Reset" starts a fresh conversation; the old one is archived, not deleted.
