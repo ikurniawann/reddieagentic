@@ -35,7 +35,7 @@ test('Markdown: bold, lists, headings, code, tables', () => {
   assert.match(out, /<code>kode<\/code>/);
   assert.match(out, /<ul><li>satu<\/li><li>dua<\/li><\/ul>/);
   assert.match(out, /<ol><li>a<\/li><li>b<\/li><\/ol>/);
-  assert.match(out, /<tr><th>A<\/th><th>B<\/th><\/tr><tr><td>1<\/td><td>2<\/td><\/tr>/);
+  assert.match(out, /<tr><th>A<\/th><th>B<\/th><\/tr><tr><td class="n">1<\/td><td class="n">2<\/td><\/tr>/);
   assert.match(out, /<pre><code>x &lt; y<\/code><\/pre>/);
 });
 
@@ -47,6 +47,15 @@ test('Markdown: bullets under a numbered item nest, so the numbering goes on', (
   assert.match(md('- a\n  - b\n- c'), /<ul><li>a<ul><li>b<\/li><\/ul><\/li><li>c<\/li><\/ul>/);
   assert.match(md('- satu\n  lanjutannya\n\nParagraf'), /<ul><li>satu lanjutannya<\/li><\/ul><p>Paragraf<\/p>/);
   assert.match(md('## Sub'), /class="md-h md-h2"/);
+});
+
+test('Markdown: a table without outer pipes or a rule line is still a table', () => {
+  const out = md('Data:\n\nNo | Negara | Penduduk\n1 | Indonesia | 287,89\n2 | Filipina | 117,72\nTotal | 405,61\n\nSelesai.');
+  assert.match(out, /<p>Data:<\/p><div class="md-tw"><table><tr><th>No<\/th><th>Negara<\/th><th>Penduduk<\/th><\/tr><tr><td class="n">1<\/td><td>Indonesia<\/td><td class="n">287,89<\/td><\/tr>/);
+  assert.match(out, /<tr><td colspan="2">Total<\/td><td class="n">405,61<\/td><\/tr><\/table><\/div><p>Selesai\.<\/p>/);
+  // One line with pipes is a sentence, not a table; a rule line without outer pipes is dropped.
+  assert.match(md('Pilih a | b | c sesuai kebutuhan.'), /<p>Pilih a \| b \| c sesuai kebutuhan\.<\/p>/);
+  assert.ok(!md('A | B | C\n--- | --- | ---\n1 | 2 | 3').includes('---'));
 });
 
 test('Markdown: nothing from the reply becomes live HTML or a non-http link', () => {
