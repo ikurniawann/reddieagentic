@@ -196,6 +196,7 @@ textarea.inp{height:auto;padding:12px 14px;resize:vertical;min-height:84px;line-
 .lad-nav button{display:flex;align-items:center;gap:11px;padding:10px 13px;border-radius:12px;font-size:13.5px;font-weight:600;color:var(--text);text-align:left;white-space:nowrap}.lad-nav button svg{color:var(--muted);flex-shrink:0}
 .lad-nav button:hover{background:var(--surface-2)}.lad-nav button.on{background:var(--red-soft);color:var(--red);box-shadow:inset 3px 0 0 var(--red)}.lad-nav button.on svg{color:var(--red)}
 .lad-chatbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;padding:11px;border-radius:12px;background:var(--red);color:#fff;font-size:13px;font-weight:600}.lad-chatbtn:hover{background:#b0271d}.lad-chatbtn:disabled{opacity:.45}
+[data-af]{cursor:pointer}.lad-side [data-af]{cursor:default}
 .lad-main{min-width:0}.lad-gap{margin-top:16px}
 .lad-hero{display:flex;align-items:center;gap:18px;background:linear-gradient(100deg,var(--red-soft),var(--surface) 70%)}.lad-hero>div:first-child{flex:1;min-width:0}
 .lad-hero h3{font-size:22px;font-weight:800;letter-spacing:-.5px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lad-hero h3 svg{color:var(--red);flex-shrink:0}
@@ -610,7 +611,7 @@ const liveWho=()=>LIVE.persona?{name:LIVE.persona.name,color:LIVE.persona.color,
 const liveConvCount=()=>(TRIAL.role==='trial'?0:1)+LMA.agents.filter(a=>a.enabled).length;
 function liveConvList(){
   const item=(id,name,sub,color,avatar)=>{const on=(LIVE.persona?LIVE.persona.id:'')===id;
-    return `<button class="conv ${on?'on':''}" data-live-persona="${esc(id)}"><span class="av" style="background:${color}"><span style="width:40px;height:40px">${agentFace({color,avatar})}</span></span><span class="t"><b>${esc(name)}</b><small>${esc(sub)}</small></span></button>`};
+    return `<button class="conv ${on?'on':''}" data-live-persona="${esc(id)}"><span class="av" style="background:${color}"><span style="width:40px;height:40px">${agentFace({id:id||'main',color,avatar})}</span></span><span class="t"><b>${esc(name)}</b><small>${esc(sub)}</small></span></button>`};
   // A trial account has no shared base agent (EPIC-034): only its own agents.
   return (TRIAL.role==='trial'?'':item('',S.agent.name+' Console','Agent utama',S.agent.color))+LMA.agents.filter(a=>a.enabled).map(a=>item(a.id,a.name,a.role||'Agent',a.color,a.avatar)).join('');
 }
@@ -1580,7 +1581,7 @@ function ladOverview(d){
   const st=(i,tone,v,l,tab)=>`<div class="card lad-stat" ${tab?`data-lad-tab="${tab}" role="button" tabindex="0"`:''}><span class="lad-ico ${tone} lg">${ic(i,20)}</span><div><b>${v}</b><small>${l}</small></div></div>`;
   const state={done:['green','Selesai'],error:['red','Gagal'],scheduled:['blue','Terjadwal'],waiting:['amber','Menunggu'],running:['blue','Berjalan']};
   return `<div class="page-h"><div><h2>Overview</h2><p>Ringkasan pekerjaan, status, dan aktivitas ${esc(a.name)}.</p></div><div class="r"><span class="chip">${ic('clock',13)}${new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'short',year:'numeric'})}</span></div></div>
-  <div class="card lad-hero"><div><h3>${ic('spark',20)} ${greet}, ${esc(TRIAL.first)}.</h3><p>${esc(say)}</p></div><div class="lad-hero-face">${agentFace(a,a.enabled?'happy':'sleep')}</div></div>
+  <div class="card lad-hero"><div><h3>${ic('spark',20)} ${greet}, ${esc(TRIAL.first)}.</h3><p>${esc(say)}</p></div></div>
   ${left?`<button class="lad-setupline" data-lad-tab="${(c.items.find(i=>!i.done&&i.tab)||{}).tab||'profil'}"><span class="lad-prog"><i style="width:${c.percent}%"></i></span><b>${c.percent}%</b><span>Siapkan ${esc(a.name)}: ${esc((c.items.find(i=>!i.done)||{}).label||'')}${left>1?` dan ${left-1} lainnya`:''}</span>${ic('arrow',14)}</button>`:''}
   <div class="lad-stats lad-gap">${st('doc','red',d.today.length,'Tugas hari ini','pekerjaan')}${st('check','green',done,'Selesai','pekerjaan')}${st('shield','amber',pend,'Butuh persetujuan','akses')}${st('clock','red',d.stats.schedules,'Tugas rutin aktif','jadwal')}</div>
   <div class="grid g-main lad-gap"><div class="card"><div class="card-h"><h3>Pekerjaan hari ini</h3><div class="r"><button class="btn btn-ghost btn-sm" data-lad-tab="pekerjaan">Lihat semua</button></div></div>
@@ -3460,7 +3461,7 @@ const BRN=(()=>{
     const el=q('#brnAgents');if(!el)return;
     const ags=agentsOf();
     el.innerHTML=ags.length?ags.map(a=>{const key=a.agents[0],on=!S0.off.has(key);
-      return `<button type="button" class="brn-ag ${on?'on':''}" data-brn-ag="${h(key)}" aria-pressed="${on}"><span class="mas">${agentFace({color:a.color,avatar:a.avatar},on?'happy':'sleep')}</span>${h(a.name)}</button>`}).join(''):'<small class="brn-muted">Belum ada agent</small>';
+      return `<button type="button" class="brn-ag ${on?'on':''}" data-brn-ag="${h(key)}" aria-pressed="${on}"><span class="mas">${agentFace({id:key,color:a.color,avatar:a.avatar},on?'happy':'sleep')}</span>${h(a.name)}</button>`}).join(''):'<small class="brn-muted">Belum ada agent</small>';
     el.querySelectorAll('[data-brn-ag]').forEach(b=>b.onclick=()=>{const k=b.dataset.brnAg;S0.off.has(k)?S0.off.delete(k):S0.off.add(k);rebuild(false)});
   }
   function renderList(){
@@ -3757,7 +3758,9 @@ const LOGO='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPUAAAEACAMAAABcR8BJAA
 function hexHsl(hex){const n=parseInt(hex.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}return{h,s,l}}
 function tint(color){if(!color||color.toLowerCase()==='#c62d22')return 'none';const {h,s,l}=hexHsl(color);if(s<.15)return 'grayscale(1) brightness(.5) contrast(1.2)';let f='hue-rotate('+Math.round(h-2)+'deg)';if(h>30&&h<75)f+=' brightness(1.45) saturate(1.3)';else if(h>150&&h<200)f+=' brightness(1.1)';return f}
 // An agent's own picture when it has one (EPIC-050), else the tinted mascot.
-function agentFace(a,mood='happy'){const k=a&&(a.key||a.personaId||a.id);const src=a&&(a.avatar||(typeof LMA!=='undefined'&&k&&(LMA.agents.find(x=>x.id===k)||{}).avatar));return src?`<img src="${esc(src)}" alt="" draggable="false" class="ava-img" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block${mood==='sleep'?';filter:grayscale(.8) opacity(.7)':''}">`:mascot(a&&a.color||'#c62d22',mood)}
+// A face of a known agent opens that agent's page when clicked (see the [data-af] click handler).
+function agentFaceId(k){if(!k||typeof LMA==='undefined'||!TRIAL.live)return null;if(LMA.agents.some(x=>x.id===k))return k;return k==='main'&&TRIAL.role!=='trial'?'main':null}
+function agentFace(a,mood='happy'){const k=a&&(a.key||a.personaId||a.id);const src=a&&(a.avatar||(typeof LMA!=='undefined'&&k&&(LMA.agents.find(x=>x.id===k)||{}).avatar));const html=src?`<img src="${esc(src)}" alt="" draggable="false" class="ava-img" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block${mood==='sleep'?';filter:grayscale(.8) opacity(.7)':''}">`:mascot(a&&a.color||'#c62d22',mood);const af=agentFaceId(k);return af?html.replace('<img ',`<img data-af="${esc(af)}" title="Buka halaman agent" `):html}
 function mascot(color='#c62d22',mood='happy'){const f=tint(color)+(mood==='sleep'?' grayscale(.8) opacity(.7)':'');return `<img src="${LOGO}" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain;display:block;filter:${f.trim()==='none'?'none':f.replace('none','').trim()}">`}
 
 /* ================= STATE ================= */
@@ -4740,6 +4743,13 @@ function upgradeModal(){if(TRIAL.live){erpWizardOpen();return}
   $('#erpGo').onclick=()=>{closeModal();window.open('https://rederp.reddie.id/register?utm_source=agenticreddie.reddie.id&utm_medium=trial-console&utm_campaign=free-trial','_blank','noopener')};
 }
 /* ================= GLOBAL EVENTS ================= */
+// A click on an agent's photo opens that agent's page, wherever the photo is shown.
+// Capture phase: the photo often sits inside a button that does something else.
+document.addEventListener('click',e=>{
+  const f=e.target.closest&&e.target.closest('[data-af]');if(!f||typeof LAD==='undefined')return;
+  const id=f.dataset.af;if(page==='multi'&&LAD.id===id&&f.closest('.lad-side'))return;
+  e.preventDefault();e.stopPropagation();closeModal();LAD.next={id,tab:'overview'};go('multi');
+},true);
 document.addEventListener('click',e=>{
   const ng=e.target.closest('[data-grp]');if(ng){const k=ng.dataset.grp,it=NAV.flatMap(s=>s.items).find(x=>x.grp===k);
     // Folded sidebar has no room for the list: go to the first page of the menu.
