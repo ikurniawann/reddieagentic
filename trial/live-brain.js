@@ -243,7 +243,7 @@ const BRN=(()=>{
     const el=q('#brnAgents');if(!el)return;
     const ags=agentsOf();
     el.innerHTML=ags.length?ags.map(a=>{const key=a.agents[0],on=!S0.off.has(key);
-      return `<button type="button" class="brn-ag ${on?'on':''}" data-brn-ag="${h(key)}" aria-pressed="${on}"><span class="mas">${agentFace({color:a.color,avatar:a.avatar},on?'happy':'sleep')}</span>${h(a.name)}</button>`}).join(''):'<small class="brn-muted">Belum ada agent</small>';
+      return `<button type="button" class="brn-ag ${on?'on':''}" data-brn-ag="${h(key)}" aria-pressed="${on}"><span class="mas">${agentFace({id:key,color:a.color,avatar:a.avatar},on?'happy':'sleep')}</span>${h(a.name)}</button>`}).join(''):'<small class="brn-muted">Belum ada agent</small>';
     el.querySelectorAll('[data-brn-ag]').forEach(b=>b.onclick=()=>{const k=b.dataset.brnAg;S0.off.has(k)?S0.off.delete(k):S0.off.add(k);rebuild(false)});
   }
   function renderList(){
