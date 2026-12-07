@@ -81,6 +81,10 @@ function liveMdInline(s){
     .replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?:;]|$)/g,'$1<i>$2</i>')
     .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
 }
+// Markdown of a reply. Lists keep their shape: a bullet list right under a
+// numbered item is nested in it (so the numbering goes on: 1, 2, 3), an
+// indented bullet nests under the bullet above, and a blank line between
+// items does not end the list.
 function liveMd(src){
   const parts=String(src||'').split(/^```[^\n]*\n?/m);
   let out='';
@@ -88,26 +92,37 @@ function liveMd(src){
     if(i%2){out+=`<pre><code>${esc(part.replace(/\n$/,''))}</code></pre>`;return}
     const lines=esc(part).split('\n');let list=null,para=[],table=[];
     const flushPara=()=>{if(para.length){out+=`<p>${para.map(liveMdInline).join('<br>')}</p>`;para=[]}};
-    const flushList=()=>{if(list){out+=`<${list.tag}>${list.items.map(x=>`<li>${liveMdInline(x)}</li>`).join('')}</${list.tag}>`;list=null}};
+    const listHtml=l=>`<${l.tag}${l.tag==='ol'&&l.start>1?` start="${l.start}"`:''}>${l.items.map(x=>`<li>${liveMdInline(x.text)}${x.sub?listHtml(x.sub):''}</li>`).join('')}</${l.tag}>`;
+    const flushList=()=>{if(list){out+=listHtml(list);list=null}};
     const flushTable=()=>{if(table.length){const rows=table.filter(r=>!/^\|?\s*:?-{2,}/.test(r)).map(r=>r.replace(/^\||\|$/g,'').split('|').map(c=>liveMdInline(c.trim())));
       out+=`<div class="md-tw"><table>${rows.map((r,j)=>`<tr>${r.map(c=>j?`<td>${c}</td>`:`<th>${c}</th>`).join('')}</tr>`).join('')}</table></div>`;table=[]}};
     const flush=()=>{flushPara();flushList();flushTable()};
+    const item=(tag,text,indent,num)=>{
+      flushPara();
+      const last=list&&list.items[list.items.length-1];
+      const nested=last&&(indent>=list.indent+2||(tag==='ul'&&list.tag==='ol'));
+      if(nested){(last.sub=last.sub||{tag,start:num||1,items:[]}).items.push({text})}
+      else{if(list&&list.tag!==tag)flushList();if(!list)list={tag,indent,start:num||1,items:[]};list.items.push({text})}
+      list.gap=false;
+    };
     for(const raw of lines){
       const l=raw.trimEnd();let m;
       if(/^\s*\|.*\|\s*$/.test(l)){flushPara();flushList();table.push(l.trim());continue}
       flushTable();
-      if(!l.trim()){flush();continue}
-      if((m=l.match(/^(#{1,6})\s+(.*)$/))){flush();out+=`<p class="md-h"><b>${liveMdInline(m[2])}</b></p>`;continue}
-      if((m=l.match(/^\s*(?:[-*•])\s+(.*)$/))){flushPara();if(!list||list.tag!=='ul'){flushList();list={tag:'ul',items:[]}}list.items.push(m[1]);continue}
-      if((m=l.match(/^\s*\d+[.)]\s+(.*)$/))){flushPara();if(!list||list.tag!=='ol'){flushList();list={tag:'ol',items:[]}}list.items.push(m[1]);continue}
+      if(!l.trim()){flushPara();if(list)list.gap=true;continue}
+      if((m=l.match(/^(#{1,6})\s+(.*)$/))){flush();out+=`<p class="md-h md-h${Math.min(3,m[1].length)}"><b>${liveMdInline(m[2])}</b></p>`;continue}
       if(/^\s*(-{3,}|\*{3,})\s*$/.test(l)){flush();out+='<hr>';continue}
+      if((m=l.match(/^(\s*)(?:[-*•])\s+(.*)$/))){item('ul',m[2],m[1].length);continue}
+      if((m=l.match(/^(\s*)(\d+)[.)]\s+(.*)$/))){item('ol',m[3],m[1].length,Number(m[2]));continue}
+      // A wrapped line of the item above.
+      if(list&&!list.gap&&/^\s{2,}\S/.test(l)){const it=list.items[list.items.length-1],t=it.sub?it.sub.items[it.sub.items.length-1]:it;t.text+=' '+l.trim();continue}
       flushList();para.push(l);
     }
     flush();
   });
   return `<div class="md">${out}</div>`;
 }
-if(TRIAL.live)document.head.insertAdjacentHTML('beforeend','<style>.md{white-space:normal}.md p{margin:0 0 8px}.md p:last-child{margin-bottom:0}.md ul,.md ol{margin:0 0 8px;padding-left:20px}.md li{margin:2px 0}.md code{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:rgba(0,0,0,.06);padding:1px 5px;border-radius:6px}.md pre{background:rgba(0,0,0,.06);padding:10px 12px;border-radius:10px;overflow:auto;margin:0 0 8px}.md pre code{background:none;padding:0}.md .md-tw{overflow:auto;margin:0 0 8px}.md table{border-collapse:collapse;font-size:13px}.md th,.md td{border:1px solid var(--line-2);padding:5px 9px;text-align:left;vertical-align:top}.md th{background:var(--surface)}.md a{text-decoration:underline;color:inherit}.md hr{border:0;border-top:1px solid var(--line-2);margin:10px 0}</style>');
+if(TRIAL.live)document.head.insertAdjacentHTML('beforeend','<style>.md{white-space:normal;line-height:1.6;max-width:72ch}.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}.md p{margin:0 0 10px}.md .md-h{margin:16px 0 6px;line-height:1.35}.md .md-h1{font-size:16.5px}.md .md-h2{font-size:15.5px}.md .md-h3{font-size:14.5px}.md ul,.md ol{margin:0 0 10px;padding-left:22px}.md li{margin:3px 0;padding-left:2px}.md li::marker{color:var(--muted)}.md ol>li::marker{font-weight:700;color:var(--text)}.md li>ul,.md li>ol{margin:4px 0 10px;padding-left:18px}.md ol>li:has(>ul),.md ol>li:has(>ol){margin-top:10px;font-weight:600}.md ol>li>ul,.md ol>li>ol{font-weight:400}.md ul{list-style:disc}.md li>ul{list-style:circle}.md code{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:rgba(0,0,0,.06);padding:1px 5px;border-radius:6px}.md pre{background:rgba(0,0,0,.06);padding:10px 12px;border-radius:10px;overflow:auto;margin:0 0 10px;line-height:1.5}.md pre code{background:none;padding:0}.md .md-tw{overflow:auto;margin:0 0 10px}.md table{border-collapse:collapse;font-size:13px}.md th,.md td{border:1px solid var(--line-2);padding:5px 9px;text-align:left;vertical-align:top}.md th{background:var(--surface)}.md a{text-decoration:underline;color:inherit}.md hr{border:0;border-top:1px solid var(--line-2);margin:12px 0}</style>');
 const LIVE_TYPING='<div class="msg ai"><div class="bub typing"><i></i><i></i><i></i></div></div>';
 function liveRender(){
   const el=$('#msgs');if(!el)return;
