@@ -60,7 +60,7 @@ const swaps = [
   ['AFTER.chat=()=>{', 'AFTER.chat=()=>{if(TRIAL.live)liveLoad();'],
   // The sample WhatsApp/Telegram chats are invented; a live console hides them.
   ["return CONVS.filter(c=>f==='all'||c.ch===f||(c.ch==='web'&&f==='all'))", "return CONVS.filter(c=>!TRIAL.live||c.id==='console').filter(c=>f==='all'||c.ch===f||(c.ch==='web'&&f==='all'))"],
-  ['<span class="chip red" style="margin-left:auto">${CONVS.length}</span>', '<span class="chip red" style="margin-left:auto">${TRIAL.live?liveConvCount():CONVS.length}</span>'],
+  ['<span class="chip red" style="margin-left:auto">${CONVS.length}</span>', '<span class="chip red" style="margin-left:auto" id="liveTopicN">${TRIAL.live?liveConvCount():CONVS.length}</span>'],
   // Quick prompts the real agent can act on (it has no PC, WhatsApp or files yet).
   ['<div class="quick">${[\'Cek status PC aku\',', '<div class="quick">${(TRIAL.live?LIVE_QUICK:[\'Cek status PC aku\','],
   ["'Buat jadwal briefing tiap pagi'].map(q=>", "'Buat jadwal briefing tiap pagi']).map(q=>"],
@@ -74,7 +74,9 @@ const swaps = [
   // --- Live Multi Agent (EPIC-030): console agents (personas) and chat with them. ---
   ['PAGES.multi=()=>{', 'PAGES.multi=()=>{if(TRIAL.live)return liveMultiPage();'],
   ['AFTER.multi=()=>{', 'AFTER.multi=()=>{if(TRIAL.live){liveMultiAfter();return}'],
-  ['function convListHtml(f){', 'function convListHtml(f){if(TRIAL.live)return liveConvList();'],
+  ['function convListHtml(f){', 'function convListHtml(f){if(TRIAL.live)return liveConvList(f);'],
+  // EPIC-065: on the live console the side panel lists topics, not agents.
+  ['<h3 style="font-size:15.5px">Percakapan</h3>', '<h3 style="font-size:15.5px">${TRIAL.live?\'Topik\':\'Percakapan\'}</h3>'],
   ['<div class="chat-head">\n        <span class="mas">${mascot(S.agent.color)}</span>', '<div class="chat-head">\n        <span class="mas">${TRIAL.live?agentFace(liveWho()):mascot(S.agent.color)}</span>'],
   ["${c.id==='console'?esc(S.agent.name):esc(c.n)}", "${c.id==='console'?esc(TRIAL.live?liveWho().name:S.agent.name):esc(c.n)}"],
   ['<input id="chatInp" placeholder="Tulis pesan untuk ${esc(S.agent.name)}…">', '<input id="chatInp" placeholder="Tulis pesan untuk ${esc(TRIAL.live?liveWho().name:S.agent.name)}…">'],
