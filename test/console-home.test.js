@@ -30,13 +30,23 @@ const md = loadMd();
 
 test('Markdown: bold, lists, headings, code, tables', () => {
   const out = md('# Judul\nIni **penting** dan `kode`.\n\n- satu\n- dua\n\n1. a\n2. b\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n```\nx < y\n```');
-  assert.match(out, /<p class="md-h"><b>Judul<\/b><\/p>/);
+  assert.match(out, /<p class="md-h md-h1"><b>Judul<\/b><\/p>/);
   assert.match(out, /<b>penting<\/b>/);
   assert.match(out, /<code>kode<\/code>/);
   assert.match(out, /<ul><li>satu<\/li><li>dua<\/li><\/ul>/);
   assert.match(out, /<ol><li>a<\/li><li>b<\/li><\/ol>/);
   assert.match(out, /<tr><th>A<\/th><th>B<\/th><\/tr><tr><td>1<\/td><td>2<\/td><\/tr>/);
   assert.match(out, /<pre><code>x &lt; y<\/code><\/pre>/);
+});
+
+test('Markdown: bullets under a numbered item nest, so the numbering goes on', () => {
+  const out = md('Pembuka.\n\n1. Metodologi\n\n- Waterfall\n- Agile\n\n2. Jenis proyek\n\n- Aplikasi\n  - Web\n\n3. Struktur');
+  assert.match(out, /<p>Pembuka\.<\/p><ol><li>Metodologi<ul><li>Waterfall<\/li><li>Agile<\/li><\/ul><\/li><li>Jenis proyek<ul><li>Aplikasi<\/li><li>Web<\/li><\/ul><\/li><li>Struktur<\/li><\/ol>/);
+  // A list that starts later keeps its number; an indented bullet nests; a wrapped line joins its item.
+  assert.match(md('3. tiga\n4. empat'), /<ol start="3"><li>tiga<\/li><li>empat<\/li><\/ol>/);
+  assert.match(md('- a\n  - b\n- c'), /<ul><li>a<ul><li>b<\/li><\/ul><\/li><li>c<\/li><\/ul>/);
+  assert.match(md('- satu\n  lanjutannya\n\nParagraf'), /<ul><li>satu lanjutannya<\/li><\/ul><p>Paragraf<\/p>/);
+  assert.match(md('## Sub'), /class="md-h md-h2"/);
 });
 
 test('Markdown: nothing from the reply becomes live HTML or a non-http link', () => {
