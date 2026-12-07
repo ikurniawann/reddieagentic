@@ -296,6 +296,46 @@ html[data-theme="dark"] .meter.dark i{background:#d4d4d8}
 .conv:hover{background:var(--surface-2)}
 .topic-new{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:42px;margin-bottom:8px;border-radius:12px;border:1px dashed var(--line-2);font-size:13px;font-weight:600;color:var(--muted)}
 .topic-new:hover{border-color:var(--red);color:var(--red)}.topic-new:focus-visible,.conv.topic:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.topic-cur,.topic-btn{display:none}
+/* Phone (EPIC-065): the chat takes the whole screen above the bottom nav, flat like a messaging app:
+   a header with the open topic, replies without a bubble, and one rounded composer card. */
+@media (max-width:900px){
+  .main:has(.chat.lc){height:calc(100dvh / var(--z));display:flex;flex-direction:column;overflow:hidden;padding:0 0 calc(84px + env(safe-area-inset-bottom))}
+  .main:has(.chat.lc) .tb{display:none}
+  .main:has(.chat.lc) .content{flex:1;min-height:0;display:flex;flex-direction:column}
+  .chat.lc{flex:1;min-height:0;display:flex;flex-direction:column;gap:0;height:auto;position:relative}
+  .chat.lc .chat-list,.chat.lc .chat-main{background:none;border:0;box-shadow:none;border-radius:0}
+  .chat.lc .chat-list{max-height:none;padding:10px 12px 8px;flex-shrink:0;overflow:visible}
+  .chat.lc .chat-list:not(.open) #convTabs,.chat.lc .chat-list:not(.open) #convList{display:none}
+  .chat.lc .chat-list.open{position:absolute;inset:0 0 auto 0;z-index:20;max-height:78%;display:flex;flex-direction:column;background:var(--surface);border-radius:0 0 24px 24px;box-shadow:var(--shadow-lg);padding-bottom:14px}
+  .chat.lc .chat-list.open~.chat-main{margin-top:66px}
+  .chat.lc .chat-list.open .topic-bar{margin-bottom:10px!important}.chat.lc .chat-list.open #convList{overflow-y:auto;min-height:0}
+  .chat.lc .topic-bar{margin-bottom:0!important;gap:10px;min-width:0}.chat.lc .topic-bar h3,.chat.lc .topic-bar .chip,.chat.lc .topic-new{display:none}
+  .chat.lc .topic-cur{display:flex;flex-direction:column;justify-content:center;flex:1;min-width:0;order:2;cursor:pointer;height:46px}
+  .chat.lc .topic-cur b{font-size:16px;font-weight:700;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chat.lc .topic-cur small{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chat.lc .topic-btn{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;color:var(--text);background:var(--surface);border:1px solid var(--line);flex-shrink:0;order:3}
+  .chat.lc #topicTog{order:1}.chat.lc .topic-btn:active{background:var(--surface-2)}.chat.lc .chat-list.open #topicTog{background:var(--red-soft);color:var(--red);border-color:transparent}
+  .chat.lc .topic-btn:focus-visible,.chat.lc .topic-cur:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+  .chat.lc .chat-main{flex:1;min-height:0;height:auto}.chat.lc .chat-head{display:none}
+  .chat.lc .msgs{padding:8px 16px 14px;gap:18px}
+  .chat.lc .msg{max-width:86%}.chat.lc .msg.ai,.chat.lc .msg.lai-now,.chat.lc .msg.ai:has(.lai-box){max-width:100%;width:100%}
+  .chat.lc .msg .bub{font-size:15.5px;line-height:1.6}
+  .chat.lc .msg.ai .bub{background:none;padding:0;border-radius:0}
+  .chat.lc .msg.me .bub{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:11px 15px}
+  .chat.lc .msg.me .lai-chip{background:var(--red-soft);color:var(--red)}
+  .chat.lc .composer{margin:0 10px 8px;padding:8px 10px 10px 12px;border:1px solid var(--line-2);border-radius:26px;background:var(--surface);box-shadow:var(--shadow);
+    display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"quick quick quick" "inp inp inp" "band mic send";align-items:center;column-gap:8px}
+  .chat.lc .composer .box{display:contents}
+  .chat.lc .quick{grid-area:quick;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:2px 0 4px;scrollbar-width:none}.chat.lc .quick::-webkit-scrollbar{display:none}
+  .chat.lc .quick button{flex-shrink:0;white-space:nowrap}.chat.lc.has-msgs .quick{display:none}
+  .chat.lc .composer input{grid-area:inp;font-size:16px;height:44px;padding:0 4px;min-width:0;width:100%}
+  .chat.lc .lai-band{grid-area:band;margin:0;gap:6px;overflow:hidden}.chat.lc .lai-band>small{display:none}
+  .chat.lc .lai-pill{height:40px;max-width:50%;background:var(--surface-2);border-color:transparent}.chat.lc .lai-pill kbd{display:none}
+  .chat.lc .composer .hint{grid-area:mic;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);margin:0!important}
+  .chat.lc .composer .send{grid-area:send;width:44px;height:44px;border-radius:50%}
+  .chat.lc .lai-menu{bottom:calc(100% + 6px);left:0!important;width:100%}
+}
 .topic-empty{padding:18px 10px;font-size:12.5px;color:var(--muted-2);text-align:center;line-height:1.5}
 .conv.topic{align-items:flex-start;padding:10px 11px}.conv.topic .tic{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;flex-shrink:0;background:var(--surface-2);color:var(--muted)}
 .conv.topic.on .tic{background:var(--surface);color:var(--red)}.conv.topic .t b>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}

@@ -27,7 +27,22 @@ function liveConvList(f){
   return head+rows.map(c=>{const ch=LIVE_CH[c.channel]||LIVE_CH.web,last=c.lastMessage;
     return `<button class="conv topic ${c.id===LIVE.cid?'on':''}" data-live-topic="${esc(c.id)}"><span class="tic">${ic(ch[0],15)}</span><span class="t"><b><span>${esc(c.title||'Topik tanpa judul')}</span><em>${liveAgo(c.updatedAt)}</em></b><small>${esc(last?(last.role==='user'?'Kamu: ':'')+String(last.content).replace(/^\[Mode: [^\]]*\]\n/,'').replace(/\s+/g,' ').slice(0,90):ch[1])}</small></span></button>`}).join('');
 }
-function liveTopicsPaint(){const l=$('#convList');if(l&&liveOnScreen())l.innerHTML=liveConvList();const n=$('#liveTopicN');if(n)n.textContent=LIVE.topics.length}
+function liveTopicsPaint(){const l=$('#convList');if(l&&liveOnScreen())l.innerHTML=liveConvList();const n=$('#liveTopicN');if(n)n.textContent=LIVE.topics.length;
+  const c=$('#topicCur');if(c){const t=LIVE.topics.find(x=>x.id===LIVE.cid),an=document.querySelector('.chat-head b');c.innerHTML=`<b>${esc(t?(t.title||'Topik tanpa judul'):'Topik baru')}</b><small>${esc(an?an.textContent.trim():'Agent')} · ${LIVE.topics.length} topik</small>`}}
+// On a phone the topic list folds into one bar above the chat (EPIC-065): the
+// bar shows the open topic, a "new" button, and a toggle for the list.
+function liveTopicBar(){
+  const chat=document.querySelector('.chat'),cl=document.querySelector('.chat-list');if(!chat||!cl)return;
+  chat.classList.add('lc');
+  if($('#topicTog'))return;
+  const row=cl.querySelector('.row');if(!row)return;
+  row.classList.add('topic-bar');
+  row.insertAdjacentHTML('beforeend',`<span class="topic-cur" id="topicCur" role="button" tabindex="0"></span><button class="topic-btn" data-live-topic-new="1" aria-label="Topik baru" title="Topik baru">${ic('plus',18)}</button><button class="topic-btn" id="topicTog" aria-expanded="false" aria-label="Daftar topik" title="Daftar topik">${ic('menu',18)}</button>`);
+  $('#topicTog').onclick=()=>liveTopicFold(!cl.classList.contains('open'));
+  $('#topicCur').onclick=()=>liveTopicFold(!cl.classList.contains('open'));$('#topicCur').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();liveTopicFold(!cl.classList.contains('open'))}};
+  liveTopicsPaint();
+}
+function liveTopicFold(open){const cl=document.querySelector('.chat-list'),b=$('#topicTog');if(cl)cl.classList.toggle('open',!!open);if(b)b.setAttribute('aria-expanded',String(!!open))}
 async function liveTopicsLoad(){
   if(TRIAL.role==='trial'&&!LIVE.persona){LIVE.topics=[];LIVE.topicsLoaded=true;liveTopicsPaint();return}
   const p=LIVE.persona?LIVE.persona.id:'none';
@@ -36,13 +51,13 @@ async function liveTopicsLoad(){
 }
 async function liveTopicOpen(id){
   if(LIVE.busy||id===LIVE.cid)return;
-  clearTimeout(LIVE.t);LIVE.cid=id;LIVE.msgs=[];LIVE.loaded=false;liveTopicsPaint();liveRender();
+  clearTimeout(LIVE.t);LIVE.cid=id;LIVE.msgs=[];LIVE.loaded=false;liveTopicFold(false);liveTopicsPaint();liveRender();
   try{await liveRefresh()}catch(e){toast(e.message)}
   LIVE.loaded=true;if(liveOnScreen())liveRender();if(LIVE.busy)livePoll();
 }
 function liveTopicNew(){
   if(LIVE.busy)return;
-  clearTimeout(LIVE.t);LIVE.cid=null;LIVE.msgs=[];LIVE.newTopic=true;liveTopicsPaint();liveRender();const i=$('#chatInp');if(i)i.focus();
+  clearTimeout(LIVE.t);LIVE.cid=null;LIVE.msgs=[];LIVE.newTopic=true;liveTopicFold(false);liveTopicsPaint();liveRender();const i=$('#chatInp');if(i&&innerWidth>900)i.focus();
 }
 if(TRIAL.live)document.addEventListener('click',e=>{const t=e.target.closest('[data-live-topic]');if(t){e.preventDefault();liveTopicOpen(t.dataset.liveTopic);return}
   if(e.target.closest('[data-live-topic-new]')){e.preventDefault();liveTopicNew()}});
@@ -94,8 +109,12 @@ function liveMd(src){
     const flushPara=()=>{if(para.length){out+=`<p>${para.map(liveMdInline).join('<br>')}</p>`;para=[]}};
     const listHtml=l=>`<${l.tag}${l.tag==='ol'&&l.start>1?` start="${l.start}"`:''}>${l.items.map(x=>`<li>${liveMdInline(x.text)}${x.sub?listHtml(x.sub):''}</li>`).join('')}</${l.tag}>`;
     const flushList=()=>{if(list){out+=listHtml(list);list=null}};
-    const flushTable=()=>{if(table.length){const rows=table.filter(r=>!/^\|?\s*:?-{2,}/.test(r)).map(r=>r.replace(/^\||\|$/g,'').split('|').map(c=>liveMdInline(c.trim())));
-      out+=`<div class="md-tw"><table>${rows.map((r,j)=>`<tr>${r.map(c=>j?`<td>${c}</td>`:`<th>${c}</th>`).join('')}</tr>`).join('')}</table></div>`;table=[]}};
+    // Rows may come without the outer pipes or the |---| line. A short row (a
+    // "Total" line) stretches its first cell, so its numbers stay under their columns.
+    const flushTable=()=>{if(table.length){const rows=table.filter(r=>!/^\|?[\s:|-]*-{2,}[\s:|-]*$/.test(r)).map(r=>r.replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));
+      const n=Math.max(...rows.map(r=>r.length)),num=c=>/^[-+]?[\d.,\s]+%?$/.test(c)||c==='-';
+      out+=`<div class="md-tw"><table>${rows.map((r,j)=>{const span=n-r.length+1;return `<tr>${r.map((c,x)=>{const cs=!x&&span>1?` colspan="${span}"`:'';return j?`<td${cs}${num(c)?' class="n"':''}>${liveMdInline(c)}</td>`:`<th${cs}>${liveMdInline(c)}</th>`}).join('')}</tr>`}).join('')}</table></div>`;table=[]}};
+    const isRow=l=>/^\s*\|.*\|\s*$/.test(l),isLoose=l=>typeof l==='string'&&l.split('|').length>=3&&l.split('|').filter(c=>c.trim()).length>=2;
     const flush=()=>{flushPara();flushList();flushTable()};
     const item=(tag,text,indent,num)=>{
       flushPara();
@@ -105,9 +124,10 @@ function liveMd(src){
       else{if(list&&list.tag!==tag)flushList();if(!list)list={tag,indent,start:num||1,items:[]};list.items.push({text})}
       list.gap=false;
     };
-    for(const raw of lines){
-      const l=raw.trimEnd();let m;
-      if(/^\s*\|.*\|\s*$/.test(l)){flushPara();flushList();table.push(l.trim());continue}
+    for(let k=0;k<lines.length;k++){
+      const raw=lines[k],l=raw.trimEnd();let m;
+      // A row without outer pipes counts only next to another row, so one "a | b | c" sentence stays text.
+      if(isRow(l)||(table.length&&l.includes('|'))||(isLoose(l)&&isLoose(lines[k+1]))){flushPara();flushList();table.push(l.trim());continue}
       flushTable();
       if(!l.trim()){flushPara();if(list)list.gap=true;continue}
       if((m=l.match(/^(#{1,6})\s+(.*)$/))){flush();out+=`<p class="md-h md-h${Math.min(3,m[1].length)}"><b>${liveMdInline(m[2])}</b></p>`;continue}
@@ -122,7 +142,7 @@ function liveMd(src){
   });
   return `<div class="md">${out}</div>`;
 }
-if(TRIAL.live)document.head.insertAdjacentHTML('beforeend','<style>.md{white-space:normal;line-height:1.6;max-width:72ch}.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}.md p{margin:0 0 10px}.md .md-h{margin:16px 0 6px;line-height:1.35}.md .md-h1{font-size:16.5px}.md .md-h2{font-size:15.5px}.md .md-h3{font-size:14.5px}.md ul,.md ol{margin:0 0 10px;padding-left:22px}.md li{margin:3px 0;padding-left:2px}.md li::marker{color:var(--muted)}.md ol>li::marker{font-weight:700;color:var(--text)}.md li>ul,.md li>ol{margin:4px 0 10px;padding-left:18px}.md ol>li:has(>ul),.md ol>li:has(>ol){margin-top:10px;font-weight:600}.md ol>li>ul,.md ol>li>ol{font-weight:400}.md ul{list-style:disc}.md li>ul{list-style:circle}.md code{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:rgba(0,0,0,.06);padding:1px 5px;border-radius:6px}.md pre{background:rgba(0,0,0,.06);padding:10px 12px;border-radius:10px;overflow:auto;margin:0 0 10px;line-height:1.5}.md pre code{background:none;padding:0}.md .md-tw{overflow:auto;margin:0 0 10px}.md table{border-collapse:collapse;font-size:13px}.md th,.md td{border:1px solid var(--line-2);padding:5px 9px;text-align:left;vertical-align:top}.md th{background:var(--surface)}.md a{text-decoration:underline;color:inherit}.md hr{border:0;border-top:1px solid var(--line-2);margin:12px 0}</style>');
+if(TRIAL.live)document.head.insertAdjacentHTML('beforeend','<style>.md{white-space:normal;line-height:1.6;max-width:72ch}.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}.md p{margin:0 0 10px}.md .md-h{margin:16px 0 6px;line-height:1.35}.md .md-h1{font-size:16.5px}.md .md-h2{font-size:15.5px}.md .md-h3{font-size:14.5px}.md ul,.md ol{margin:0 0 10px;padding-left:22px}.md li{margin:3px 0;padding-left:2px}.md li::marker{color:var(--muted)}.md ol>li::marker{font-weight:700;color:var(--text)}.md li>ul,.md li>ol{margin:4px 0 10px;padding-left:18px}.md ol>li:has(>ul),.md ol>li:has(>ol){margin-top:10px;font-weight:600}.md ol>li>ul,.md ol>li>ol{font-weight:400}.md ul{list-style:disc}.md li>ul{list-style:circle}.md code{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:rgba(0,0,0,.06);padding:1px 5px;border-radius:6px}.md pre{background:rgba(0,0,0,.06);padding:10px 12px;border-radius:10px;overflow:auto;margin:0 0 10px;line-height:1.5}.md pre code{background:none;padding:0}.md .md-tw{overflow:auto;margin:0 0 10px}.md table{border-collapse:collapse;font-size:13px}.md th,.md td{border:1px solid var(--line-2);padding:5px 9px;text-align:left;vertical-align:top}.md th{background:var(--surface);font-weight:700;white-space:nowrap}.md td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.md tr:nth-child(odd) td{background:rgba(0,0,0,.025)}.md td[colspan]{font-weight:700}.md a{text-decoration:underline;color:inherit}.md hr{border:0;border-top:1px solid var(--line-2);margin:12px 0}</style>');
 const LIVE_TYPING='<div class="msg ai"><div class="bub typing"><i></i><i></i><i></i></div></div>';
 function liveRender(){
   const el=$('#msgs');if(!el)return;
@@ -140,6 +160,7 @@ function liveRender(){
   else if(!LIVE.msgs.length)h=`<div class="msg ai"><div class="bub">Halo ${esc(TRIAL.first)}! Aku ${esc(who)}. Tulis pesanmu di bawah, aku jawab langsung.</div></div>`;
   if(LIVE.busy)h+='<div class="msg ai lai-now" id="laiNow">'+laiNow()+'</div>';
   el.innerHTML=h;el.scrollTop=el.scrollHeight;laiAfterRender();
+  const ch=document.querySelector('.chat');if(ch)ch.classList.toggle('has-msgs',LIVE.msgs.length>0);
   const rb=el.querySelector('[data-live-retry]');if(rb)rb.onclick=liveRetry;
 }
 async function liveRefresh(){
@@ -157,7 +178,7 @@ function livePoll(){
   },2500);
 }
 async function liveLoad(){
-  laiComposer();
+  laiComposer();liveTopicBar();
   if(LIVE.loading)return;LIVE.loading=true;
   try{
     if(!LMA.loaded){try{await lmaLoad();const l=$('#convList');if(l&&liveOnScreen())l.innerHTML=liveConvList()}catch(e){}}
