@@ -3,7 +3,7 @@
    the real agent through this server's /api. On /trial TRIAL.live is false and
    none of this runs; the page stays a simulation.
    Inlined into trial/console.html by scripts/build-trial-page.js. */
-const LIVE={cid:null,msgs:[],busy:false,loaded:false,loading:false,t:0,ask:null,persona:null};
+const LIVE={cid:null,msgs:[],busy:false,loaded:false,loading:false,t:0,ask:null,persona:null,topics:[],topicsLoaded:false,topicTab:'all',newTopic:false};
 // Console agents (EPIC-030): personas the Multi Agent page adds. null = the base agent.
 const LMA={agents:[],baseAnswers:0,loaded:false};
 async function lmaLoad(){
@@ -12,18 +12,45 @@ async function lmaLoad(){
   if(LIVE.persona)LIVE.persona=LMA.agents.find(a=>a.id===LIVE.persona.id)||null;
 }
 const liveWho=()=>LIVE.persona?{name:LIVE.persona.name,color:LIVE.persona.color,avatar:LIVE.persona.avatar}:TRIAL.role==='trial'?{name:'Agent',color:S.agent.color}:{name:S.agent.name,color:S.agent.color};
-const liveConvCount=()=>(TRIAL.role==='trial'?0:1)+LMA.agents.filter(a=>a.enabled).length;
-function liveConvList(){
-  const item=(id,name,sub,color,avatar)=>{const on=(LIVE.persona?LIVE.persona.id:'')===id;
-    return `<button class="conv ${on?'on':''}" data-live-persona="${esc(id)}"><span class="av" style="background:${color}"><span style="width:40px;height:40px">${agentFace({id:id||'main',color,avatar})}</span></span><span class="t"><b>${esc(name)}</b><small>${esc(sub)}</small></span></button>`};
-  // A trial account has no shared base agent (EPIC-034): only its own agents.
-  return (TRIAL.role==='trial'?'':item('',S.agent.name+' Console','Agent utama',S.agent.color))+LMA.agents.filter(a=>a.enabled).map(a=>item(a.id,a.name,a.role||'Agent',a.color,a.avatar)).join('');
+// Topics (EPIC-065): the side panel lists this agent's conversations, newest
+// first. Choosing an agent moved to the selector in the message box.
+const LIVE_CH={web:['chat','Console'],whatsapp:['wa','WhatsApp'],telegram:['tg','Telegram'],schedule:['clock','Jadwal'],task:['check','Tugas']};
+const liveConvCount=()=>LIVE.topics.length;
+function liveAgo(ms){const d=Date.now()-ms;if(d<60000)return 'baru saja';if(d<3600000)return Math.floor(d/60000)+' mnt';if(d<86400000)return Math.floor(d/3600000)+' jam';
+  if(d<7*86400000)return Math.floor(d/86400000)+' hr';return new Date(ms).toLocaleDateString('id-ID',{day:'numeric',month:'short'})}
+function liveConvList(f){
+  f=LIVE.topicTab=f||LIVE.topicTab||'all';
+  const rows=LIVE.topics.filter(c=>f==='all'||(f==='wa'&&c.channel==='whatsapp')||(f==='tg'&&c.channel==='telegram'));
+  const head=`<button class="topic-new" data-live-topic-new="1">${ic('plus',15)}Topik baru</button>`;
+  if(!LIVE.topicsLoaded)return head+'<p class="topic-empty">Memuat topik…</p>';
+  if(!rows.length)return head+`<p class="topic-empty">${f==='all'?'Belum ada topik. Tulis pesan untuk memulai topik pertama.':'Belum ada topik dari '+(f==='wa'?'WhatsApp':'Telegram')+' untuk agent ini.'}</p>`;
+  return head+rows.map(c=>{const ch=LIVE_CH[c.channel]||LIVE_CH.web,last=c.lastMessage;
+    return `<button class="conv topic ${c.id===LIVE.cid?'on':''}" data-live-topic="${esc(c.id)}"><span class="tic">${ic(ch[0],15)}</span><span class="t"><b><span>${esc(c.title||'Topik tanpa judul')}</span><em>${liveAgo(c.updatedAt)}</em></b><small>${esc(last?(last.role==='user'?'Kamu: ':'')+String(last.content).replace(/^\[Mode: [^\]]*\]\n/,'').replace(/\s+/g,' ').slice(0,90):ch[1])}</small></span></button>`}).join('');
 }
+function liveTopicsPaint(){const l=$('#convList');if(l&&liveOnScreen())l.innerHTML=liveConvList();const n=$('#liveTopicN');if(n)n.textContent=LIVE.topics.length}
+async function liveTopicsLoad(){
+  if(TRIAL.role==='trial'&&!LIVE.persona){LIVE.topics=[];LIVE.topicsLoaded=true;liveTopicsPaint();return}
+  const p=LIVE.persona?LIVE.persona.id:'none';
+  try{const d=await liveApi('GET','/api/conversations?agent='+encodeURIComponent(TRIAL.agentId)+'&persona='+encodeURIComponent(p));LIVE.topics=d.conversations||[]}catch(e){}
+  LIVE.topicsLoaded=true;liveTopicsPaint();
+}
+async function liveTopicOpen(id){
+  if(LIVE.busy||id===LIVE.cid)return;
+  clearTimeout(LIVE.t);LIVE.cid=id;LIVE.msgs=[];LIVE.loaded=false;liveTopicsPaint();liveRender();
+  try{await liveRefresh()}catch(e){toast(e.message)}
+  LIVE.loaded=true;if(liveOnScreen())liveRender();if(LIVE.busy)livePoll();
+}
+function liveTopicNew(){
+  if(LIVE.busy)return;
+  clearTimeout(LIVE.t);LIVE.cid=null;LIVE.msgs=[];LIVE.newTopic=true;liveTopicsPaint();liveRender();const i=$('#chatInp');if(i)i.focus();
+}
+if(TRIAL.live)document.addEventListener('click',e=>{const t=e.target.closest('[data-live-topic]');if(t){e.preventDefault();liveTopicOpen(t.dataset.liveTopic);return}
+  if(e.target.closest('[data-live-topic-new]')){e.preventDefault();liveTopicNew()}});
 // Switches the Console chat to another agent and loads its latest conversation.
 function livePick(id){
   clearTimeout(LIVE.t);
   LIVE.persona=id?LMA.agents.find(a=>a.id===id)||null:null;
-  LIVE.cid=null;LIVE.msgs=[];LIVE.busy=false;LIVE.loaded=false;
+  LIVE.cid=null;LIVE.msgs=[];LIVE.busy=false;LIVE.loaded=false;LIVE.topics=[];LIVE.topicsLoaded=false;LIVE.newTopic=false;
   curConv='console';go('chat');
 }
 if(TRIAL.live)document.addEventListener('click',e=>{const b=e.target.closest('[data-live-persona]');if(b){e.preventDefault();livePick(b.dataset.livePersona)}});
@@ -121,11 +148,9 @@ async function liveLoad(){
     if(!LMA.loaded){try{await lmaLoad();const l=$('#convList');if(l&&liveOnScreen())l.innerHTML=liveConvList()}catch(e){}}
     if(TRIAL.role==='trial'&&!LIVE.persona){LIVE.persona=LMA.agents.find(a=>a.enabled)||null;const l=$('#convList');if(l&&liveOnScreen())l.innerHTML=liveConvList()}
     if(TRIAL.role==='trial'&&!LIVE.persona){LIVE.loaded=true;LIVE.loading=false;if(liveOnScreen())liveRender();return}
-    if(!LIVE.cid){
-      const p=LIVE.persona?LIVE.persona.id:'none';
-      const d=await liveApi('GET','/api/conversations?agent='+encodeURIComponent(TRIAL.agentId)+'&persona='+encodeURIComponent(p));
-      const c=(d.conversations||[])[0];if(c)LIVE.cid=c.id;
-    }
+    await liveTopicsLoad();
+    // Opens the newest topic, unless the person just asked for a new one.
+    if(!LIVE.cid&&!LIVE.newTopic){const c=LIVE.topics[0];if(c)LIVE.cid=c.id;liveTopicsPaint()}
     if(LIVE.cid)await liveRefresh();
   }catch(e){toast(e.message)}
   LIVE.loaded=true;LIVE.loading=false;
@@ -145,6 +170,7 @@ async function liveTurn(start){
   // turn as running, say nothing and wait for it.
   if(err&&!LIVE.busy)toast(err.message);
   if(liveOnScreen())liveRender();
+  liveTopicsLoad();
   if(LIVE.busy)livePoll();
 }
 function liveSend(q,attachments){
@@ -152,7 +178,7 @@ function liveSend(q,attachments){
   if((!q&&!attachments.length)||LIVE.busy||!LIVE.loaded)return;
   LIVE.busy=true;LAI.t0=Date.now();LAI.progress=null;LIVE.msgs.push({role:'user',content:q,attachments,createdAt:Date.now()});liveRender();
   liveTurn(async()=>{
-    if(!LIVE.cid){const d=await liveApi('POST','/api/conversations',{agentId:TRIAL.agentId,personaId:LIVE.persona?LIVE.persona.id:null});LIVE.cid=d.conversation.id}
+    if(!LIVE.cid){const d=await liveApi('POST','/api/conversations',{agentId:TRIAL.agentId,personaId:LIVE.persona?LIVE.persona.id:null});LIVE.cid=d.conversation.id;LIVE.newTopic=false}
     await liveApi('POST','/api/conversations/'+LIVE.cid+'/messages',{text:laiWire(q),attachments});
   });
 }
@@ -167,5 +193,5 @@ async function liveReset(){
   if(LIVE.cid){
     try{await liveApi('PATCH','/api/conversations/'+LIVE.cid,{archived:true})}catch(e){toast(e.message);return}
   }
-  LIVE.cid=null;LIVE.msgs=[];liveRender();toast('Percakapan baru dimulai');
+  LIVE.cid=null;LIVE.msgs=[];LIVE.newTopic=true;liveRender();liveTopicsLoad();toast('Topik diarsipkan. Topik baru dimulai.');
 }

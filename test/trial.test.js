@@ -204,7 +204,10 @@ test('the built page swaps the sample Data Room for the live one only in live mo
 test('the built page swaps Multi Agent and the chat list for the live ones only in live mode', () => {
   const html = fs.readFileSync(PAGE, 'utf8');
   assert.ok(html.includes('PAGES.multi=()=>{if(TRIAL.live)return liveMultiPage();'));
-  assert.ok(html.includes('function convListHtml(f){if(TRIAL.live)return liveConvList();'));
+  assert.ok(html.includes('function convListHtml(f){if(TRIAL.live)return liveConvList(f);'));
+  // EPIC-065: the live side panel lists topics (conversations), with a way to start one.
+  assert.ok(html.includes("${TRIAL.live?'Topik':'Percakapan'}"));
+  assert.ok(html.includes('data-live-topic-new') && html.includes('data-live-topic="'));
   assert.ok(html.includes("liveApi('GET','/api/console-agents?base='"));
 });
 
