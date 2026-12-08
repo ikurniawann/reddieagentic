@@ -61,11 +61,12 @@ function lmaOrg(){
 }
 // EPIC-068: delegasi. Pemilik memberi satu tujuan ke agent atasan; atasan
 // membaginya, bawahan mengerjakan, atasan merangkum.
-const LMD={list:null,t:0};
+const LMD={list:null,sched:[],t:0};
+const LMD_DAYS=[['1','Sen'],['2','Sel'],['3','Rab'],['4','Kam'],['5','Jum'],['6','Sab'],['0','Min']];
 const LMD_ST={planning:['Membagi tugas','amber'],working:['Dikerjakan bawahan','amber'],summarizing:['Merangkum hasil','amber'],done:['Selesai','green'],error:['Gagal','red']};
 const LMD_PART={pending:'Menunggu',running:'Dikerjakan',done:'Selesai',error:'Gagal',cancelled:'Dibatalkan'};
 const lmdName=id=>id==='main'?S.agent.name:(LMA.agents.find(a=>a.id===id)||{name:'Agent'}).name;
-async function lmdLoad(){try{LMD.list=(await liveApi('GET','/api/agent-delegations')).delegations}catch(e){LMD.list=null}}
+async function lmdLoad(){try{const[a,b]=await Promise.all([liveApi('GET','/api/agent-delegations'),liveApi('GET','/api/delegation-schedules').catch(()=>({schedules:[]}))]);LMD.list=a.delegations;LMD.sched=b.schedules||[]}catch(e){LMD.list=null}}
 function lmdCard(){
   const l=LMD.list;if(!l)return '<div id="lmdWrap"></div>';
   const open=d=>['planning','working','summarizing'].includes(d.status);
@@ -76,6 +77,7 @@ function lmdCard(){
     ${d.result?`<details class="lmd-res"><summary>Laporan ${esc(lmdName(d.agent))}</summary><div class="md">${liveMd(d.result)}</div></details>`:''}
     ${d.conversationId?`<button class="btn btn-line btn-sm" data-lmd-conv="${esc(d.conversationId)}" data-lmd-agent="${esc(d.agent)}">${ic('chat',13)}Buka percakapan</button>`:''}</div>`};
   return `<div class="card" id="lmdWrap" style="margin-top:16px"><b>Delegasi</b><div class="hint" style="margin-top:4px;line-height:1.6;max-width:72ch">Klik <b>Bagi tugas</b> pada agent yang punya bawahan. Agent itu membagi tujuanmu, tiap bawahan mengerjakan bagiannya, lalu atasannya menulis satu laporan untukmu.</div>
+    ${LMD.sched.length?`<div style="margin-top:12px"><small class="hint">Delegasi rutin</small>${LMD.sched.map(s=>`<div class="lmd-sched"><div class="t"><b>${esc(s.goal)}</b><small>Lewat ${esc(lmdName(s.agent))} · ${esc(s.schedule)}${s.lastError?' · terakhir gagal: '+esc(s.lastError):''}</small></div><label class="row" style="gap:6px;font-size:12.5px"><input type="checkbox" data-lmd-son="${s.id}" ${s.enabled?'checked':''}>Aktif</label><button class="btn btn-ghost btn-sm" data-lmd-sdel="${s.id}" aria-label="Hapus delegasi rutin">${ic('trash',14)}</button></div>`).join('')}</div>`:''}
     ${l.length?l.map(row).join(''):'<p class="hint" style="margin:12px 0 0">Belum ada delegasi.</p>'}</div>`;
 }
 function lmdTick(){
@@ -89,18 +91,31 @@ function lmdAsk(id){
   const subs=LMA.agents.filter(a=>a.enabled&&norm(a.supervisor)===norm(name)&&a.id!==id);
   modal(`<h3>Bagi tugas lewat ${esc(name)}</h3><p class="sub">${esc(name)} membagi tujuan ini ke ${subs.map(a=>esc(a.name)).join(', ')}. Tiap bawahan mengerjakan bagiannya, lalu ${esc(name)} menulis satu laporan untukmu.</p>
     <div class="field"><label for="lmdGoal">Tujuan</label><textarea class="inp" id="lmdGoal" rows="5" maxlength="1500" placeholder="Siapkan rekap penjualan minggu ini dan draf pesan tindak lanjut untuk lima pelanggan terbesar."></textarea></div>
+    <div class="field"><label>Kapan</label><div class="row" style="gap:14px;flex-wrap:wrap"><label class="row" style="gap:6px"><input type="radio" name="lmdW" value="now" checked>Sekarang</label><label class="row" style="gap:6px"><input type="radio" name="lmdW" value="rutin">Rutin</label></div>
+      <div id="lmdRutin" hidden style="margin-top:10px"><div class="lmd-days" role="group" aria-label="Hari">${LMD_DAYS.map(([v,t])=>`<label><input type="checkbox" name="lmdD" value="${v}" ${'12345'.includes(v)?'checked':''}><span>${t}</span></label>`).join('')}</div>
+        <div class="row" style="gap:8px;margin-top:10px"><input class="inp" type="time" id="lmdAt" value="08:00" style="width:auto" aria-label="Jam (WIB)"><span class="hint">WIB</span></div></div></div>
     <p class="hint" style="line-height:1.55">Tidak ada yang menunggu di chat selama delegasi berjalan. Perintah yang butuh izinmu ditolak, dan aksi keluar seperti mengirim email hanya diusulkan di percakapan agent itu.</p>
     <div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="lmdGo">${ic('send',15)}Bagikan</button></div>`);
   const ta=$('#lmdGoal');if(ta)ta.focus();
+  document.querySelectorAll('[name=lmdW]').forEach(r=>r.onchange=()=>{$('#lmdRutin').hidden=r.value!=='rutin'||!r.checked;$('#lmdGo').lastChild.textContent=r.value==='rutin'&&r.checked?'Simpan jadwal':'Bagikan'});
   $('#lmdGo').onclick=async()=>{
     const goal=ta.value.trim();if(!goal){toast('Tulis tujuannya dulu');ta.focus();return}
     const b=$('#lmdGo');b.disabled=true;
-    try{await liveApi('POST','/api/agent-delegations',{agent:id,goal});closeModal();toast('Tujuan dibagikan lewat '+name);await lmdLoad();lmaPaint();lmdTick()}
+    const rutin=document.querySelector('[name=lmdW]:checked').value==='rutin';
+    try{
+      if(rutin){
+        const days=[...document.querySelectorAll('[name=lmdD]:checked')].map(x=>x.value).join('');
+        if(!days){b.disabled=false;toast('Pilih minimal satu hari');return}
+        await liveApi('POST','/api/delegation-schedules',{agent:id,goal,time:$('#lmdAt').value,days});closeModal();toast('Delegasi rutin disimpan');
+      }else{await liveApi('POST','/api/agent-delegations',{agent:id,goal});closeModal();toast('Tujuan dibagikan lewat '+name)}
+      await lmdLoad();lmaPaint();lmdTick()}
     catch(e){b.disabled=false;toast(e.message)}
   };
 }
 function lmdBind(){
   document.querySelectorAll('[data-lmd-ask]').forEach(b=>b.onclick=()=>lmdAsk(b.dataset.lmdAsk));
+  document.querySelectorAll('[data-lmd-son]').forEach(el=>el.onchange=async()=>{try{await liveApi('PATCH','/api/delegation-schedules/'+el.dataset.lmdSon,{enabled:el.checked});toast(el.checked?'Delegasi rutin aktif':'Delegasi rutin dijeda')}catch(e){toast(e.message)}await lmdLoad();lmaPaint()});
+  document.querySelectorAll('[data-lmd-sdel]').forEach(b=>b.onclick=async()=>{if(!confirm('Hapus delegasi rutin ini? Delegasi yang sudah berjalan tidak ikut terhapus.'))return;try{await liveApi('DELETE','/api/delegation-schedules/'+b.dataset.lmdSdel);toast('Delegasi rutin dihapus')}catch(e){toast(e.message)}await lmdLoad();lmaPaint()});
   document.querySelectorAll('[data-lmd-retry]').forEach(b=>b.onclick=async()=>{
     b.disabled=true;
     try{await liveApi('POST','/api/agent-delegations/'+b.dataset.lmdRetry+'/retry',{agent:b.dataset.lmdAgent});toast('Bagian ini dikerjakan ulang');await lmdLoad();lmaPaint();lmdTick()}

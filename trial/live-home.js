@@ -120,3 +120,35 @@ function liveUserModal(){
   <div class="modal-foot"><button class="btn btn-line" data-close>Tutup</button></div>`);
   $('#liveLogout').onclick=async()=>{try{await fetch('/logout',{method:'POST',credentials:'same-origin'})}catch(e){}location.href='/login'};
 }
+
+/* ── EPIC-071: Menunggu Kamu. Satu daftar untuk semua yang butuh pemilik. ── */
+const LWT={items:null,count:0,t:0};
+const LWT_KIND={approval:['shield','amber','Izin perintah'],proposal:['send','amber','Usulan tindakan'],request:['key','blue','Permintaan kemampuan'],delegation:['users','red','Delegasi'],schedule:['clock','red','Jadwal'],unread:['chat','green','Belum dibuka']};
+async function lwtLoad(){
+  try{const d=await liveApi('GET','/api/waiting');const was=LWT.count;LWT.items=d.items||[];LWT.count=d.count||0;if(was!==LWT.count)renderNav()}catch(e){if(!LWT.items)LWT.items=[]}
+  if(page==='waiting'){$('#content').innerHTML=lwtPage();lwtBind()}
+}
+function lwtPage(){
+  if(!LWT.items)return '<div class="card empty">Memuat…</div>';
+  const canAllow=TRIAL.role==='admin'||TRIAL.role==='trial';
+  const act=(x,i)=>x.kind==='approval'?(canAllow?`<button class="btn btn-red btn-sm" data-lwt-ap="once" data-i="${i}">${ic('check',13)}Izinkan sekali</button><button class="btn btn-line btn-sm" data-lwt-ap="deny" data-i="${i}">Tolak</button>`:'')+`<button class="btn btn-ghost btn-sm" data-lwt-chat="${i}">Buka chat</button>`
+    :x.kind==='request'?`<button class="btn btn-line btn-sm" data-lwt-go="multi">Lihat permintaan</button>`
+    :x.kind==='delegation'?`<button class="btn btn-line btn-sm" data-lwt-retry="${i}">${ic('refresh',13)}Ulangi</button>`
+    :x.kind==='schedule'?`<button class="btn btn-line btn-sm" data-lwt-go="schedule">Lihat jadwal</button>`
+    :`<button class="btn btn-line btn-sm" data-lwt-chat="${i}">${ic('chat',13)}Buka chat</button>`;
+  const row=(x,i)=>{const[ico,c,label]=LWT_KIND[x.kind]||['bell','',''];const left=x.until?Math.max(0,Math.ceil((x.until-Date.now())/60000)):null;
+    return `<div class="lwt-row"><span class="ico-box ${c}" style="width:36px;height:36px;flex-shrink:0">${ic(ico,16)}</span><div class="t"><small>${label}${left!==null?' · sisa '+left+' menit':''} · ${lntAgo(x.at)}</small><b>${esc(x.title)}</b>${x.body?(x.kind==='approval'?`<code>${esc(x.body)}</code>`:`<small>${esc(x.body)}</small>`):''}</div><div class="lwt-act">${act(x,i)}</div></div>`};
+  return `<p class="hint" style="margin:0 0 14px;max-width:72ch;line-height:1.55">Izin perintah, usulan tindakan, permintaan kemampuan, bagian delegasi yang gagal, dan jawaban yang belum kamu buka.</p>
+    <div class="card">${LWT.items.length?LWT.items.map(row).join(''):'<div class="hint">Tidak ada yang menunggumu sekarang.</div>'}</div>`;
+}
+function lwtBind(){
+  const all=s=>document.querySelectorAll('#content '+s),it=b=>LWT.items[Number(b.dataset.i!==undefined?b.dataset.i:(b.dataset.lwtChat||b.dataset.lwtRetry))];
+  all('[data-lwt-chat]').forEach(b=>b.onclick=()=>lntGo(it(b)));
+  all('[data-lwt-go]').forEach(b=>b.onclick=()=>go(b.dataset.lwtGo));
+  all('[data-lwt-ap]').forEach(b=>b.onclick=async()=>{const x=it(b);b.disabled=true;
+    try{await liveApi('POST','/api/conversations/'+x.conversationId+'/approval',{choice:b.dataset.lwtAp});toast(b.dataset.lwtAp==='once'?'Perintah diizinkan sekali':'Perintah ditolak')}catch(e){toast(e.message)}lwtLoad()});
+  all('[data-lwt-retry]').forEach(b=>b.onclick=async()=>{const x=it(b);b.disabled=true;
+    try{await liveApi('POST','/api/agent-delegations/'+x.delegationId+'/retry',{agent:x.agent});toast('Bagian ini dikerjakan ulang')}catch(e){toast(e.message)}lwtLoad()});
+}
+function lwtAfter(){lwtBind();lwtLoad()}
+if(TRIAL.live){lwtLoad();LWT.t=setInterval(lwtLoad,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)lwtLoad()})}

@@ -49,6 +49,7 @@ const { createAgentSchedules } = require('./lib/agent-schedules');
 const { createAgentJobs } = require('./lib/agent-jobs');
 const { createOwnerNotices } = require('./lib/owner-notices');
 const { createOwnerDigest } = require('./lib/owner-digest');
+const { createDelegationSchedules } = require('./lib/delegation-schedules');
 const { createAgentDelegations } = require('./lib/agent-delegations');
 const { createTelegram } = require('./lib/telegram');
 const { createWhatsAppBot } = require('./lib/whatsapp-bot');
@@ -528,8 +529,13 @@ const teamCtx = { mediaDir: MEDIA_DIR, folders, agentFiles };
 // Telegram (EPIC-037): each account's own bot, long-polled from here. The
 // trial workspace answers through its own Hermes, with its daily cap.
 const TELEGRAM_ON = (process.env.CHAT_TELEGRAM || 'on').toLowerCase() !== 'off';
+// EPIC-071: the owner's "izinkan" / "tolak" from their linked chat, through the same rules as the console.
+const ownerApproval = (u, choice, via) => {
+  const a = trialAccounts.isTrial(u) ? (trialCtx ? trialCtx.api : null) : api;
+  return a ? a.answerApprovalOutside(u, choice, via) : Promise.resolve('off');
+};
 const telegram = TELEGRAM_ON ? createTelegram({
-  db,
+  db, ownerApproval,
   keyFile: path.join(path.dirname(process.env.CHAT_DB_PATH || path.join(__dirname, 'data', 'chat-center.db')), 'telegram.key'),
   apiBase: process.env.CHAT_TELEGRAM_API || undefined,
   apiFor: (u) => (trialAccounts.isTrial(u) ? (trialCtx ? trialCtx.api : null) : api)
@@ -538,7 +544,7 @@ const telegram = TELEGRAM_ON ? createTelegram({
 // WhatsApp (EPIC-039): each account's own dedicated number, linked by QR. The
 // wa service (wa/supervisor.js, CHAT_WA_URL) runs the bridges; off without it.
 const waBot = process.env.CHAT_WA_URL ? createWhatsAppBot({
-  db,
+  db, ownerApproval,
   url: process.env.CHAT_WA_URL.replace(/\/+$/, ''),
   secretFile: path.join(path.dirname(process.env.CHAT_DB_PATH || path.join(__dirname, 'data', 'chat-center.db')), 'wa', '.secret'),
   maxAccounts: intEnv('CHAT_WA_MAX_ACCOUNTS', 20, 1, 500),
@@ -561,6 +567,8 @@ const agentDelegations = createAgentDelegations({
   db, jobs: agentJobs, notices: ownerNotices, apiFor: (u) => (trialAccounts.isTrial(u) ? (trialCtx ? trialCtx.api : null) : api),
   maxOpen: intEnv('CHAT_MAX_OPEN_DELEGATIONS', 3, 1, 20), onEvent: auditEvent
 });
+// EPIC-071: a delegation that repeats on set days.
+const delegationSchedules = createDelegationSchedules({ db, delegations: agentDelegations, userOf: agentJobs.userOf, maxPerUser: intEnv('CHAT_MAX_DELEGATION_SCHEDULES', 5, 1, 50), onEvent: auditEvent });
 if (telegram) ownerNotices.addSender('telegram', telegram.notifyOwner, (id) => !!(db.prepare('SELECT owner_tg_id AS o FROM telegram_bots WHERE user_id = ?').get(id) || {}).o);
 if (waBot) ownerNotices.addSender('whatsapp', waBot.notifyOwner, (id) => !!(db.prepare('SELECT owner_phone AS o FROM wa_bots WHERE user_id = ?').get(id) || {}).o);
 // Sign-ups and Google sign-ins per address: enough for a person, not for a script.
@@ -812,6 +820,46 @@ function handleNoticesApi(req, res, user, urlNoQuery) {
     let body = {};
     try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
     send(() => ownerNotices.setPrefs(user, body));
+  });
+}
+
+// EPIC-071: everything that waits for the user, and a search over their conversations.
+function handleWaitingApi(req, res, user, urlNoQuery, reqUrl) {
+  req.resume();
+  if (req.method !== 'GET') return sendJson(res, 404, { error: 'not found' });
+  const a = trialAccounts.isTrial(user) ? (trialCtx ? trialCtx.api : null) : api;
+  try {
+    if (!a) return sendJson(res, 503, { error: 'agent tidak tersedia' });
+    if (urlNoQuery === '/api/search') return sendJson(res, 200, { results: a.search(user, reqUrl.searchParams.get('q') || '') });
+    const items = a.waiting(user);
+    const week = Date.now() - 7 * 864e5;
+    for (const d of agentDelegations.list(user).delegations) {
+      if (!d.finishedAt || d.finishedAt < week) continue;
+      for (const p of d.parts) if (p.status === 'error') items.push({ kind: 'delegation', at: d.finishedAt, agent: p.agent, delegationId: d.id, title: `Bagian ${p.name} gagal di delegasi "${d.goal.slice(0, 60)}"`, body: p.error || '' });
+    }
+    if (agentSchedules && trialAccounts.isTrial(user)) {
+      for (const s of agentSchedules.list(user).schedules) if (s.enabled && s.last && s.last.status === 'error') items.push({ kind: 'schedule', at: s.last.at, agent: s.personaId || 'main', title: `Jadwal "${s.title}" gagal`, body: s.last.error || '' });
+    }
+    items.sort((x, y) => (x.kind === 'approval' ? 0 : 1) - (y.kind === 'approval' ? 0 : 1) || y.at - x.at);
+    sendJson(res, 200, { items, count: items.length });
+  } catch (e) { sendJson(res, e.status || 500, { error: e.status ? e.message : 'internal error' }); }
+}
+
+function handleDelegationSchedulesApi(req, res, user, urlNoQuery) {
+  const send = (p, code = 200) => Promise.resolve().then(p)
+    .then((out) => sendJson(res, code, out))
+    .catch((e) => sendJson(res, e.status || 500, { error: e.status ? e.message : 'internal error' }));
+  const m = /^\/api\/delegation-schedules\/(\d{1,10})$/.exec(urlNoQuery);
+  if (req.method === 'GET' && urlNoQuery === '/api/delegation-schedules') { req.resume(); return send(() => delegationSchedules.list(user)); }
+  if (req.method === 'DELETE' && m) { req.resume(); return send(() => delegationSchedules.remove(user, m[1])); }
+  const post = req.method === 'POST' && urlNoQuery === '/api/delegation-schedules', patch = req.method === 'PATCH' && m;
+  if (!post && !patch) { req.resume(); return sendJson(res, 404, { error: 'not found' }); }
+  if (!/^application\/json\b/.test(req.headers['content-type'] || '')) { req.resume(); return sendJson(res, 415, { error: 'JSON only' }); }
+  readBody(req, 16 * 1024, (raw) => {
+    let body = {};
+    try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+    if (patch) return send(() => delegationSchedules.update(user, m[1], body));
+    send(() => delegationSchedules.create(user, body), 201);
   });
 }
 
@@ -1409,6 +1457,8 @@ const server = http.createServer((req, res) => {
     if (urlNoQuery === '/api/schedules' || urlNoQuery.startsWith('/api/schedules/')) { handleSchedulesApi(req, res, user, urlNoQuery); return; }
     if (urlNoQuery === '/api/agent-jobs' || urlNoQuery.startsWith('/api/agent-jobs/')) { handleJobsApi(req, res, user, urlNoQuery, reqUrl); return; }
   if (urlNoQuery === '/api/notices' || urlNoQuery.startsWith('/api/notices/')) { handleNoticesApi(req, res, user, urlNoQuery); return; }
+  if (urlNoQuery === '/api/waiting' || urlNoQuery === '/api/search') { handleWaitingApi(req, res, user, urlNoQuery, reqUrl); return; }
+  if (urlNoQuery === '/api/delegation-schedules' || urlNoQuery.startsWith('/api/delegation-schedules/')) { handleDelegationSchedulesApi(req, res, user, urlNoQuery); return; }
   if (urlNoQuery === '/api/agent-delegations' || urlNoQuery.startsWith('/api/agent-delegations/')) { handleDelegationsApi(req, res, user, urlNoQuery); return; }
     // EPIC-046: Local Connection for trial accounts too (their own PC only).
     if (urlNoQuery === '/api/local' || urlNoQuery.startsWith('/api/local/')) { handleLocalApi(req, res, user, urlNoQuery, reqUrl); return; }
@@ -1457,6 +1507,8 @@ const server = http.createServer((req, res) => {
   // trial accounts never get past the trial block above.
   if (urlNoQuery === '/api/agent-jobs' || urlNoQuery.startsWith('/api/agent-jobs/')) { handleJobsApi(req, res, user, urlNoQuery, reqUrl); return; }
   if (urlNoQuery === '/api/notices' || urlNoQuery.startsWith('/api/notices/')) { handleNoticesApi(req, res, user, urlNoQuery); return; }
+  if (urlNoQuery === '/api/waiting' || urlNoQuery === '/api/search') { handleWaitingApi(req, res, user, urlNoQuery, reqUrl); return; }
+  if (urlNoQuery === '/api/delegation-schedules' || urlNoQuery.startsWith('/api/delegation-schedules/')) { handleDelegationSchedulesApi(req, res, user, urlNoQuery); return; }
   if (urlNoQuery === '/api/agent-delegations' || urlNoQuery.startsWith('/api/agent-delegations/')) { handleDelegationsApi(req, res, user, urlNoQuery); return; }
   if (urlNoQuery === '/api/local' || urlNoQuery.startsWith('/api/local/')) { handleLocalApi(req, res, user, urlNoQuery, reqUrl); return; }
 
@@ -1509,6 +1561,7 @@ const server = http.createServer((req, res) => {
   if (agentSchedules) agentSchedules.start();
   agentJobs.start();
   ownerDigest.start();
+  delegationSchedules.start();
   try { agentDelegations.recover(); } catch (e) { console.error('agent delegations:', e.message); }
 });
 

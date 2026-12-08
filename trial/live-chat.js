@@ -355,7 +355,7 @@ async function liveReset(){
 }
 
 /* ── EPIC-068: notifikasi pemilik (lonceng) ── */
-const LNT={list:[],unread:0,outside:true,digest:true,digestTime:'07:00',channels:[],top:0,first:true,title:document.title,t:0};
+const LNT={list:[],unread:0,outside:true,approveOutside:false,digest:true,digestTime:'07:00',channels:[],top:0,first:true,title:document.title,t:0};
 const LNT_ICON={approval:['shield','amber'],answer:['chat','green'],job:['check','blue'],schedule:['clock','red'],delegation:['users','blue'],digest:['sun','amber']};
 const lntAgo=ms=>{const s=Math.max(0,Math.round((Date.now()-ms)/1000));return s<60?'Baru saja':s<3600?Math.floor(s/60)+' mnt':s<86400?Math.floor(s/3600)+' jam':Math.floor(s/86400)+' hari'};
 const lntCanPush=()=>typeof Notification!=='undefined';
@@ -366,7 +366,7 @@ function lntBadge(){
 }
 function lntTake(d){
   const fresh=LNT.first?[]:(d.notices||[]).filter(n=>n.id>LNT.top&&!n.read);
-  LNT.list=d.notices||[];LNT.unread=d.unread||0;LNT.outside=d.outside!==false;LNT.digest=d.digest!==false;LNT.digestTime=d.digestTime||'07:00';LNT.channels=d.channels||[];
+  LNT.list=d.notices||[];LNT.unread=d.unread||0;LNT.outside=d.outside!==false;LNT.approveOutside=!!d.approveOutside;LNT.digest=d.digest!==false;LNT.digestTime=d.digestTime||'07:00';LNT.channels=d.channels||[];
   LNT.top=LNT.list.reduce((m,n)=>Math.max(m,n.id),LNT.top);LNT.first=false;
   lntBadge();
   // Tab lain sedang dibuka: beri tahu lewat notifikasi browser, kalau pemilik sudah mengizinkannya.
@@ -381,7 +381,8 @@ function lntPaint(){
   const names={telegram:'Telegram',whatsapp:'WhatsApp'};
   const row=n=>{const[i,c]=LNT_ICON[n.kind]||['bell',''];return `<button class="list-row lnt-row${n.read?'':' new'}" data-lnt="${n.id}"${n.conversationId?'':' disabled'}><span class="ico-box ${c}" style="width:36px;height:36px">${ic(i,16)}</span><span class="t"><b>${esc(n.title)}</b>${n.body?`<small>${esc(n.body)}</small>`:''}<small class="lnt-at">${lntAgo(n.at)}</small></span></button>`};
   const out=LNT.channels.length
-    ?`<label class="lnt-opt"><input type="checkbox" id="lntOut" ${LNT.outside?'checked':''}><span>Kirim juga ke ${LNT.channels.map(c=>names[c]||c).join(' dan ')} saya</span></label>`
+    ?`<label class="lnt-opt"><input type="checkbox" id="lntOut" ${LNT.outside?'checked':''}><span>Kirim juga ke ${LNT.channels.map(c=>names[c]||c).join(' dan ')} saya</span></label>`+
+      (LNT.outside&&(TRIAL.role==='admin'||TRIAL.role==='trial')?`<label class="lnt-opt"><input type="checkbox" id="lntApOut" ${LNT.approveOutside?'checked':''}><span>Boleh menjawab izin perintah dari ${LNT.channels.map(c=>names[c]||c).join(' atau ')} (balas IZINKAN atau TOLAK)</span></label>`:'')
     :`<p class="hint lnt-hint">Supaya notifikasi sampai ke HP, hubungkan Telegram atau WhatsApp lalu tautkan dirimu sebagai pemilik di halaman integrasinya.</p>`;
   const push=lntCanPush()&&Notification.permission==='default'?`<button class="btn btn-line btn-sm" id="lntPush">${ic('bell',14)}Izinkan notifikasi browser</button>`
     :lntCanPush()&&Notification.permission==='denied'?`<p class="hint lnt-hint">Notifikasi browser diblokir di pengaturan browser ini.</p>`:'';
@@ -416,6 +417,13 @@ if(TRIAL.live){
       const body=e.target.id==='lntDig'?{digest:e.target.checked}:{digestTime:e.target.value};
       if(body.digestTime===''){lntPaint();return}
       try{lntTake(await liveApi('PATCH','/api/notices/prefs',body));lntPaint();toast(LNT.digest?'Ringkasan pagi dikirim pukul '+LNT.digestTime+' WIB':'Ringkasan pagi dimatikan')}catch(err){toast(err.message);lntPaint()}
+      return;
+    }
+    if(e.target.id==='lntApOut'){
+      const on=e.target.checked;
+      // Menyalakan berarti siapa pun yang memegang akun chat itu bisa meloloskan perintah: minta kepastian dulu.
+      if(on&&!confirm('Dengan ini, balasan IZINKAN dari Telegram/WhatsApp-mu yang tertaut meloloskan satu perintah agent tanpa membuka console. Orang yang memegang HP atau akun chat itu bisa melakukan hal yang sama. Nyalakan?')){e.target.checked=false;return}
+      try{lntTake(await liveApi('PATCH','/api/notices/prefs',{approveOutside:on}));lntPaint();toast(on?'Izin perintah bisa dijawab dari HP':'Izin perintah hanya bisa dijawab di console')}catch(err){toast(err.message);lntPaint()}
       return;
     }
     if(e.target.id!=='lntOut')return;
