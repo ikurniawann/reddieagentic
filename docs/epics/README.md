@@ -78,6 +78,7 @@ riwayat tersimpan di server, dan agent yang benar-benar membantu kerja tim.
 | [EPIC-063](EPIC-063-pekerjaan-kewenangan.md)          | Phase 4 | Berikan tugas ke agent, kewenangan per aksi | P2 | ready-for-qa |
 | [EPIC-064](EPIC-064-chat-ai-components.md)           | Phase 4 | Chat Agent: berpikir, tool, loader, izin, mode, dikte | P2 | ready-for-qa |
 | [EPIC-066](EPIC-066-multi-agent-tabs-daftar-chat.md) | Phase 4 | Tab Multi Agent, Agent Structure, daftar chat per agent | P2 | ready-for-qa |
+| [EPIC-067](EPIC-067-belum-dibaca-topik-izin-perintah.md) | Phase 4 | Belum dibaca, opsi topik, izin perintah, foto via keyboard | P2 | ready-for-qa |
 
 **Definition of MVP:** selesainya EPIC-000 → EPIC-002.
 

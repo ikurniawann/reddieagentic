@@ -16,7 +16,7 @@ const LAI_MODES=[
 ];
 // Tool name from Hermes -> what a person reads. Unknown tools show their own name.
 const LAI_TOOLS=[
-  [/^approval$/,'Perintah butuh izin, ditolak','shield'],
+  [/^approval$/,'Perintah butuh izin','shield'],
   [/web_search|search_web/,'Mencari di web','search'],[/web_extract|web_fetch|browse|browser/,'Membuka halaman web','globe'],
   [/terminal|shell|execute|process/,'Menjalankan perintah','term'],[/read_file|file_read|search_files/,'Membaca file','doc'],
   [/write_file|patch|file_write|edit/,'Menulis file','doc'],[/todo/,'Menyusun daftar tugas','check'],
@@ -38,8 +38,8 @@ function laiTools(tools,live,seconds){
   const run=live&&tools.some(t=>t.status==='running');
   const icons=tools.slice(0,4).map(t=>`<i>${ic(laiTool(t).icon,12)}</i>`).join('');
   const head=run?`<span class="lai-spin"></span><b class="lai-shim">Bekerja</b>`:`<span class="lai-stack">${icons}</span><b>Memakai ${tools.length} tool</b>`;
-  return `<details class="lai-box lai-tools" data-lai-d="tools" ${live&&LAI.open.tools?'open':''}><summary>${head}${!live&&seconds?`<em>${seconds} dtk</em>`:''}${ic('chevR',14)}</summary><ol>${tools.map(t=>{const k=laiTool(t),r=t.status==='running',d=t.status==='denied';
-    return `<li class="${r?'run':d?'bad':''}"><i>${ic(k.icon,14)}</i><span><b class="${r?'lai-shim':''}">${esc(k.verb)}</b>${t.label?`<code>${esc(t.label)}</code>`:''}</span><em>${r?'<span class="lai-spin"></span>':d?'Ditolak':laiSec(t.ms)}</em></li>`}).join('')}</ol></details>`;
+  return `<details class="lai-box lai-tools" data-lai-d="tools" ${live&&LAI.open.tools?'open':''}><summary>${head}${!live&&seconds?`<em>${seconds} dtk</em>`:''}${ic('chevR',14)}</summary><ol>${tools.map(t=>{const k=laiTool(t),r=t.status==='running',d=t.status==='denied',w=t.status==='waiting',y=t.status==='approved';
+    return `<li class="${r?'run':d?'bad':''}"><i>${ic(k.icon,14)}</i><span><b class="${r?'lai-shim':''}">${esc(k.verb)}</b>${t.label?`<code>${esc(t.label)}</code>`:''}</span><em>${r?'<span class="lai-spin"></span>':d?'Ditolak':w?'Menunggu izin':y?'Diizinkan':laiSec(t.ms)}</em></li>`}).join('')}</ol></details>`;
 }
 // Above a stored reply: how the agent got there.
 function laiTrace(m){const t=m.trace;if(!t)return '';return laiThink(t.thinking,false,t.seconds)+laiTools(t.tools,false,t.seconds)}
@@ -66,14 +66,28 @@ function laiState(){
   const age=LAI.t0?Date.now()-LAI.t0:0;
   return{step:age>1500?1:0,text:LAI_WORDS[Math.floor(age/2600)%LAI_WORDS.length]};
 }
+// EPIC-067: a command Hermes flagged waits for the owner. "Izinkan sekali"
+// lets that one command run; there is no wider choice, and no answer in time
+// counts as a refusal.
+function laiCommandAsk(p){
+  const a=p&&p.approval;if(!a)return '';
+  const left=Math.max(0,Math.ceil((a.at+a.waitMs-Date.now())/1000));
+  return `<div class="lai-ap lai-cmd" role="alertdialog" aria-label="Agent meminta izin menjalankan perintah"><div class="lai-ap-h"><i>${ic('shield',16)}</i><div><b>Agent meminta izin menjalankan perintah</b><small>Ditolak otomatis dalam <span data-lai-left="${a.at+a.waitMs}">${left}</span> dtk</small></div></div>${a.command?`<code>${esc(a.command)}</code>`:''}<p>Perintah ini ditandai berisiko oleh sistem agent. Izin berlaku untuk perintah ini saja, satu kali.</p><div class="lai-ap-f"><button class="btn btn-line btn-sm" data-lai-cmd="deny" ${LAI.cmdBusy?'disabled':''}>${ic('x',14)}Tolak</button><button class="btn btn-red btn-sm" data-lai-cmd="once" ${LAI.cmdBusy?'disabled':''}>${ic('check',14)}Izinkan sekali</button></div></div>`;
+}
+async function laiCommandAnswer(choice){
+  if(LAI.cmdBusy||!LIVE.cid)return;LAI.cmdBusy=true;
+  try{await liveApi('POST','/api/conversations/'+LIVE.cid+'/approval',{choice});if(LAI.progress)LAI.progress=Object.assign({},LAI.progress,{approval:null});toast(choice==='once'?'Diizinkan sekali':'Perintah ditolak')}catch(e){toast(e.message)}
+  LAI.cmdBusy=false;LAI.dirty=true;laiPaintNow();
+}
+if(TRIAL.live)document.addEventListener('click',e=>{const b=e.target.closest('[data-lai-cmd]');if(b){e.preventDefault();laiCommandAnswer(b.dataset.laiCmd)}});
 function laiNow(){
   const p=LAI.progress,s=laiState();
   const steps=['Diterima','Berpikir','Memakai tool','Menulis'];
-  return `${p?laiThink(p.thinking,true)+laiTools(p.tools,true):''}
+  return `${p?laiThink(p.thinking,true)+laiTools(p.tools,true)+laiCommandAsk(p):''}
     <div class="lai-load" role="status" aria-label="Agent sedang bekerja"><b class="lai-wave" data-lai-word="${esc(s.text)}">${laiWave(s.text)}</b><em data-lai-sec></em></div>
     <ol class="lai-steps">${steps.map((t,i)=>`<li class="${i<s.step?'done':i===s.step?'on':''}"><i></i>${t}</li>`).join('')}</ol>`;
 }
-function laiSecPaint(){const t=(LAI.progress&&LAI.progress.startedAt)||LAI.t0;if(!t)return;const s=Math.max(0,Math.floor((Date.now()-t)/1000))+' dtk';document.querySelectorAll('[data-lai-sec]').forEach(e=>e.textContent=s)}
+function laiSecPaint(){const t=(LAI.progress&&LAI.progress.startedAt)||LAI.t0;if(!t)return;const s=Math.max(0,Math.floor((Date.now()-t)/1000))+' dtk';document.querySelectorAll('[data-lai-sec]').forEach(e=>e.textContent=s);document.querySelectorAll('[data-lai-left]').forEach(e=>e.textContent=Math.max(0,Math.ceil((Number(e.dataset.laiLeft)-Date.now())/1000)))}
 function laiBindNow(el){el.querySelectorAll('details[data-lai-d]').forEach(d=>d.ontoggle=()=>{LAI.open[d.dataset.laiD]=d.open})}
 // Repaints only the live block, so open sections and the scroll stay put.
 function laiPaintNow(){

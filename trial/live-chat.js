@@ -22,13 +22,13 @@ function liveInboxHtml(){
   const tr=TRIAL.role==='trial';
   const list=[...(tr?[]:[{id:'',name:S.agent.name,role:'Agent utama',color:S.agent.color,enabled:true}]),...LMA.agents];
   const last=new Map(),n=new Map();
-  for(const c of LIVE.box||[]){const k=c.personaId||'';n.set(k,(n.get(k)||0)+1);const p=last.get(k);if(!p||c.updatedAt>p.updatedAt)last.set(k,c)}
+  for(const c of LIVE.box||[]){const k=c.personaId||'';if(c.unread)n.set(k,(n.get(k)||0)+1);const p=last.get(k);if(!p||c.updatedAt>p.updatedAt)last.set(k,c)}
   const rows=list.map((a,i)=>({a,i,c:last.get(a.id||'')})).sort((x,y)=>((y.c?y.c.updatedAt:0)-(x.c?x.c.updatedAt:0))||x.i-y.i);
   const prev=r=>{if(!r.a.enabled)return 'Sedang istirahat';if(!LIVE.box)return 'Memuat…';const c=r.c;if(!c)return 'Belum ada percakapan. Ketuk untuk mulai.';if(c.pending)return 'Sedang menjawab…';
     const m=c.lastMessage;return m?(m.role==='user'?'Kamu: ':'')+String(m.content).replace(/^\[Mode: [^\]]*\]\n/,'').replace(/[#*`|>]+/g,' ').replace(/\s+/g,' ').trim().slice(0,110):(c.title||'Topik baru')};
   const face=a=>agentFace(a,a.enabled?'happy':'sleep').replace(/ data-af="[^"]*"/,'').replace(/ title="Buka halaman agent"/,'');
   return `<div class="inbox-h"><h2>Chat</h2><span class="chip">${list.length} agent</span><label class="inbox-s">${ic('search',16)}<input id="inboxQ" placeholder="Cari agent…" aria-label="Cari agent" autocomplete="off"></label></div>
-  <div class="inbox-l" id="inboxL">${!LMA.loaded?'<p class="topic-empty">Memuat agent…</p>':!rows.length?'<p class="topic-empty">Belum ada agent. Buat agent pertama di menu Multi Agent.</p>':rows.map(r=>`<button class="inbox-r" data-inbox="${esc(r.a.id||'')}" data-name="${esc((r.a.name+' '+(r.a.role||'')).toLowerCase())}" ${r.a.enabled?'':'disabled'}><span class="mas">${face(r.a)}</span><span class="t"><b><span>${esc(r.a.name)}</span>${r.a.role?`<i>${esc(r.a.role)}</i>`:''}<em>${r.c?liveAgo(r.c.updatedAt):''}</em></b><small>${esc(prev(r))}</small></span></button>`).join('')}</div>`;
+  <div class="inbox-l" id="inboxL">${!LMA.loaded?'<p class="topic-empty">Memuat agent…</p>':!rows.length?'<p class="topic-empty">Belum ada agent. Buat agent pertama di menu Multi Agent.</p>':rows.map(r=>`<button class="inbox-r" data-inbox="${esc(r.a.id||'')}" data-name="${esc((r.a.name+' '+(r.a.role||'')).toLowerCase())}" ${r.a.enabled?'':'disabled'}><span class="mas">${face(r.a)}</span><span class="t"><b><span>${esc(r.a.name)}</span>${r.a.role?`<i>${esc(r.a.role)}</i>`:''}<em>${r.c?liveAgo(r.c.updatedAt):''}</em></b><small>${esc(prev(r))}</small></span>${n.get(r.a.id||'')?`<span class="inbox-n" aria-label="${n.get(r.a.id||'')} percakapan belum dibaca">${n.get(r.a.id||'')}</span>`:''}</button>`.replace('class="inbox-r"',n.get(r.a.id||'')?'class="inbox-r new"':'class="inbox-r"')).join('')}</div>`;
 }
 function liveInboxShow(){
   const chat=document.querySelector('.chat');if(!chat)return;
@@ -57,7 +57,8 @@ function liveConvList(f){
   if(!LIVE.topicsLoaded)return head+'<p class="topic-empty">Memuat topik…</p>';
   if(!rows.length)return head+`<p class="topic-empty">${f==='all'?'Belum ada topik. Tulis pesan untuk memulai topik pertama.':'Belum ada topik dari '+(f==='wa'?'WhatsApp':'Telegram')+' untuk agent ini.'}</p>`;
   return head+rows.map(c=>{const ch=LIVE_CH[c.channel]||LIVE_CH.web,last=c.lastMessage;
-    return `<button class="conv topic ${c.id===LIVE.cid?'on':''}" data-live-topic="${esc(c.id)}"><span class="tic">${ic(ch[0],15)}</span><span class="t"><b><span>${esc(c.title||'Topik tanpa judul')}</span><em>${liveAgo(c.updatedAt)}</em></b><small>${esc(last?(last.role==='user'?'Kamu: ':'')+String(last.content).replace(/^\[Mode: [^\]]*\]\n/,'').replace(/\s+/g,' ').slice(0,90):ch[1])}</small></span></button>`}).join('');
+    const nu=c.unread&&c.id!==LIVE.cid;
+    return `<div class="topic-row"><button class="conv topic ${c.id===LIVE.cid?'on':''} ${nu?'new':''}" data-live-topic="${esc(c.id)}"><span class="tic">${ic(ch[0],15)}</span><span class="t"><b><span>${esc(c.title||'Topik tanpa judul')}</span><em>${liveAgo(c.updatedAt)}</em></b><small>${esc(last?(last.role==='user'?'Kamu: ':'')+String(last.content).replace(/^\[Mode: [^\]]*\]\n/,'').replace(/\s+/g,' ').slice(0,90):ch[1])}</small></span>${nu?'<i class="topic-dot" aria-label="Belum dibaca"></i>':''}</button><button class="topic-more" data-topic-more="${esc(c.id)}" aria-label="Opsi topik ${esc(c.title||'')}" title="Ganti nama atau hapus">⋯</button></div>`}).join('');
 }
 function liveTopicsPaint(){const l=$('#convList');if(l&&liveOnScreen())l.innerHTML=liveConvList();const n=$('#liveTopicN');if(n)n.textContent=LIVE.topics.length;
   const c=$('#topicCur');if(c){const t=LIVE.topics.find(x=>x.id===LIVE.cid),an=document.querySelector('.chat-head b');c.innerHTML=`<b>${esc(t?(t.title||'Topik tanpa judul'):'Topik baru')}</b><small>${esc(an?an.textContent.trim():'Agent')} · ${LIVE.topics.length} topik</small>`}}
@@ -199,8 +200,35 @@ function liveRender(){
 }
 async function liveRefresh(){
   const d=await liveApi('GET','/api/conversations/'+LIVE.cid+'/messages');
-  LIVE.msgs=d.messages||[];LIVE.busy=!!d.pending;
+  LIVE.msgs=d.messages||[];LIVE.busy=!!d.pending;liveMarkRead();
 }
+// EPIC-067: an answer counts as read once it is on a screen the person looks at.
+function liveMarkRead(){
+  const id=LIVE.cid,m=LIVE.msgs[LIVE.msgs.length-1];
+  if(!id||!m||m.role==='user'||LIVE.inbox||document.hidden||!liveOnScreen())return;
+  LIVE.seen=LIVE.seen||{};if(LIVE.seen[id]>=m.createdAt)return;LIVE.seen[id]=m.createdAt;
+  const t=LIVE.topics.find(x=>x.id===id);if(t&&t.unread){t.unread=false;liveTopicsPaint()}
+  liveApi('POST','/api/conversations/'+id+'/read').catch(()=>{delete LIVE.seen[id]});
+}
+if(TRIAL.live)document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveMarkRead()});
+// EPIC-067: rename or delete one topic.
+function liveTopicMenu(id){
+  const c=LIVE.topics.find(x=>x.id===id);if(!c)return;
+  modal(`<h3>Opsi topik</h3><div class="field"><label for="tpTitle">Judul topik</label><input class="inp" id="tpTitle" maxlength="80" value="${esc(c.title||'')}"></div>
+    <div class="modal-foot"><button class="btn btn-line" id="tpDel" style="margin-right:auto;color:var(--red)">${ic('trash',15)}Hapus topik</button><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="tpSave">${ic('check',15)}Simpan</button></div>`);
+  const inp=$('#tpTitle');inp.focus();inp.select();
+  const save=async()=>{const v=inp.value.trim();if(!v){toast('Judul tidak boleh kosong');return}
+    try{await liveApi('PATCH','/api/conversations/'+id,{title:v});closeModal();toast('Judul topik diganti');await liveTopicsLoad()}catch(e){toast(e.message)}};
+  $('#tpSave').onclick=save;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save()}};
+  $('#tpDel').onclick=()=>{
+    modal(`<h3>Hapus topik ini?</h3><p class="sub">"${esc(c.title||'Topik tanpa judul')}" dan semua pesannya dihapus permanen. Ini tidak bisa dibatalkan.</p><div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="tpDelGo">${ic('trash',15)}Hapus</button></div>`);
+    $('#tpDelGo').onclick=async()=>{
+      try{await liveApi('DELETE','/api/conversations/'+id);closeModal();toast('Topik dihapus');
+        if(LIVE.cid===id){clearTimeout(LIVE.t);LIVE.cid=null;LIVE.msgs=[];LIVE.newTopic=false;LIVE.loaded=false;liveRender();await liveTopicsLoad();const n=LIVE.topics[0];if(n){LIVE.cid=n.id;await liveRefresh()}LIVE.loaded=true;liveTopicsPaint();liveRender()}
+        else await liveTopicsLoad()}catch(e){toast(e.message)}};
+  };
+}
+if(TRIAL.live)document.addEventListener('click',e=>{const b=e.target.closest('[data-topic-more]');if(b){e.preventDefault();e.stopPropagation();liveTopicMenu(b.dataset.topicMore)}},true);
 // The agent may still be working after this page gave up waiting (a long
 // turn, a reload): keep asking until the server says the turn is over.
 function livePoll(){

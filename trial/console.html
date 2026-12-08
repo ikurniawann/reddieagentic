@@ -327,6 +327,13 @@ button.org-n{cursor:pointer;transition:transform .15s,box-shadow .15s}button.org
   .org-n{flex-direction:row;width:100%;text-align:left;gap:12px;padding:10px 12px;border-top-width:1px;border-left:4px solid var(--c,var(--line-2))}
   .org-n .mas{width:44px;height:44px}.org-t{flex:1}.org-d{align-self:flex-start}.org-n em{flex-shrink:0}
 }
+.topic-row{display:flex;align-items:center;gap:2px}.topic-row>.conv{flex:1;min-width:0}
+.topic-more{width:32px;height:44px;border-radius:10px;color:var(--muted-2);font-size:18px;line-height:1;flex-shrink:0;opacity:.55}.topic-row:hover .topic-more,.topic-more:focus-visible{opacity:1}.topic-more:hover{background:var(--surface-2);color:var(--text)}.topic-more:focus-visible{outline:2px solid var(--red);outline-offset:-2px}
+.topic-dot{width:9px;height:9px;border-radius:50%;background:var(--red);flex-shrink:0;align-self:center}.conv.topic.new .t b>span{font-weight:800}.conv.topic.new .t small{color:var(--text)}
+.inbox-n{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;flex-shrink:0}.inbox-r.new small{color:var(--text);font-weight:600}
+.lai-cmd{border-color:var(--amber);max-width:520px}.lai-cmd code{max-height:140px;overflow:auto}
+[data-af][tabindex]:focus-visible{outline:2px solid var(--red);outline-offset:3px;border-radius:50%}
+@media (hover:none){.topic-more{opacity:1}}
 .chat.inboxed{display:none!important}
 .inbox{max-width:860px}.inbox-h{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}.inbox-h h2{font-size:24px;font-weight:800;letter-spacing:-.6px}
 .inbox-s{margin-left:auto;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--muted);min-width:0}
@@ -765,13 +772,13 @@ function liveInboxHtml(){
   const tr=TRIAL.role==='trial';
   const list=[...(tr?[]:[{id:'',name:S.agent.name,role:'Agent utama',color:S.agent.color,enabled:true}]),...LMA.agents];
   const last=new Map(),n=new Map();
-  for(const c of LIVE.box||[]){const k=c.personaId||'';n.set(k,(n.get(k)||0)+1);const p=last.get(k);if(!p||c.updatedAt>p.updatedAt)last.set(k,c)}
+  for(const c of LIVE.box||[]){const k=c.personaId||'';if(c.unread)n.set(k,(n.get(k)||0)+1);const p=last.get(k);if(!p||c.updatedAt>p.updatedAt)last.set(k,c)}
   const rows=list.map((a,i)=>({a,i,c:last.get(a.id||'')})).sort((x,y)=>((y.c?y.c.updatedAt:0)-(x.c?x.c.updatedAt:0))||x.i-y.i);
   const prev=r=>{if(!r.a.enabled)return 'Sedang istirahat';if(!LIVE.box)return 'Memuat…';const c=r.c;if(!c)return 'Belum ada percakapan. Ketuk untuk mulai.';if(c.pending)return 'Sedang menjawab…';
     const m=c.lastMessage;return m?(m.role==='user'?'Kamu: ':'')+String(m.content).replace(/^\[Mode: [^\]]*\]\n/,'').replace(/[#*`|>]+/g,' ').replace(/\s+/g,' ').trim().slice(0,110):(c.title||'Topik baru')};
   const face=a=>agentFace(a,a.enabled?'happy':'sleep').replace(/ data-af="[^"]*"/,'').replace(/ title="Buka halaman agent"/,'');
   return `<div class="inbox-h"><h2>Chat</h2><span class="chip">${list.length} agent</span><label class="inbox-s">${ic('search',16)}<input id="inboxQ" placeholder="Cari agent…" aria-label="Cari agent" autocomplete="off"></label></div>
-  <div class="inbox-l" id="inboxL">${!LMA.loaded?'<p class="topic-empty">Memuat agent…</p>':!rows.length?'<p class="topic-empty">Belum ada agent. Buat agent pertama di menu Multi Agent.</p>':rows.map(r=>`<button class="inbox-r" data-inbox="${esc(r.a.id||'')}" data-name="${esc((r.a.name+' '+(r.a.role||'')).toLowerCase())}" ${r.a.enabled?'':'disabled'}><span class="mas">${face(r.a)}</span><span class="t"><b><span>${esc(r.a.name)}</span>${r.a.role?`<i>${esc(r.a.role)}</i>`:''}<em>${r.c?liveAgo(r.c.updatedAt):''}</em></b><small>${esc(prev(r))}</small></span></button>`).join('')}</div>`;
+  <div class="inbox-l" id="inboxL">${!LMA.loaded?'<p class="topic-empty">Memuat agent…</p>':!rows.length?'<p class="topic-empty">Belum ada agent. Buat agent pertama di menu Multi Agent.</p>':rows.map(r=>`<button class="inbox-r" data-inbox="${esc(r.a.id||'')}" data-name="${esc((r.a.name+' '+(r.a.role||'')).toLowerCase())}" ${r.a.enabled?'':'disabled'}><span class="mas">${face(r.a)}</span><span class="t"><b><span>${esc(r.a.name)}</span>${r.a.role?`<i>${esc(r.a.role)}</i>`:''}<em>${r.c?liveAgo(r.c.updatedAt):''}</em></b><small>${esc(prev(r))}</small></span>${n.get(r.a.id||'')?`<span class="inbox-n" aria-label="${n.get(r.a.id||'')} percakapan belum dibaca">${n.get(r.a.id||'')}</span>`:''}</button>`.replace('class="inbox-r"',n.get(r.a.id||'')?'class="inbox-r new"':'class="inbox-r"')).join('')}</div>`;
 }
 function liveInboxShow(){
   const chat=document.querySelector('.chat');if(!chat)return;
@@ -800,7 +807,8 @@ function liveConvList(f){
   if(!LIVE.topicsLoaded)return head+'<p class="topic-empty">Memuat topik…</p>';
   if(!rows.length)return head+`<p class="topic-empty">${f==='all'?'Belum ada topik. Tulis pesan untuk memulai topik pertama.':'Belum ada topik dari '+(f==='wa'?'WhatsApp':'Telegram')+' untuk agent ini.'}</p>`;
   return head+rows.map(c=>{const ch=LIVE_CH[c.channel]||LIVE_CH.web,last=c.lastMessage;
-    return `<button class="conv topic ${c.id===LIVE.cid?'on':''}" data-live-topic="${esc(c.id)}"><span class="tic">${ic(ch[0],15)}</span><span class="t"><b><span>${esc(c.title||'Topik tanpa judul')}</span><em>${liveAgo(c.updatedAt)}</em></b><small>${esc(last?(last.role==='user'?'Kamu: ':'')+String(last.content).replace(/^\[Mode: [^\]]*\]\n/,'').replace(/\s+/g,' ').slice(0,90):ch[1])}</small></span></button>`}).join('');
+    const nu=c.unread&&c.id!==LIVE.cid;
+    return `<div class="topic-row"><button class="conv topic ${c.id===LIVE.cid?'on':''} ${nu?'new':''}" data-live-topic="${esc(c.id)}"><span class="tic">${ic(ch[0],15)}</span><span class="t"><b><span>${esc(c.title||'Topik tanpa judul')}</span><em>${liveAgo(c.updatedAt)}</em></b><small>${esc(last?(last.role==='user'?'Kamu: ':'')+String(last.content).replace(/^\[Mode: [^\]]*\]\n/,'').replace(/\s+/g,' ').slice(0,90):ch[1])}</small></span>${nu?'<i class="topic-dot" aria-label="Belum dibaca"></i>':''}</button><button class="topic-more" data-topic-more="${esc(c.id)}" aria-label="Opsi topik ${esc(c.title||'')}" title="Ganti nama atau hapus">⋯</button></div>`}).join('');
 }
 function liveTopicsPaint(){const l=$('#convList');if(l&&liveOnScreen())l.innerHTML=liveConvList();const n=$('#liveTopicN');if(n)n.textContent=LIVE.topics.length;
   const c=$('#topicCur');if(c){const t=LIVE.topics.find(x=>x.id===LIVE.cid),an=document.querySelector('.chat-head b');c.innerHTML=`<b>${esc(t?(t.title||'Topik tanpa judul'):'Topik baru')}</b><small>${esc(an?an.textContent.trim():'Agent')} · ${LIVE.topics.length} topik</small>`}}
@@ -942,8 +950,35 @@ function liveRender(){
 }
 async function liveRefresh(){
   const d=await liveApi('GET','/api/conversations/'+LIVE.cid+'/messages');
-  LIVE.msgs=d.messages||[];LIVE.busy=!!d.pending;
+  LIVE.msgs=d.messages||[];LIVE.busy=!!d.pending;liveMarkRead();
 }
+// EPIC-067: an answer counts as read once it is on a screen the person looks at.
+function liveMarkRead(){
+  const id=LIVE.cid,m=LIVE.msgs[LIVE.msgs.length-1];
+  if(!id||!m||m.role==='user'||LIVE.inbox||document.hidden||!liveOnScreen())return;
+  LIVE.seen=LIVE.seen||{};if(LIVE.seen[id]>=m.createdAt)return;LIVE.seen[id]=m.createdAt;
+  const t=LIVE.topics.find(x=>x.id===id);if(t&&t.unread){t.unread=false;liveTopicsPaint()}
+  liveApi('POST','/api/conversations/'+id+'/read').catch(()=>{delete LIVE.seen[id]});
+}
+if(TRIAL.live)document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveMarkRead()});
+// EPIC-067: rename or delete one topic.
+function liveTopicMenu(id){
+  const c=LIVE.topics.find(x=>x.id===id);if(!c)return;
+  modal(`<h3>Opsi topik</h3><div class="field"><label for="tpTitle">Judul topik</label><input class="inp" id="tpTitle" maxlength="80" value="${esc(c.title||'')}"></div>
+    <div class="modal-foot"><button class="btn btn-line" id="tpDel" style="margin-right:auto;color:var(--red)">${ic('trash',15)}Hapus topik</button><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="tpSave">${ic('check',15)}Simpan</button></div>`);
+  const inp=$('#tpTitle');inp.focus();inp.select();
+  const save=async()=>{const v=inp.value.trim();if(!v){toast('Judul tidak boleh kosong');return}
+    try{await liveApi('PATCH','/api/conversations/'+id,{title:v});closeModal();toast('Judul topik diganti');await liveTopicsLoad()}catch(e){toast(e.message)}};
+  $('#tpSave').onclick=save;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save()}};
+  $('#tpDel').onclick=()=>{
+    modal(`<h3>Hapus topik ini?</h3><p class="sub">"${esc(c.title||'Topik tanpa judul')}" dan semua pesannya dihapus permanen. Ini tidak bisa dibatalkan.</p><div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="tpDelGo">${ic('trash',15)}Hapus</button></div>`);
+    $('#tpDelGo').onclick=async()=>{
+      try{await liveApi('DELETE','/api/conversations/'+id);closeModal();toast('Topik dihapus');
+        if(LIVE.cid===id){clearTimeout(LIVE.t);LIVE.cid=null;LIVE.msgs=[];LIVE.newTopic=false;LIVE.loaded=false;liveRender();await liveTopicsLoad();const n=LIVE.topics[0];if(n){LIVE.cid=n.id;await liveRefresh()}LIVE.loaded=true;liveTopicsPaint();liveRender()}
+        else await liveTopicsLoad()}catch(e){toast(e.message)}};
+  };
+}
+if(TRIAL.live)document.addEventListener('click',e=>{const b=e.target.closest('[data-topic-more]');if(b){e.preventDefault();e.stopPropagation();liveTopicMenu(b.dataset.topicMore)}},true);
 // The agent may still be working after this page gave up waiting (a long
 // turn, a reload): keep asking until the server says the turn is over.
 function livePoll(){
@@ -1029,7 +1064,7 @@ const LAI_MODES=[
 ];
 // Tool name from Hermes -> what a person reads. Unknown tools show their own name.
 const LAI_TOOLS=[
-  [/^approval$/,'Perintah butuh izin, ditolak','shield'],
+  [/^approval$/,'Perintah butuh izin','shield'],
   [/web_search|search_web/,'Mencari di web','search'],[/web_extract|web_fetch|browse|browser/,'Membuka halaman web','globe'],
   [/terminal|shell|execute|process/,'Menjalankan perintah','term'],[/read_file|file_read|search_files/,'Membaca file','doc'],
   [/write_file|patch|file_write|edit/,'Menulis file','doc'],[/todo/,'Menyusun daftar tugas','check'],
@@ -1051,8 +1086,8 @@ function laiTools(tools,live,seconds){
   const run=live&&tools.some(t=>t.status==='running');
   const icons=tools.slice(0,4).map(t=>`<i>${ic(laiTool(t).icon,12)}</i>`).join('');
   const head=run?`<span class="lai-spin"></span><b class="lai-shim">Bekerja</b>`:`<span class="lai-stack">${icons}</span><b>Memakai ${tools.length} tool</b>`;
-  return `<details class="lai-box lai-tools" data-lai-d="tools" ${live&&LAI.open.tools?'open':''}><summary>${head}${!live&&seconds?`<em>${seconds} dtk</em>`:''}${ic('chevR',14)}</summary><ol>${tools.map(t=>{const k=laiTool(t),r=t.status==='running',d=t.status==='denied';
-    return `<li class="${r?'run':d?'bad':''}"><i>${ic(k.icon,14)}</i><span><b class="${r?'lai-shim':''}">${esc(k.verb)}</b>${t.label?`<code>${esc(t.label)}</code>`:''}</span><em>${r?'<span class="lai-spin"></span>':d?'Ditolak':laiSec(t.ms)}</em></li>`}).join('')}</ol></details>`;
+  return `<details class="lai-box lai-tools" data-lai-d="tools" ${live&&LAI.open.tools?'open':''}><summary>${head}${!live&&seconds?`<em>${seconds} dtk</em>`:''}${ic('chevR',14)}</summary><ol>${tools.map(t=>{const k=laiTool(t),r=t.status==='running',d=t.status==='denied',w=t.status==='waiting',y=t.status==='approved';
+    return `<li class="${r?'run':d?'bad':''}"><i>${ic(k.icon,14)}</i><span><b class="${r?'lai-shim':''}">${esc(k.verb)}</b>${t.label?`<code>${esc(t.label)}</code>`:''}</span><em>${r?'<span class="lai-spin"></span>':d?'Ditolak':w?'Menunggu izin':y?'Diizinkan':laiSec(t.ms)}</em></li>`}).join('')}</ol></details>`;
 }
 // Above a stored reply: how the agent got there.
 function laiTrace(m){const t=m.trace;if(!t)return '';return laiThink(t.thinking,false,t.seconds)+laiTools(t.tools,false,t.seconds)}
@@ -1079,14 +1114,28 @@ function laiState(){
   const age=LAI.t0?Date.now()-LAI.t0:0;
   return{step:age>1500?1:0,text:LAI_WORDS[Math.floor(age/2600)%LAI_WORDS.length]};
 }
+// EPIC-067: a command Hermes flagged waits for the owner. "Izinkan sekali"
+// lets that one command run; there is no wider choice, and no answer in time
+// counts as a refusal.
+function laiCommandAsk(p){
+  const a=p&&p.approval;if(!a)return '';
+  const left=Math.max(0,Math.ceil((a.at+a.waitMs-Date.now())/1000));
+  return `<div class="lai-ap lai-cmd" role="alertdialog" aria-label="Agent meminta izin menjalankan perintah"><div class="lai-ap-h"><i>${ic('shield',16)}</i><div><b>Agent meminta izin menjalankan perintah</b><small>Ditolak otomatis dalam <span data-lai-left="${a.at+a.waitMs}">${left}</span> dtk</small></div></div>${a.command?`<code>${esc(a.command)}</code>`:''}<p>Perintah ini ditandai berisiko oleh sistem agent. Izin berlaku untuk perintah ini saja, satu kali.</p><div class="lai-ap-f"><button class="btn btn-line btn-sm" data-lai-cmd="deny" ${LAI.cmdBusy?'disabled':''}>${ic('x',14)}Tolak</button><button class="btn btn-red btn-sm" data-lai-cmd="once" ${LAI.cmdBusy?'disabled':''}>${ic('check',14)}Izinkan sekali</button></div></div>`;
+}
+async function laiCommandAnswer(choice){
+  if(LAI.cmdBusy||!LIVE.cid)return;LAI.cmdBusy=true;
+  try{await liveApi('POST','/api/conversations/'+LIVE.cid+'/approval',{choice});if(LAI.progress)LAI.progress=Object.assign({},LAI.progress,{approval:null});toast(choice==='once'?'Diizinkan sekali':'Perintah ditolak')}catch(e){toast(e.message)}
+  LAI.cmdBusy=false;LAI.dirty=true;laiPaintNow();
+}
+if(TRIAL.live)document.addEventListener('click',e=>{const b=e.target.closest('[data-lai-cmd]');if(b){e.preventDefault();laiCommandAnswer(b.dataset.laiCmd)}});
 function laiNow(){
   const p=LAI.progress,s=laiState();
   const steps=['Diterima','Berpikir','Memakai tool','Menulis'];
-  return `${p?laiThink(p.thinking,true)+laiTools(p.tools,true):''}
+  return `${p?laiThink(p.thinking,true)+laiTools(p.tools,true)+laiCommandAsk(p):''}
     <div class="lai-load" role="status" aria-label="Agent sedang bekerja"><b class="lai-wave" data-lai-word="${esc(s.text)}">${laiWave(s.text)}</b><em data-lai-sec></em></div>
     <ol class="lai-steps">${steps.map((t,i)=>`<li class="${i<s.step?'done':i===s.step?'on':''}"><i></i>${t}</li>`).join('')}</ol>`;
 }
-function laiSecPaint(){const t=(LAI.progress&&LAI.progress.startedAt)||LAI.t0;if(!t)return;const s=Math.max(0,Math.floor((Date.now()-t)/1000))+' dtk';document.querySelectorAll('[data-lai-sec]').forEach(e=>e.textContent=s)}
+function laiSecPaint(){const t=(LAI.progress&&LAI.progress.startedAt)||LAI.t0;if(!t)return;const s=Math.max(0,Math.floor((Date.now()-t)/1000))+' dtk';document.querySelectorAll('[data-lai-sec]').forEach(e=>e.textContent=s);document.querySelectorAll('[data-lai-left]').forEach(e=>e.textContent=Math.max(0,Math.ceil((Number(e.dataset.laiLeft)-Date.now())/1000)))}
 function laiBindNow(el){el.querySelectorAll('details[data-lai-d]').forEach(d=>d.ontoggle=()=>{LAI.open[d.dataset.laiD]=d.open})}
 // Repaints only the live block, so open sections and the scroll stay put.
 function laiPaintNow(){
@@ -5217,6 +5266,13 @@ function upgradeModal(){if(TRIAL.live){erpWizardOpen();return}
 }
 /* ================= GLOBAL EVENTS ================= */
 // A click on an agent's photo opens that agent's page, wherever the photo is shown.
+// EPIC-067: a photo that stands on its own (not inside a button) can be reached
+// with Tab and opened with Enter or Space.
+(function(){let q=0;const mark=()=>{q=0;document.querySelectorAll('[data-af]:not([data-afk])').forEach(el=>{el.dataset.afk='1';
+    if(el.closest('button,a,[role="button"],.lad-side'))return;el.tabIndex=0;el.setAttribute('role','link');el.setAttribute('aria-label','Buka halaman agent')})};
+  new MutationObserver(()=>{if(!q)q=requestAnimationFrame(mark)}).observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const f=e.target.closest&&e.target.closest('[data-af][tabindex]');if(!f||typeof LAD==='undefined')return;
+    e.preventDefault();closeModal();LAD.next={id:f.dataset.af,tab:'overview'};go('multi')})})();
 // Capture phase: the photo often sits inside a button that does something else.
 document.addEventListener('click',e=>{
   const f=e.target.closest&&e.target.closest('[data-af]');if(!f||typeof LAD==='undefined')return;
