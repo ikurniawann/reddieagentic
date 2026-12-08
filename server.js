@@ -48,6 +48,7 @@ const { createAppsConnect } = require('./lib/apps-connect');
 const { createAgentSchedules } = require('./lib/agent-schedules');
 const { createAgentJobs } = require('./lib/agent-jobs');
 const { createOwnerNotices } = require('./lib/owner-notices');
+const { createOwnerDigest } = require('./lib/owner-digest');
 const { createAgentDelegations } = require('./lib/agent-delegations');
 const { createTelegram } = require('./lib/telegram');
 const { createWhatsAppBot } = require('./lib/whatsapp-bot');
@@ -326,6 +327,8 @@ for (const dir of [process.env.CHAT_HERMES_DATA, process.env.CHAT_TRIAL_HERMES_D
 // EPIC-068: notices for the account owner (the bell, and the account's own
 // Telegram/WhatsApp bot once those exist, further down).
 const ownerNotices = createOwnerNotices({ db, publicUrl: (process.env.CHAT_PUBLIC_URL || '').replace(/\/+$/, ''), maxPerHour: intEnv('CHAT_NOTICES_PER_HOUR', 6, 1, 60) });
+// EPIC-070: one notice each morning with yesterday's work, counted from recorded rows.
+const ownerDigest = createOwnerDigest({ db, notices: ownerNotices });
 const api = createApi({
   db,
   gateway,
@@ -1505,6 +1508,7 @@ const server = http.createServer((req, res) => {
   if (waBot) waBot.startAll();
   if (agentSchedules) agentSchedules.start();
   agentJobs.start();
+  ownerDigest.start();
   try { agentDelegations.recover(); } catch (e) { console.error('agent delegations:', e.message); }
 });
 

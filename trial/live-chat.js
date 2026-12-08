@@ -355,8 +355,8 @@ async function liveReset(){
 }
 
 /* ── EPIC-068: notifikasi pemilik (lonceng) ── */
-const LNT={list:[],unread:0,outside:true,channels:[],top:0,first:true,title:document.title,t:0};
-const LNT_ICON={approval:['shield','amber'],answer:['chat','green'],job:['check','blue'],schedule:['clock','red'],delegation:['users','blue']};
+const LNT={list:[],unread:0,outside:true,digest:true,digestTime:'07:00',channels:[],top:0,first:true,title:document.title,t:0};
+const LNT_ICON={approval:['shield','amber'],answer:['chat','green'],job:['check','blue'],schedule:['clock','red'],delegation:['users','blue'],digest:['sun','amber']};
 const lntAgo=ms=>{const s=Math.max(0,Math.round((Date.now()-ms)/1000));return s<60?'Baru saja':s<3600?Math.floor(s/60)+' mnt':s<86400?Math.floor(s/3600)+' jam':Math.floor(s/86400)+' hari'};
 const lntCanPush=()=>typeof Notification!=='undefined';
 function lntBadge(){
@@ -366,7 +366,7 @@ function lntBadge(){
 }
 function lntTake(d){
   const fresh=LNT.first?[]:(d.notices||[]).filter(n=>n.id>LNT.top&&!n.read);
-  LNT.list=d.notices||[];LNT.unread=d.unread||0;LNT.outside=d.outside!==false;LNT.channels=d.channels||[];
+  LNT.list=d.notices||[];LNT.unread=d.unread||0;LNT.outside=d.outside!==false;LNT.digest=d.digest!==false;LNT.digestTime=d.digestTime||'07:00';LNT.channels=d.channels||[];
   LNT.top=LNT.list.reduce((m,n)=>Math.max(m,n.id),LNT.top);LNT.first=false;
   lntBadge();
   // Tab lain sedang dibuka: beri tahu lewat notifikasi browser, kalau pemilik sudah mengizinkannya.
@@ -387,7 +387,7 @@ function lntPaint(){
     :lntCanPush()&&Notification.permission==='denied'?`<p class="hint lnt-hint">Notifikasi browser diblokir di pengaturan browser ini.</p>`:'';
   dd.innerHTML=`<div class="lnt-h"><b>Notifikasi</b></div>
     <div class="lnt-list">${LNT.list.length?LNT.list.map(row).join(''):`<p class="hint lnt-hint">Belum ada notifikasi. Kamu diberi tahu di sini saat tugas selesai, jadwal gagal, atau agent menunggu izinmu.</p>`}</div>
-    <div class="lnt-f">${out}${push}</div>`;
+    <div class="lnt-f"><div class="lnt-opt"><input type="checkbox" id="lntDig" ${LNT.digest?'checked':''} aria-label="Ringkasan pagi"><label for="lntDig">Ringkasan pagi tiap hari pukul</label><input type="time" class="inp lnt-time" id="lntDigAt" value="${esc(LNT.digestTime)}" ${LNT.digest?'':'disabled'} aria-label="Jam ringkasan pagi (WIB)"><span class="hint">WIB</span></div>${out}${push}</div>`;
 }
 async function lntGo(n){
   $('#notifDd').classList.remove('show');
@@ -412,6 +412,12 @@ if(TRIAL.live){
     if(e.target.closest('#lntPush')){Notification.requestPermission().then(p=>{toast(p==='granted'?'Notifikasi browser aktif':'Notifikasi browser tidak diizinkan');lntPaint()}).catch(()=>{})}
   });
   document.addEventListener('change',async e=>{
+    if(e.target.id==='lntDig'||e.target.id==='lntDigAt'){
+      const body=e.target.id==='lntDig'?{digest:e.target.checked}:{digestTime:e.target.value};
+      if(body.digestTime===''){lntPaint();return}
+      try{lntTake(await liveApi('PATCH','/api/notices/prefs',body));lntPaint();toast(LNT.digest?'Ringkasan pagi dikirim pukul '+LNT.digestTime+' WIB':'Ringkasan pagi dimatikan')}catch(err){toast(err.message);lntPaint()}
+      return;
+    }
     if(e.target.id!=='lntOut')return;
     try{lntTake(await liveApi('PATCH','/api/notices/prefs',{outside:e.target.checked}));toast(e.target.checked?'Notifikasi juga dikirim ke HP':'Notifikasi hanya di console')}catch(err){toast(err.message);lntPaint()}
   });
