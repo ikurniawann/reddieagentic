@@ -208,6 +208,9 @@ test('the built page swaps Multi Agent and the chat list for the live ones only 
   // EPIC-065: the live side panel lists topics (conversations), with a way to start one.
   assert.ok(html.includes("${TRIAL.live?'Topik':'Percakapan'}"));
   assert.ok(html.includes('data-live-topic-new') && html.includes('data-live-topic="'));
+  // EPIC-066: the Chat menu opens on a list of agents; other ways into the chat skip it.
+  assert.ok(html.includes('function liveInboxHtml()') && html.includes("LIVE.inbox=g.dataset.go==='chat'&&!g.dataset.prompt&&!!g.closest('#nav,#bnav')&&livePhone()"));
+  assert.ok(html.includes('clearTimeout(LIVE.t);LIVE.inbox=false;') && html.includes('id="topicBack"'));
   // On a phone the topic list folds into a header bar and the chat fills the screen above the bottom nav.
   assert.ok(html.includes('function liveTopicBar()') && html.includes('id="topicTog"') && html.includes('.main:has(.chat.lc){height:calc(100dvh / var(--z))'));
   assert.ok(html.includes("liveApi('GET','/api/console-agents?base='"));

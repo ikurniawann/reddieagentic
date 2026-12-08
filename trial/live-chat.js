@@ -5,13 +5,45 @@
    Inlined into trial/console.html by scripts/build-trial-page.js. */
 const LIVE={cid:null,msgs:[],busy:false,loaded:false,loading:false,t:0,ask:null,persona:null,topics:[],topicsLoaded:false,topicTab:'all',newTopic:false};
 // Console agents (EPIC-030): personas the Multi Agent page adds. null = the base agent.
-const LMA={agents:[],baseAnswers:0,loaded:false};
+const LMA={agents:[],baseAnswers:0,loaded:false,tab:'agents'};
 async function lmaLoad(){
   const d=await liveApi('GET','/api/console-agents?base='+encodeURIComponent(TRIAL.agentId));
   LMA.agents=d.agents||[];LMA.baseAnswers=d.baseAnswers||0;LMA.loaded=true;
   if(LIVE.persona)LIVE.persona=LMA.agents.find(a=>a.id===LIVE.persona.id)||null;
 }
 const liveWho=()=>LIVE.persona?{name:LIVE.persona.name,color:LIVE.persona.color,avatar:LIVE.persona.avatar}:TRIAL.role==='trial'?{name:'Agent',color:S.agent.color}:{name:S.agent.name,color:S.agent.color};
+// Daftar chat (EPIC-066): the Chat menu opens on a list with one row per
+// agent, showing its last message. A row opens that agent's chat; the back
+// button of the chat returns here. Other ways into the chat skip the list.
+// Phone only: on a wide screen the chat keeps its two panes.
+const livePhone=()=>matchMedia('(max-width:900px)').matches;
+if(TRIAL.live)document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)LIVE.inbox=g.dataset.go==='chat'&&!g.dataset.prompt&&!!g.closest('#nav,#bnav')&&livePhone()},true);
+function liveInboxHtml(){
+  const tr=TRIAL.role==='trial';
+  const list=[...(tr?[]:[{id:'',name:S.agent.name,role:'Agent utama',color:S.agent.color,enabled:true}]),...LMA.agents];
+  const last=new Map(),n=new Map();
+  for(const c of LIVE.box||[]){const k=c.personaId||'';n.set(k,(n.get(k)||0)+1);const p=last.get(k);if(!p||c.updatedAt>p.updatedAt)last.set(k,c)}
+  const rows=list.map((a,i)=>({a,i,c:last.get(a.id||'')})).sort((x,y)=>((y.c?y.c.updatedAt:0)-(x.c?x.c.updatedAt:0))||x.i-y.i);
+  const prev=r=>{if(!r.a.enabled)return 'Sedang istirahat';if(!LIVE.box)return 'Memuat…';const c=r.c;if(!c)return 'Belum ada percakapan. Ketuk untuk mulai.';if(c.pending)return 'Sedang menjawab…';
+    const m=c.lastMessage;return m?(m.role==='user'?'Kamu: ':'')+String(m.content).replace(/^\[Mode: [^\]]*\]\n/,'').replace(/[#*`|>]+/g,' ').replace(/\s+/g,' ').trim().slice(0,110):(c.title||'Topik baru')};
+  const face=a=>agentFace(a,a.enabled?'happy':'sleep').replace(/ data-af="[^"]*"/,'').replace(/ title="Buka halaman agent"/,'');
+  return `<div class="inbox-h"><h2>Chat</h2><span class="chip">${list.length} agent</span><label class="inbox-s">${ic('search',16)}<input id="inboxQ" placeholder="Cari agent…" aria-label="Cari agent" autocomplete="off"></label></div>
+  <div class="inbox-l" id="inboxL">${!LMA.loaded?'<p class="topic-empty">Memuat agent…</p>':!rows.length?'<p class="topic-empty">Belum ada agent. Buat agent pertama di menu Multi Agent.</p>':rows.map(r=>`<button class="inbox-r" data-inbox="${esc(r.a.id||'')}" data-name="${esc((r.a.name+' '+(r.a.role||'')).toLowerCase())}" ${r.a.enabled?'':'disabled'}><span class="mas">${face(r.a)}</span><span class="t"><b><span>${esc(r.a.name)}</span>${r.a.role?`<i>${esc(r.a.role)}</i>`:''}<em>${r.c?liveAgo(r.c.updatedAt):''}</em></b><small>${esc(prev(r))}</small></span></button>`).join('')}</div>`;
+}
+function liveInboxShow(){
+  const chat=document.querySelector('.chat');if(!chat)return;
+  chat.classList.add('inboxed');
+  let el=$('#liveInbox');if(!el){el=document.createElement('div');el.id='liveInbox';el.className='inbox';chat.parentNode.insertBefore(el,chat)}
+  const q=$('#inboxQ'),v=q?q.value:'';
+  el.innerHTML=liveInboxHtml();
+  el.querySelectorAll('[data-inbox]').forEach(b=>b.onclick=()=>livePick(b.dataset.inbox));
+  const i=$('#inboxQ');if(i){const f=()=>{const s=i.value.trim().toLowerCase();el.querySelectorAll('[data-inbox]').forEach(b=>b.hidden=!!s&&!b.dataset.name.includes(s))};i.oninput=f;if(v){i.value=v;f()}}
+}
+async function liveInboxLoad(){
+  liveInboxShow();
+  try{if(!LMA.loaded)await lmaLoad();const d=await liveApi('GET','/api/conversations?agent='+encodeURIComponent(TRIAL.agentId));LIVE.box=d.conversations||[]}catch(e){LIVE.box=LIVE.box||[]}
+  if(LIVE.inbox&&liveOnScreen())liveInboxShow();
+}
 // Topics (EPIC-065): the side panel lists this agent's conversations, newest
 // first. Choosing an agent moved to the selector in the message box.
 const LIVE_CH={web:['chat','Console'],whatsapp:['wa','WhatsApp'],telegram:['tg','Telegram'],schedule:['clock','Jadwal'],task:['check','Tugas']};
@@ -37,6 +69,8 @@ function liveTopicBar(){
   if($('#topicTog'))return;
   const row=cl.querySelector('.row');if(!row)return;
   row.classList.add('topic-bar');
+  row.insertAdjacentHTML('afterbegin',`<button class="topic-back" id="topicBack" aria-label="Kembali ke daftar chat" title="Daftar chat">${ic('chevL',18)}</button>`);
+  $('#topicBack').onclick=()=>{clearTimeout(LIVE.t);LIVE.inbox=true;go('chat')};
   row.insertAdjacentHTML('beforeend',`<span class="topic-cur" id="topicCur" role="button" tabindex="0"></span><button class="topic-btn" data-live-topic-new="1" aria-label="Topik baru" title="Topik baru">${ic('plus',18)}</button><button class="topic-btn" id="topicTog" aria-expanded="false" aria-label="Daftar topik" title="Daftar topik">${ic('menu',18)}</button>`);
   $('#topicTog').onclick=()=>liveTopicFold(!cl.classList.contains('open'));
   $('#topicCur').onclick=()=>liveTopicFold(!cl.classList.contains('open'));$('#topicCur').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();liveTopicFold(!cl.classList.contains('open'))}};
@@ -63,7 +97,7 @@ if(TRIAL.live)document.addEventListener('click',e=>{const t=e.target.closest('[d
   if(e.target.closest('[data-live-topic-new]')){e.preventDefault();liveTopicNew()}});
 // Switches the Console chat to another agent and loads its latest conversation.
 function livePick(id){
-  clearTimeout(LIVE.t);
+  clearTimeout(LIVE.t);LIVE.inbox=false;
   LIVE.persona=id?LMA.agents.find(a=>a.id===id)||null:null;
   LIVE.cid=null;LIVE.msgs=[];LIVE.busy=false;LIVE.loaded=false;LIVE.topics=[];LIVE.topicsLoaded=false;LIVE.newTopic=false;
   curConv='console';go('chat');
@@ -179,6 +213,8 @@ function livePoll(){
 }
 async function liveLoad(){
   laiComposer();liveTopicBar();
+  if(LIVE.inbox&&!livePhone())LIVE.inbox=false;
+  if(LIVE.inbox){liveInboxLoad();return}
   if(LIVE.loading)return;LIVE.loading=true;
   try{
     if(!LMA.loaded){try{await lmaLoad();const l=$('#convList');if(l&&liveOnScreen())l.innerHTML=liveConvList()}catch(e){}}
@@ -196,7 +232,7 @@ async function liveLoad(){
   if(LIVE.ask&&!LIVE.busy){const a=LIVE.ask;LIVE.ask=null;liveSend(a.q,a.att)}
 }
 // Opens the Console chat and asks the agent, e.g. about a Data Room file.
-function liveAsk(q,att){LIVE.ask={q,att:att||[]};curConv='console';go('chat')}
+function liveAsk(q,att){LIVE.inbox=false;LIVE.ask={q,att:att||[]};curConv='console';go('chat')}
 // Runs one request that starts an agent turn, then shows what the server has.
 async function liveTurn(start){
   let err=null;

@@ -147,7 +147,7 @@ function lajBind(){
   const add=$('#lajAdd');if(add)add.onclick=lajEditor;
   all('[data-laj-open]').forEach(b=>b.onclick=()=>{const id=Number(b.dataset.lajOpen);LAJ.open=LAJ.open===id?null:id;ladPaint()});
   all('[data-laj-cancel]').forEach(b=>b.onclick=async()=>{try{await liveApi('POST','/api/agent-jobs/'+b.dataset.lajCancel+'/cancel');toast('Tugas dibatalkan')}catch(e){toast(e.message)}lajLoad()});
-  all('[data-laj-conv]').forEach(b=>b.onclick=()=>{clearTimeout(LIVE.t);LIVE.persona=LAD.id==='main'?null:LMA.agents.find(a=>a.id===LAD.id)||null;LIVE.cid=b.dataset.lajConv;LIVE.msgs=[];LIVE.busy=false;LIVE.loaded=false;curConv='console';go('chat')});
+  all('[data-laj-conv]').forEach(b=>b.onclick=()=>{clearTimeout(LIVE.t);LIVE.inbox=false;LIVE.persona=LAD.id==='main'?null:LMA.agents.find(a=>a.id===LAD.id)||null;LIVE.cid=b.dataset.lajConv;LIVE.msgs=[];LIVE.busy=false;LIVE.loaded=false;curConv='console';go('chat')});
 }
 
 /* ── Kewenangan (EPIC-063): what this agent may do; outward actions ask first ── */

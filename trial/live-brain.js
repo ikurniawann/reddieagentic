@@ -72,6 +72,8 @@ const BRN=(()=>{
     if(page_on())rebuild(true);
   }
   const page_on=()=>!!(cv&&cv.isConnected);
+  // EPIC-066: the brain lives in a tab of Multi Agent.
+  const here=()=>page==='multi'&&typeof LMA!=='undefined'&&LMA.tab==='brain';
   const agentsOf=()=>(S0.data?S0.data.notes:[]).filter(n=>n.type==='agent');
   function visibleNote(n){return n.agents.some(a=>!S0.off.has(a))}
 
@@ -199,7 +201,7 @@ const BRN=(()=>{
     }
     ctx.globalAlpha=1;
   }
-  function loop(){if(!page_on()||page!=='brain'){running=false;return}tick();draw();requestAnimationFrame(loop)}
+  function loop(){if(!page_on()||!here()){running=false;return}tick();draw();requestAnimationFrame(loop)}
 
   /* ---------- interaction ---------- */
   const pt=e=>{const r=cv.getBoundingClientRect();return {sx:e.clientX-r.left,sy:e.clientY-r.top}};
@@ -347,7 +349,7 @@ const BRN=(()=>{
     q('#brnO3d').onchange=e=>{opt.d3=e.target.checked;if(!opt.d3){rot={x:0,y:0};nodes.forEach(n=>n.z=0)}else{rot={y:0.4,x:-0.22};nodes.forEach(n=>n.z=(Math.random()-.5)*200)}alpha=1;fitLoop()};
     q('#brnOAll').onchange=e=>{S0.all=e.target.checked;load()};
     [['Rep','rep'],['Len','len'],['Grav','grav'],['Size','size']].forEach(([k,o])=>{q('#brnF'+k).oninput=e=>{opt[o]=+e.target.value;q('#brnV'+k).textContent=e.target.value;alpha=Math.max(alpha,0.5)}});
-    if(!wired){wired=true;window.addEventListener('keydown',e=>{if(page!=='brain'||!q('#brnApp'))return;
+    if(!wired){wired=true;window.addEventListener('keydown',e=>{if(!here()||!q('#brnApp'))return;
       if(e.key==='Escape'){if(q('#brnApp.reader'))closeReader();else toggleSide(false)}
       else if((e.key==='p'||e.key==='P')&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||''))toggleSide()})}
     nodes=[];links=[];
