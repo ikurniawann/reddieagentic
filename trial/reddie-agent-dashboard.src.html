@@ -134,6 +134,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .g-main{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
 .page-h{display:flex;align-items:flex-end;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.page-h h2[hidden]{display:none}.page-h:has(h2[hidden]) p{margin-top:0}
 .page-h h2{font-size:24px;font-weight:800;letter-spacing:-.6px}
 .page-h p{color:var(--muted);margin-top:4px;font-size:13.5px}
 .page-h .r{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
@@ -945,8 +946,8 @@ const PAGES={};const AFTER={};
 // EPIC-054: Reddie ERP opens here with its own menu later; for now a coming-soon page.
 PAGES.erp=()=>`<div class="card erp-soon">
   <div class="erp-hero"><span class="chip red">${ic('clock',12)}Segera hadir</span>
-    <h2>Reddie ERP</h2>
-    <p>Kelola penjualan, stok, keuangan, dan karyawan di satu tempat, terhubung langsung dengan agent kamu. Saat ERP rilis, tombol ERP di sidebar membuka halaman ERP lengkap dengan menunya sendiri.</p>
+    <h2>Penjualan, stok, keuangan, dan karyawan di satu tempat</h2>
+    <p>Semuanya terhubung langsung dengan agent kamu. Saat ERP rilis, tombol ERP di sidebar membuka halaman ERP lengkap dengan menunya sendiri.</p>
     <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:18px"><button class="btn btn-red" data-upgrade="1">${ic('zap',16)}Lihat Reddie ERP</button><button class="btn btn-line" data-go="home">${ic('chevL',16)}Kembali ke Agentic</button></div></div>
   <div class="erp-mods">${[['monitor','POS','Kasir dan penjualan harian'],['folder','Inventory','Stok, gudang, dan mutasi barang'],['pie','Finance','Jurnal, laporan, dan faktur'],['users','HR','Karyawan, absensi, dan gaji'],['doc','Purchasing','Pesanan dan pemasok'],['bot','Agent ERP','Agent yang membaca data ERP']].map(([i,t,d])=>`<div class="erp-mod"><div class="ico-box">${ic(i,18)}</div><div><b>${t}</b><small>${d}</small></div><span class="chip">Segera</span></div>`).join('')}</div>
 </div>`;
@@ -1786,7 +1787,11 @@ function upgradeModal(){
 // A click on an agent's photo opens that agent's page, wherever the photo is shown.
 // EPIC-067: a photo that stands on its own (not inside a button) can be reached
 // with Tab and opened with Enter or Space.
-(function(){let q=0;const mark=()=>{q=0;document.querySelectorAll('[data-af]:not([data-afk])').forEach(el=>{el.dataset.afk='1';
+// One title per page: the top bar names the page, so a page heading that says
+// the same thing is dropped (its description and buttons stay).
+function dedupeTitle(){const t=($('#pgTitle')||{}).textContent;if(!t)return;const k=x=>String(x||'').trim().toLowerCase();
+  document.querySelectorAll('#content .page-h h2').forEach(h=>{const same=k(h.textContent)===k(t);if(h.hidden!==same)h.hidden=same})}
+(function(){let q=0;const mark=()=>{q=0;dedupeTitle();document.querySelectorAll('[data-af]:not([data-afk])').forEach(el=>{el.dataset.afk='1';
     if(el.closest('button,a,[role="button"],.lad-side'))return;el.tabIndex=0;el.setAttribute('role','link');el.setAttribute('aria-label','Buka halaman agent')})};
   new MutationObserver(()=>{if(!q)q=requestAnimationFrame(mark)}).observe(document.documentElement,{childList:true,subtree:true});
   document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const f=e.target.closest&&e.target.closest('[data-af][tabindex]');if(!f||typeof LAD==='undefined')return;

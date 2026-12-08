@@ -17,6 +17,10 @@ test('Second Brain is a tab of Multi Agent, off the side menu, and its page is b
   const M = read('trial/live-multi.js');
   assert.match(M, /\['agents','Agent','users'\],\['structure','Agent Structure','grid'\],\['brain','Second Brain','cpu'\]/);
   assert.match(M, /function lmaOrg\(\)/);
+  // One title per page: the Agent tab does not repeat the page header, and a heading equal to the top bar title is dropped.
+  assert.doesNotMatch(M, /class="page-h" hidden/);
+  assert.strictEqual(M.split('<h2>Multi Agent</h2>').length - 1, 1);
+  assert.match(SRC, /function dedupeTitle\(\)/);
   assert.match(M, /if\(p===n\)\{n\.loop=true;break\}/, 'agents naming each other do not loop the chart');
   execFileSync(process.execPath, ['scripts/build-trial-page.js', 'trial/reddie-agent-dashboard.src.html'], { cwd: ROOT, stdio: 'ignore' });
   const page = read('trial/console.html');
