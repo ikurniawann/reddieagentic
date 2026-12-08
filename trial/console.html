@@ -71,6 +71,15 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .nav-item.on .chev{opacity:.8}
 .nav-item .badge{margin-left:auto;font-size:10.5px;font-weight:700;background:var(--sb-3);color:var(--sb-text);padding:2px 7px;border-radius:999px}
 .nav-item.on .badge{background:rgba(255,255,255,.22)}
+.nav-item .badge.wait{background:var(--red);color:#fff}.nav-item.on .badge.wait{background:#fff;color:var(--red)}
+.s-sub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.lwt-row{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--line)}.lwt-row:first-child{border-top:0;padding-top:4px}
+.lwt-row .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.lwt-row b{font-size:14px;line-height:1.4;overflow-wrap:anywhere}.lwt-row small{color:var(--muted);font-size:12.5px;line-height:1.5;overflow-wrap:anywhere}
+.lwt-row code{font-size:12px;background:var(--surface-2);padding:6px 9px;border-radius:8px;display:block;overflow-wrap:anywhere;white-space:pre-wrap}
+.lwt-act{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0}
+@media (max-width:700px){.lwt-row{flex-wrap:wrap}.lwt-act{width:100%;padding-left:50px}}
+.lmd-days{display:flex;gap:6px;flex-wrap:wrap}.lmd-days label{cursor:pointer}.lmd-days input{position:absolute;opacity:0}.lmd-days span{display:grid;place-items:center;min-width:42px;height:36px;padding:0 8px;border-radius:10px;border:1px solid var(--line-2);font-size:12.5px;font-weight:600}.lmd-days input:checked+span{background:var(--red);border-color:var(--red);color:#fff}.lmd-days input:focus-visible+span{outline:2px solid var(--red);outline-offset:2px}
+.lmd-sched{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--surface-2);margin-top:8px;flex-wrap:wrap}.lmd-sched .t{flex:1;min-width:180px;display:flex;flex-direction:column;gap:2px}.lmd-sched b{font-size:13px;overflow-wrap:anywhere}.lmd-sched small{font-size:12px;color:var(--muted)}
 .nav-grp .badge{margin-left:auto}.nav-grp .badge+.chev{margin-left:8px}.nav-grp .chev{transition:transform .15s}.nav-grp.open .chev{transform:rotate(90deg)}
 .nav-grp.here{color:#fff}
 .nav-sub{margin:0 0 4px 22px;padding-left:10px;border-left:1px solid var(--sb-3)}.nav-sub .nav-item{padding:9px 12px;font-size:13.5px;border-radius:12px}
@@ -1141,7 +1150,7 @@ async function liveReset(){
 }
 
 /* ── EPIC-068: notifikasi pemilik (lonceng) ── */
-const LNT={list:[],unread:0,outside:true,digest:true,digestTime:'07:00',channels:[],top:0,first:true,title:document.title,t:0};
+const LNT={list:[],unread:0,outside:true,approveOutside:false,digest:true,digestTime:'07:00',channels:[],top:0,first:true,title:document.title,t:0};
 const LNT_ICON={approval:['shield','amber'],answer:['chat','green'],job:['check','blue'],schedule:['clock','red'],delegation:['users','blue'],digest:['sun','amber']};
 const lntAgo=ms=>{const s=Math.max(0,Math.round((Date.now()-ms)/1000));return s<60?'Baru saja':s<3600?Math.floor(s/60)+' mnt':s<86400?Math.floor(s/3600)+' jam':Math.floor(s/86400)+' hari'};
 const lntCanPush=()=>typeof Notification!=='undefined';
@@ -1152,7 +1161,7 @@ function lntBadge(){
 }
 function lntTake(d){
   const fresh=LNT.first?[]:(d.notices||[]).filter(n=>n.id>LNT.top&&!n.read);
-  LNT.list=d.notices||[];LNT.unread=d.unread||0;LNT.outside=d.outside!==false;LNT.digest=d.digest!==false;LNT.digestTime=d.digestTime||'07:00';LNT.channels=d.channels||[];
+  LNT.list=d.notices||[];LNT.unread=d.unread||0;LNT.outside=d.outside!==false;LNT.approveOutside=!!d.approveOutside;LNT.digest=d.digest!==false;LNT.digestTime=d.digestTime||'07:00';LNT.channels=d.channels||[];
   LNT.top=LNT.list.reduce((m,n)=>Math.max(m,n.id),LNT.top);LNT.first=false;
   lntBadge();
   // Tab lain sedang dibuka: beri tahu lewat notifikasi browser, kalau pemilik sudah mengizinkannya.
@@ -1167,7 +1176,8 @@ function lntPaint(){
   const names={telegram:'Telegram',whatsapp:'WhatsApp'};
   const row=n=>{const[i,c]=LNT_ICON[n.kind]||['bell',''];return `<button class="list-row lnt-row${n.read?'':' new'}" data-lnt="${n.id}"${n.conversationId?'':' disabled'}><span class="ico-box ${c}" style="width:36px;height:36px">${ic(i,16)}</span><span class="t"><b>${esc(n.title)}</b>${n.body?`<small>${esc(n.body)}</small>`:''}<small class="lnt-at">${lntAgo(n.at)}</small></span></button>`};
   const out=LNT.channels.length
-    ?`<label class="lnt-opt"><input type="checkbox" id="lntOut" ${LNT.outside?'checked':''}><span>Kirim juga ke ${LNT.channels.map(c=>names[c]||c).join(' dan ')} saya</span></label>`
+    ?`<label class="lnt-opt"><input type="checkbox" id="lntOut" ${LNT.outside?'checked':''}><span>Kirim juga ke ${LNT.channels.map(c=>names[c]||c).join(' dan ')} saya</span></label>`+
+      (LNT.outside&&(TRIAL.role==='admin'||TRIAL.role==='trial')?`<label class="lnt-opt"><input type="checkbox" id="lntApOut" ${LNT.approveOutside?'checked':''}><span>Boleh menjawab izin perintah dari ${LNT.channels.map(c=>names[c]||c).join(' atau ')} (balas IZINKAN atau TOLAK)</span></label>`:'')
     :`<p class="hint lnt-hint">Supaya notifikasi sampai ke HP, hubungkan Telegram atau WhatsApp lalu tautkan dirimu sebagai pemilik di halaman integrasinya.</p>`;
   const push=lntCanPush()&&Notification.permission==='default'?`<button class="btn btn-line btn-sm" id="lntPush">${ic('bell',14)}Izinkan notifikasi browser</button>`
     :lntCanPush()&&Notification.permission==='denied'?`<p class="hint lnt-hint">Notifikasi browser diblokir di pengaturan browser ini.</p>`:'';
@@ -1202,6 +1212,13 @@ if(TRIAL.live){
       const body=e.target.id==='lntDig'?{digest:e.target.checked}:{digestTime:e.target.value};
       if(body.digestTime===''){lntPaint();return}
       try{lntTake(await liveApi('PATCH','/api/notices/prefs',body));lntPaint();toast(LNT.digest?'Ringkasan pagi dikirim pukul '+LNT.digestTime+' WIB':'Ringkasan pagi dimatikan')}catch(err){toast(err.message);lntPaint()}
+      return;
+    }
+    if(e.target.id==='lntApOut'){
+      const on=e.target.checked;
+      // Menyalakan berarti siapa pun yang memegang akun chat itu bisa meloloskan perintah: minta kepastian dulu.
+      if(on&&!confirm('Dengan ini, balasan IZINKAN dari Telegram/WhatsApp-mu yang tertaut meloloskan satu perintah agent tanpa membuka console. Orang yang memegang HP atau akun chat itu bisa melakukan hal yang sama. Nyalakan?')){e.target.checked=false;return}
+      try{lntTake(await liveApi('PATCH','/api/notices/prefs',{approveOutside:on}));lntPaint();toast(on?'Izin perintah bisa dijawab dari HP':'Izin perintah hanya bisa dijawab di console')}catch(err){toast(err.message);lntPaint()}
       return;
     }
     if(e.target.id!=='lntOut')return;
@@ -1924,11 +1941,12 @@ function lmaOrg(){
 }
 // EPIC-068: delegasi. Pemilik memberi satu tujuan ke agent atasan; atasan
 // membaginya, bawahan mengerjakan, atasan merangkum.
-const LMD={list:null,t:0};
+const LMD={list:null,sched:[],t:0};
+const LMD_DAYS=[['1','Sen'],['2','Sel'],['3','Rab'],['4','Kam'],['5','Jum'],['6','Sab'],['0','Min']];
 const LMD_ST={planning:['Membagi tugas','amber'],working:['Dikerjakan bawahan','amber'],summarizing:['Merangkum hasil','amber'],done:['Selesai','green'],error:['Gagal','red']};
 const LMD_PART={pending:'Menunggu',running:'Dikerjakan',done:'Selesai',error:'Gagal',cancelled:'Dibatalkan'};
 const lmdName=id=>id==='main'?S.agent.name:(LMA.agents.find(a=>a.id===id)||{name:'Agent'}).name;
-async function lmdLoad(){try{LMD.list=(await liveApi('GET','/api/agent-delegations')).delegations}catch(e){LMD.list=null}}
+async function lmdLoad(){try{const[a,b]=await Promise.all([liveApi('GET','/api/agent-delegations'),liveApi('GET','/api/delegation-schedules').catch(()=>({schedules:[]}))]);LMD.list=a.delegations;LMD.sched=b.schedules||[]}catch(e){LMD.list=null}}
 function lmdCard(){
   const l=LMD.list;if(!l)return '<div id="lmdWrap"></div>';
   const open=d=>['planning','working','summarizing'].includes(d.status);
@@ -1939,6 +1957,7 @@ function lmdCard(){
     ${d.result?`<details class="lmd-res"><summary>Laporan ${esc(lmdName(d.agent))}</summary><div class="md">${liveMd(d.result)}</div></details>`:''}
     ${d.conversationId?`<button class="btn btn-line btn-sm" data-lmd-conv="${esc(d.conversationId)}" data-lmd-agent="${esc(d.agent)}">${ic('chat',13)}Buka percakapan</button>`:''}</div>`};
   return `<div class="card" id="lmdWrap" style="margin-top:16px"><b>Delegasi</b><div class="hint" style="margin-top:4px;line-height:1.6;max-width:72ch">Klik <b>Bagi tugas</b> pada agent yang punya bawahan. Agent itu membagi tujuanmu, tiap bawahan mengerjakan bagiannya, lalu atasannya menulis satu laporan untukmu.</div>
+    ${LMD.sched.length?`<div style="margin-top:12px"><small class="hint">Delegasi rutin</small>${LMD.sched.map(s=>`<div class="lmd-sched"><div class="t"><b>${esc(s.goal)}</b><small>Lewat ${esc(lmdName(s.agent))} · ${esc(s.schedule)}${s.lastError?' · terakhir gagal: '+esc(s.lastError):''}</small></div><label class="row" style="gap:6px;font-size:12.5px"><input type="checkbox" data-lmd-son="${s.id}" ${s.enabled?'checked':''}>Aktif</label><button class="btn btn-ghost btn-sm" data-lmd-sdel="${s.id}" aria-label="Hapus delegasi rutin">${ic('trash',14)}</button></div>`).join('')}</div>`:''}
     ${l.length?l.map(row).join(''):'<p class="hint" style="margin:12px 0 0">Belum ada delegasi.</p>'}</div>`;
 }
 function lmdTick(){
@@ -1952,18 +1971,31 @@ function lmdAsk(id){
   const subs=LMA.agents.filter(a=>a.enabled&&norm(a.supervisor)===norm(name)&&a.id!==id);
   modal(`<h3>Bagi tugas lewat ${esc(name)}</h3><p class="sub">${esc(name)} membagi tujuan ini ke ${subs.map(a=>esc(a.name)).join(', ')}. Tiap bawahan mengerjakan bagiannya, lalu ${esc(name)} menulis satu laporan untukmu.</p>
     <div class="field"><label for="lmdGoal">Tujuan</label><textarea class="inp" id="lmdGoal" rows="5" maxlength="1500" placeholder="Siapkan rekap penjualan minggu ini dan draf pesan tindak lanjut untuk lima pelanggan terbesar."></textarea></div>
+    <div class="field"><label>Kapan</label><div class="row" style="gap:14px;flex-wrap:wrap"><label class="row" style="gap:6px"><input type="radio" name="lmdW" value="now" checked>Sekarang</label><label class="row" style="gap:6px"><input type="radio" name="lmdW" value="rutin">Rutin</label></div>
+      <div id="lmdRutin" hidden style="margin-top:10px"><div class="lmd-days" role="group" aria-label="Hari">${LMD_DAYS.map(([v,t])=>`<label><input type="checkbox" name="lmdD" value="${v}" ${'12345'.includes(v)?'checked':''}><span>${t}</span></label>`).join('')}</div>
+        <div class="row" style="gap:8px;margin-top:10px"><input class="inp" type="time" id="lmdAt" value="08:00" style="width:auto" aria-label="Jam (WIB)"><span class="hint">WIB</span></div></div></div>
     <p class="hint" style="line-height:1.55">Tidak ada yang menunggu di chat selama delegasi berjalan. Perintah yang butuh izinmu ditolak, dan aksi keluar seperti mengirim email hanya diusulkan di percakapan agent itu.</p>
     <div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="lmdGo">${ic('send',15)}Bagikan</button></div>`);
   const ta=$('#lmdGoal');if(ta)ta.focus();
+  document.querySelectorAll('[name=lmdW]').forEach(r=>r.onchange=()=>{$('#lmdRutin').hidden=r.value!=='rutin'||!r.checked;$('#lmdGo').lastChild.textContent=r.value==='rutin'&&r.checked?'Simpan jadwal':'Bagikan'});
   $('#lmdGo').onclick=async()=>{
     const goal=ta.value.trim();if(!goal){toast('Tulis tujuannya dulu');ta.focus();return}
     const b=$('#lmdGo');b.disabled=true;
-    try{await liveApi('POST','/api/agent-delegations',{agent:id,goal});closeModal();toast('Tujuan dibagikan lewat '+name);await lmdLoad();lmaPaint();lmdTick()}
+    const rutin=document.querySelector('[name=lmdW]:checked').value==='rutin';
+    try{
+      if(rutin){
+        const days=[...document.querySelectorAll('[name=lmdD]:checked')].map(x=>x.value).join('');
+        if(!days){b.disabled=false;toast('Pilih minimal satu hari');return}
+        await liveApi('POST','/api/delegation-schedules',{agent:id,goal,time:$('#lmdAt').value,days});closeModal();toast('Delegasi rutin disimpan');
+      }else{await liveApi('POST','/api/agent-delegations',{agent:id,goal});closeModal();toast('Tujuan dibagikan lewat '+name)}
+      await lmdLoad();lmaPaint();lmdTick()}
     catch(e){b.disabled=false;toast(e.message)}
   };
 }
 function lmdBind(){
   document.querySelectorAll('[data-lmd-ask]').forEach(b=>b.onclick=()=>lmdAsk(b.dataset.lmdAsk));
+  document.querySelectorAll('[data-lmd-son]').forEach(el=>el.onchange=async()=>{try{await liveApi('PATCH','/api/delegation-schedules/'+el.dataset.lmdSon,{enabled:el.checked});toast(el.checked?'Delegasi rutin aktif':'Delegasi rutin dijeda')}catch(e){toast(e.message)}await lmdLoad();lmaPaint()});
+  document.querySelectorAll('[data-lmd-sdel]').forEach(b=>b.onclick=async()=>{if(!confirm('Hapus delegasi rutin ini? Delegasi yang sudah berjalan tidak ikut terhapus.'))return;try{await liveApi('DELETE','/api/delegation-schedules/'+b.dataset.lmdSdel);toast('Delegasi rutin dihapus')}catch(e){toast(e.message)}await lmdLoad();lmaPaint()});
   document.querySelectorAll('[data-lmd-retry]').forEach(b=>b.onclick=async()=>{
     b.disabled=true;
     try{await liveApi('POST','/api/agent-delegations/'+b.dataset.lmdRetry+'/retry',{agent:b.dataset.lmdAgent});toast('Bagian ini dikerjakan ulang');await lmdLoad();lmaPaint();lmdTick()}
@@ -2685,6 +2717,38 @@ function liveUserModal(){
   <div class="modal-foot"><button class="btn btn-line" data-close>Tutup</button></div>`);
   $('#liveLogout').onclick=async()=>{try{await fetch('/logout',{method:'POST',credentials:'same-origin'})}catch(e){}location.href='/login'};
 }
+
+/* ── EPIC-071: Menunggu Kamu. Satu daftar untuk semua yang butuh pemilik. ── */
+const LWT={items:null,count:0,t:0};
+const LWT_KIND={approval:['shield','amber','Izin perintah'],proposal:['send','amber','Usulan tindakan'],request:['key','blue','Permintaan kemampuan'],delegation:['users','red','Delegasi'],schedule:['clock','red','Jadwal'],unread:['chat','green','Belum dibuka']};
+async function lwtLoad(){
+  try{const d=await liveApi('GET','/api/waiting');const was=LWT.count;LWT.items=d.items||[];LWT.count=d.count||0;if(was!==LWT.count)renderNav()}catch(e){if(!LWT.items)LWT.items=[]}
+  if(page==='waiting'){$('#content').innerHTML=lwtPage();lwtBind()}
+}
+function lwtPage(){
+  if(!LWT.items)return '<div class="card empty">Memuat…</div>';
+  const canAllow=TRIAL.role==='admin'||TRIAL.role==='trial';
+  const act=(x,i)=>x.kind==='approval'?(canAllow?`<button class="btn btn-red btn-sm" data-lwt-ap="once" data-i="${i}">${ic('check',13)}Izinkan sekali</button><button class="btn btn-line btn-sm" data-lwt-ap="deny" data-i="${i}">Tolak</button>`:'')+`<button class="btn btn-ghost btn-sm" data-lwt-chat="${i}">Buka chat</button>`
+    :x.kind==='request'?`<button class="btn btn-line btn-sm" data-lwt-go="multi">Lihat permintaan</button>`
+    :x.kind==='delegation'?`<button class="btn btn-line btn-sm" data-lwt-retry="${i}">${ic('refresh',13)}Ulangi</button>`
+    :x.kind==='schedule'?`<button class="btn btn-line btn-sm" data-lwt-go="schedule">Lihat jadwal</button>`
+    :`<button class="btn btn-line btn-sm" data-lwt-chat="${i}">${ic('chat',13)}Buka chat</button>`;
+  const row=(x,i)=>{const[ico,c,label]=LWT_KIND[x.kind]||['bell','',''];const left=x.until?Math.max(0,Math.ceil((x.until-Date.now())/60000)):null;
+    return `<div class="lwt-row"><span class="ico-box ${c}" style="width:36px;height:36px;flex-shrink:0">${ic(ico,16)}</span><div class="t"><small>${label}${left!==null?' · sisa '+left+' menit':''} · ${lntAgo(x.at)}</small><b>${esc(x.title)}</b>${x.body?(x.kind==='approval'?`<code>${esc(x.body)}</code>`:`<small>${esc(x.body)}</small>`):''}</div><div class="lwt-act">${act(x,i)}</div></div>`};
+  return `<p class="hint" style="margin:0 0 14px;max-width:72ch;line-height:1.55">Izin perintah, usulan tindakan, permintaan kemampuan, bagian delegasi yang gagal, dan jawaban yang belum kamu buka.</p>
+    <div class="card">${LWT.items.length?LWT.items.map(row).join(''):'<div class="hint">Tidak ada yang menunggumu sekarang.</div>'}</div>`;
+}
+function lwtBind(){
+  const all=s=>document.querySelectorAll('#content '+s),it=b=>LWT.items[Number(b.dataset.i!==undefined?b.dataset.i:(b.dataset.lwtChat||b.dataset.lwtRetry))];
+  all('[data-lwt-chat]').forEach(b=>b.onclick=()=>lntGo(it(b)));
+  all('[data-lwt-go]').forEach(b=>b.onclick=()=>go(b.dataset.lwtGo));
+  all('[data-lwt-ap]').forEach(b=>b.onclick=async()=>{const x=it(b);b.disabled=true;
+    try{await liveApi('POST','/api/conversations/'+x.conversationId+'/approval',{choice:b.dataset.lwtAp});toast(b.dataset.lwtAp==='once'?'Perintah diizinkan sekali':'Perintah ditolak')}catch(e){toast(e.message)}lwtLoad()});
+  all('[data-lwt-retry]').forEach(b=>b.onclick=async()=>{const x=it(b);b.disabled=true;
+    try{await liveApi('POST','/api/agent-delegations/'+x.delegationId+'/retry',{agent:x.agent});toast('Bagian ini dikerjakan ulang')}catch(e){toast(e.message)}lwtLoad()});
+}
+function lwtAfter(){lwtBind();lwtLoad()}
+if(TRIAL.live){lwtLoad();LWT.t=setInterval(lwtLoad,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)lwtLoad()})}
 
 /* ================= LIVE SETUP WIZARD (EPIC-034, design EPIC-036) =================
    Only on /console. Uses the design's wizard (#wz: dark step rail, form,
@@ -4557,6 +4621,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 /* ================= NAV ================= */
 const NAV=[
   {sec:'agent',label:'CORE MENU : AGENT',items:[
+    {id:'waiting',t:'Menunggu Kamu',i:'shield'},
     {id:'chat',t:'Chat Agent',i:'chat'},
     {id:'multi',t:'Multi Agent',i:'users'},
     {id:'schedule',t:'Schedule & Automation',i:'clock'},
@@ -4570,11 +4635,12 @@ const NAV=[
     {id:'tutorial',t:'Tutorial',i:'book'}]}
 ];
 const ALL=[{id:'home',t:'Beranda',i:'home'},...NAV.flatMap(s=>s.items.flatMap(it=>it.sub?it.sub.map(x=>({id:x.id,t:x.full,i:it.i})):[it])),{id:'erp',t:'Reddie ERP',i:'grid'}];
-const SUBS={home:'Ringkasan agent hari ini',chat:'Ngobrol & beri tugas ke agent',multi:'Kelola tim agent & orkestrasi',schedule:'Jadwal rutin & aturan otomatis',data:'Knowledge & file kerja agent',office:'Pantau agent bekerja secara live',wa:'Hubungkan WhatsApp untuk chat',wasum:'Ringkasan percakapan WhatsApp',tg:'Hubungkan bot Telegram',tgsum:'Ringkasan percakapan Telegram',local:'Runtime agent di PC lokal',tutorial:'Panduan setup langkah demi langkah',brain:'Peta skill & catatan tiap agent',erp:'POS, Inventory, Finance, HR'};
+const SUBS={waiting:'Izin, usulan, dan jawaban yang menunggumu',home:'Ringkasan agent hari ini',chat:'Ngobrol & beri tugas ke agent',multi:'Kelola tim agent & orkestrasi',schedule:'Jadwal rutin & aturan otomatis',data:'Knowledge & file kerja agent',office:'Pantau agent bekerja secara live',wa:'Hubungkan WhatsApp untuk chat',wasum:'Ringkasan percakapan WhatsApp',tg:'Hubungkan bot Telegram',tgsum:'Ringkasan percakapan Telegram',local:'Runtime agent di PC lokal',tutorial:'Panduan setup langkah demi langkah',brain:'Peta skill & catatan tiap agent',erp:'POS, Inventory, Finance, HR'};
 
 const NAV_OPEN={};
 function renderNav(){
   const st=it=>{
+    if(it.id==='waiting'&&typeof LWT!=='undefined'&&LWT.count) return `<span class="badge wait">${LWT.count}</span>`;
     if(it.id==='local') return S.local.connected?'':'<span class="badge">!</span>';
     return `<svg class="i chev" viewBox="0 0 24 24">${P.chevR}</svg>`;
   };
@@ -4655,6 +4721,8 @@ PAGES.erp=()=>`<div class="card erp-soon">
 PAGES.brain=()=>{if(TRIAL.live&&typeof LMA!=='undefined'){LMA.tab='brain';setTimeout(()=>go('multi'),0);return ''}return '<div class="card empty">Second Brain tersedia di console.</div>'};
 AFTER.brain=()=>{};
 // EPIC-050: Tutorial (trial/live-tutorial.js, inlined by the build).
+PAGES.waiting=()=>typeof lwtPage==='function'&&TRIAL.live?lwtPage():'<div class="card empty">Daftar hal yang menunggumu tampil di console setelah login.</div>';
+AFTER.waiting=()=>{if(typeof lwtAfter==='function'&&TRIAL.live)lwtAfter()};
 PAGES.tutorial=()=>typeof tutPage==='function'?tutPage():'<div class="card empty">Tutorial tersedia di console.</div>';
 AFTER.tutorial=()=>{if(typeof tutAfter==='function')tutAfter()};
 
@@ -5544,14 +5612,18 @@ $('#bellBtn').onclick=e=>{if(TRIAL.live){lntOpen();return}const dd=$('#notifDd')
 
 /* search */
 let sIdx=0;
+const S_CONV={q:null,asked:null,list:[],t:0};
 const sInp=$('#searchInp');
 const sRender=()=>{const v=sInp.value.toLowerCase().trim();const r=$('#searchRes');const items=ALL.filter(x=>!v||x.t.toLowerCase().includes(v)||(SUBS[x.id]||'').toLowerCase().includes(v));
-  const extra=v?[{id:'__chat',t:`Tanya ${S.agent.name}: "${sInp.value}"`,i:'spark'}]:[];const all=[...items,...extra];
-  sIdx=Math.min(sIdx,all.length-1);r.innerHTML=all.map((x,i)=>`<button class="${i===sIdx?'hl':''}" data-s="${x.id}">${ic(x.i,18)}<div><b style="font-size:13.5px">${esc(x.t)}</b><div class="hint">${esc(SUBS[x.id]||'Kirim ke Chat Agent')}</div></div></button>`).join('');r.classList.add('show');r._all=all};
+  const extra=v?[{id:'__chat',t:`Tanya ${S.agent.name}: "${sInp.value}"`,i:'spark'}]:[];
+  const convs=v.length>=2&&S_CONV.q===v?S_CONV.list.map(c=>({id:'__conv:'+c.conversationId,t:c.title,i:'chat',sub:c.agentName+(c.snippet?' · '+c.snippet:''),conv:c})):[];
+  if(TRIAL.live&&v.length>=2&&S_CONV.q!==v&&S_CONV.asked!==v){S_CONV.asked=v;clearTimeout(S_CONV.t);S_CONV.t=setTimeout(async()=>{try{const d=await liveApi('GET','/api/search?q='+encodeURIComponent(v));S_CONV.q=v;S_CONV.list=d.results||[]}catch(e){S_CONV.q=v;S_CONV.list=[]}if(sInp.value.toLowerCase().trim()===v&&document.activeElement===sInp)sRender()},250)}
+  const all=[...items,...convs,...extra];
+  sIdx=Math.min(sIdx,all.length-1);r.innerHTML=all.map((x,i)=>`<button class="${i===sIdx?'hl':''}" data-s="${x.id}">${ic(x.i,18)}<div><b style="font-size:13.5px">${esc(x.t)}</b><div class="hint s-sub">${esc(x.sub||SUBS[x.id]||'Kirim ke Chat Agent')}</div></div></button>`).join('');r.classList.add('show');r._all=all};
 sInp.onfocus=sRender;sInp.oninput=()=>{sIdx=0;sRender()};
 sInp.onkeydown=e=>{const all=$('#searchRes')._all||[];if(e.key==='ArrowDown'){sIdx=Math.min(sIdx+1,all.length-1);sRender();e.preventDefault()}else if(e.key==='ArrowUp'){sIdx=Math.max(sIdx-1,0);sRender();e.preventDefault()}else if(e.key==='Enter'&&all[sIdx]){pickS(all[sIdx].id)}else if(e.key==='Escape'){sInp.blur();$('#searchRes').classList.remove('show')}};
 $('#searchRes').onclick=e=>{const b=e.target.closest('[data-s]');if(b)pickS(b.dataset.s)};
-function pickS(id){const v=sInp.value;sInp.value='';$('#searchRes').classList.remove('show');sInp.blur();if(id==='__chat'){curConv='console';go('chat');sendChat(v)}else go(id)}
+function pickS(id){const v=sInp.value;sInp.value='';$('#searchRes').classList.remove('show');sInp.blur();if(id==='__chat'){curConv='console';go('chat');sendChat(v)}else if(id.startsWith('__conv:')){const c=S_CONV.list.find(x=>'__conv:'+x.conversationId===id);if(c)lntGo(c)}else go(id)}
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();sInp.focus()}if(e.key==='Escape'){closeModal()}});
 
 /* init */
