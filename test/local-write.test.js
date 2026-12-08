@@ -194,7 +194,7 @@ test('server: an old bridge that does not know the tool gets a clear update mess
     const t = lb.startTurn(user, null, 'main', { write: true });
     const r = await lb.handleMcp({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'local_move', arguments: { session: t.key, from: 'C:\\a.pdf', to: 'C:\\b.pdf' } } });
     assert.match(r.result.content[0].text, /versi lama.*memperbarui Reddie Bridge/);
-    assert.strictEqual(lb.overview(user).bridgeVersion, '1.2.0');
+    assert.strictEqual(lb.overview(user).bridgeVersion, '1.3.0');
   } finally {
     running = false; lb.revoke(user, deviceId); await loop.catch(() => {}); lb.close();
   }

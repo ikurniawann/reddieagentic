@@ -83,6 +83,7 @@ riwayat tersimpan di server, dan agent yang benar-benar membantu kerja tim.
 | [EPIC-069](EPIC-069-catatan-jempol-ulangi-delegasi.md) | Phase 4 | Catatan jempol turun jadi peraturan, ulangi bagian delegasi | P2 | ready-for-qa |
 | [EPIC-070](EPIC-070-ringkasan-pagi.md) | Phase 4 | Ringkasan pagi untuk pemilik | P2 | ready-for-qa |
 | [EPIC-071](EPIC-071-menunggu-cari-izin-hp-delegasi-rutin.md) | Phase 4 | Menunggu Kamu, cari percakapan, izin dari HP, delegasi rutin | P2 | ready-for-qa |
+| [EPIC-072](EPIC-072-halaman-agent-di-tempat-pilih-folder.md) | Phase 4 | Halaman agent tanpa pindah halaman, pilih folder PC dengan menjelajah | P2 | ready-for-qa |
 
 **Definition of MVP:** selesainya EPIC-000 → EPIC-002.
 

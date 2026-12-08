@@ -63,8 +63,9 @@ function llcDevice(d){
     ${llcPermsBox(d)}
     <div class="field" style="margin-top:18px"><label>Folder yang boleh dipakai agent</label>
       ${(d.folders.length?d.folders:[]).map((f,k)=>`<div class="cmd" style="margin-bottom:6px;background:var(--surface-2);color:var(--text)"><code style="white-space:normal;word-break:break-all">${esc(f)}</code><button data-llc-rmf="${d.id}:${k}" title="Hapus folder">${ic('trash',15)}</button></div>`).join('')||'<div class="hint" style="margin-bottom:8px">Belum ada folder. Agent tidak bisa membaca apa pun di PC ini.</div>'}
-      <div class="row" style="gap:8px;margin-top:8px"><input class="inp mono" id="llcNew${d.id}" placeholder="${d.os==='win'?'C:\\Users\\nama\\Documents\\Kantor':'/Users/nama/Documents/Kantor'}" style="flex:1"><button class="btn btn-line btn-sm" data-llc-addf="${d.id}">${ic('plus',14)}Tambah</button></div>
-      <div class="hint" style="margin-top:6px">Tulis path lengkap seperti di PC itu. Seluruh disk atau folder home tidak bisa diizinkan; file tersembunyi, .env, dan kunci (.pem, .key, id_rsa) selalu ditolak.</div></div>
+      <div class="row" style="gap:8px;margin-top:8px"><input class="inp mono" id="llcNew${d.id}" placeholder="${d.os==='win'?'C:\\Users\\nama\\Documents\\Kantor':'/Users/nama/Documents/Kantor'}" style="flex:1;min-width:0"><button class="btn btn-line btn-sm" data-llc-addf="${d.id}">${ic('plus',14)}Tambah</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn btn-red btn-sm" data-llc-pick="${d.id}" style="flex:0 0 auto" ${d.online?'':'disabled'}>${ic('folder',14)}Pilih folder dari PC ini</button></div>
+      <div class="hint" style="margin-top:6px">${d.online?'Jelajahi folder di PC itu lalu pilih, atau tulis path lengkapnya.':'PC ini offline, jadi foldernya belum bisa dijelajahi. Kamu tetap bisa menulis path lengkapnya.'} Seluruh disk atau folder home tidak bisa diizinkan; file tersembunyi, .env, dan kunci (.pem, .key, id_rsa) selalu ditolak.</div></div>
   </div>`;
 }
 // An agent chip: its avatar in color when chosen, grey when not; "Semua agent" is a shadow.
@@ -188,11 +189,37 @@ function llcBind(){
     const [id,k]=b.dataset.llcRmf.split(':').map(Number);const d=LLC.data.devices.find(x=>x.id===id);if(!d)return;
     llcSaveFolders(id,d.folders.filter((_,j)=>j!==k));
   });
+  document.querySelectorAll('[data-llc-pick]').forEach(b=>b.onclick=()=>{LLP.data=null;llpOpen(Number(b.dataset.llcPick),'')});
   document.querySelectorAll('[data-llc-addf]').forEach(b=>b.onclick=()=>{
     const id=Number(b.dataset.llcAddf);const d=LLC.data.devices.find(x=>x.id===id);const inp=$('#llcNew'+id);
     const v=inp&&inp.value.trim();if(!d||!v)return;
     llcSaveFolders(id,[...d.folders,v]);
   });
+}
+/* EPIC-072: pick a folder by browsing the PC (folder names inside the home folder only). */
+const LLP={id:null,data:null,error:null,busy:false,seq:0};
+async function llpOpen(id,p){
+  const seq=++LLP.seq;LLP.id=id;LLP.busy=true;LLP.error=null;llpPaint();
+  try{const d=await liveApi('GET','/api/local/devices/'+id+'/dirs?path='+encodeURIComponent(p||''));if(seq!==LLP.seq)return;LLP.data=d}
+  catch(e){if(seq!==LLP.seq)return;LLP.error=e.message}
+  LLP.busy=false;llpPaint();
+}
+function llpPaint(){
+  const dev=(LLC.data&&LLC.data.devices||[]).find(x=>x.id===LLP.id);if(!dev)return;
+  const d=LLP.data,srv=(LLC.data&&LLC.data.server)||location.origin;
+  const has=d&&dev.folders.some(f=>f.replace(/[\\/]+$/,'').toLowerCase()===d.path.toLowerCase());
+  const body=LLP.error?`<div class="lad-att" style="color:var(--amber);margin:8px 0">${esc(LLP.error)}</div>${/Perbarui/.test(LLP.error)?`<p class="hint">Jalankan perintah ini di ${esc((LLC_OS[dev.os]||LLC_OS.linux).sh)} PC itu, lalu coba lagi:</p><div class="cmd"><code>${esc((LLC_OS[dev.os]||LLC_OS.linux).cmd(srv,'update'))}</code></div>`:''}`
+    :!d?'<div class="hint" style="padding:18px 0">Membaca folder di PC…</div>'
+    :`<div class="llp-path"><button class="btn btn-ghost btn-sm" id="llpUp" ${d.parent?'':'disabled'} aria-label="Naik satu folder"><span style="display:inline-flex;transform:rotate(180deg)">${ic('arrow',14)}</span>Naik</button><code title="${esc(d.path)}">${esc(d.path)}</code></div>
+      <div class="llp-list" ${LLP.busy?'aria-busy="true"':''}>${d.dirs.length?d.dirs.map((n,i)=>`<button class="llp-row" data-llp="${i}">${ic('folder',16)}<span>${esc(n)}</span>${ic('arrow',13)}</button>`).join(''):'<div class="hint" style="padding:14px 4px">Tidak ada folder di dalam sini.</div>'}</div>
+      ${d.truncated?'<p class="hint">Hanya 500 folder pertama yang ditampilkan.</p>':''}
+      <p class="hint" style="margin-top:10px">${d.home?'Folder pengguna sendiri tidak bisa diizinkan seluruhnya. Buka salah satu folder di dalamnya.':has?'Folder ini sudah diizinkan.':'Agent akan bisa mencari dan membaca file di folder ini dan semua folder di dalamnya.'}</p>`;
+  modal(`<h3>Pilih folder di ${esc(dev.name)}</h3><p class="sub">Hanya nama folder yang ditampilkan. Folder tersembunyi dan folder sistem tidak muncul.</p>${body}
+    <div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="llpGo" ${d&&!d.home&&!has&&!LLP.error&&!LLP.busy?'':'disabled'}>${ic('check',15)}Izinkan folder ini</button></div>`);
+  if(!d||LLP.error)return;
+  const up=$('#llpUp');if(up)up.onclick=()=>llpOpen(LLP.id,d.parent);
+  document.querySelectorAll('[data-llp]').forEach(b=>b.onclick=()=>llpOpen(LLP.id,d.path+(d.path.endsWith(d.sep)?'':d.sep)+d.dirs[Number(b.dataset.llp)]));
+  $('#llpGo').onclick=()=>{closeModal();llcSaveFolders(LLP.id,[...dev.folders,d.path])};
 }
 function liveLocalAfter(){
   llcBind();
