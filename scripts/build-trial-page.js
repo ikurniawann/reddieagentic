@@ -153,5 +153,9 @@ html = html.slice(0, lastScript) + fill + html.slice(lastScript);
 if (html.split('</head>').length !== 2) { console.error('expected exactly one </head>: the server places the visitor name there'); process.exit(1); }
 
 fs.mkdirSync(path.dirname(out), { recursive: true });
-fs.writeFileSync(out, html);
+// Written whole, then moved into place: a test or the server reading the page
+// while another build runs never sees half a file.
+const tmp = `${out}.${process.pid}.tmp`;
+fs.writeFileSync(tmp, html);
+fs.renameSync(tmp, out);
 console.log(`wrote ${path.relative(process.cwd(), out)} (${html.length} bytes, ${swaps.length} swaps)`);

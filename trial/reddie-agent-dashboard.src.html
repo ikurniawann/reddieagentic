@@ -322,6 +322,13 @@ button.org-n{cursor:pointer;transition:transform .15s,box-shadow .15s}button.org
   .org-n{flex-direction:row;width:100%;text-align:left;gap:12px;padding:10px 12px;border-top-width:1px;border-left:4px solid var(--c,var(--line-2))}
   .org-n .mas{width:44px;height:44px}.org-t{flex:1}.org-d{align-self:flex-start}.org-n em{flex-shrink:0}
 }
+.topic-row{display:flex;align-items:center;gap:2px}.topic-row>.conv{flex:1;min-width:0}
+.topic-more{width:32px;height:44px;border-radius:10px;color:var(--muted-2);font-size:18px;line-height:1;flex-shrink:0;opacity:.55}.topic-row:hover .topic-more,.topic-more:focus-visible{opacity:1}.topic-more:hover{background:var(--surface-2);color:var(--text)}.topic-more:focus-visible{outline:2px solid var(--red);outline-offset:-2px}
+.topic-dot{width:9px;height:9px;border-radius:50%;background:var(--red);flex-shrink:0;align-self:center}.conv.topic.new .t b>span{font-weight:800}.conv.topic.new .t small{color:var(--text)}
+.inbox-n{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;flex-shrink:0}.inbox-r.new small{color:var(--text);font-weight:600}
+.lai-cmd{border-color:var(--amber);max-width:520px}.lai-cmd code{max-height:140px;overflow:auto}
+[data-af][tabindex]:focus-visible{outline:2px solid var(--red);outline-offset:3px;border-radius:50%}
+@media (hover:none){.topic-more{opacity:1}}
 .chat.inboxed{display:none!important}
 .inbox{max-width:860px}.inbox-h{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}.inbox-h h2{font-size:24px;font-weight:800;letter-spacing:-.6px}
 .inbox-s{margin-left:auto;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--muted);min-width:0}
@@ -1777,6 +1784,13 @@ function upgradeModal(){
 }
 /* ================= GLOBAL EVENTS ================= */
 // A click on an agent's photo opens that agent's page, wherever the photo is shown.
+// EPIC-067: a photo that stands on its own (not inside a button) can be reached
+// with Tab and opened with Enter or Space.
+(function(){let q=0;const mark=()=>{q=0;document.querySelectorAll('[data-af]:not([data-afk])').forEach(el=>{el.dataset.afk='1';
+    if(el.closest('button,a,[role="button"],.lad-side'))return;el.tabIndex=0;el.setAttribute('role','link');el.setAttribute('aria-label','Buka halaman agent')})};
+  new MutationObserver(()=>{if(!q)q=requestAnimationFrame(mark)}).observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const f=e.target.closest&&e.target.closest('[data-af][tabindex]');if(!f||typeof LAD==='undefined')return;
+    e.preventDefault();closeModal();LAD.next={id:f.dataset.af,tab:'overview'};go('multi')})})();
 // Capture phase: the photo often sits inside a button that does something else.
 document.addEventListener('click',e=>{
   const f=e.target.closest&&e.target.closest('[data-af]');if(!f||typeof LAD==='undefined')return;
