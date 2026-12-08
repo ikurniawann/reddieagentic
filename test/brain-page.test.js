@@ -9,10 +9,15 @@ const { execFileSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
-test('Second Brain is a menu of the console and its page is built in', () => {
+test('Second Brain is a tab of Multi Agent, off the side menu, and its page is built in', () => {
   const SRC = read('trial/reddie-agent-dashboard.src.html');
-  assert.match(SRC, /\{id:'brain',t:'Second Brain',i:'cpu'\}/);
-  assert.match(SRC, /PAGES\.brain=\(\)=>typeof brainPage==='function'/);
+  // EPIC-066: the side menu no longer lists it; an old link lands on the tab.
+  assert.doesNotMatch(SRC, /\{id:'brain',t:'Second Brain'/);
+  assert.match(SRC, /PAGES\.brain=\(\)=>\{if\(TRIAL\.live&&typeof LMA!=='undefined'\)\{LMA\.tab='brain'/);
+  const M = read('trial/live-multi.js');
+  assert.match(M, /\['agents','Agent','users'\],\['structure','Agent Structure','grid'\],\['brain','Second Brain','cpu'\]/);
+  assert.match(M, /function lmaOrg\(\)/);
+  assert.match(M, /if\(p===n\)\{n\.loop=true;break\}/, 'agents naming each other do not loop the chart');
   execFileSync(process.execPath, ['scripts/build-trial-page.js', 'trial/reddie-agent-dashboard.src.html'], { cwd: ROOT, stdio: 'ignore' });
   const page = read('trial/console.html');
   assert.ok(page.includes('const BRN=(()=>{'));
@@ -25,7 +30,7 @@ test('the page keeps to its own names and never makes a script link', () => {
   assert.doesNotMatch(B, /function page\(/, 'the console owns the name "page"');
   assert.match(B, /\/\^\(https\?:\|mailto:\)\/i\.test\(raw\)\?`<a href=/, 'only web and mail links become links');
   assert.doesNotMatch(B, /<img[^>]*src="\$/, 'no images from file content');
-  assert.match(B, /if\(!page_on\(\)\|\|page!=='brain'\)\{running=false;return\}/, 'the animation stops off the page');
+  assert.match(B, /if\(!page_on\(\)\|\|!here\(\)\)\{running=false;return\}/, 'the animation stops off the tab');
 });
 
 // EPIC-057: layout v2 — the graph fills the stage; the side panel and the reader float over it.

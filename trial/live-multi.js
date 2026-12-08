@@ -19,12 +19,45 @@ function liveMultiPage(){
   const base={id:'',name:S.agent.name,role:'Executive Assistant · agent utama',color:S.agent.color,enabled:true,answers:LMA.baseAnswers};
   const tr=TRIAL.role==='trial',baseN=tr?0:1;
   const on=LMA.agents.filter(a=>a.enabled).length+baseN;
-  return `<div class="page-h"><div><h2>Multi Agent</h2><p>${LMA.agents.length+baseN} agent · ${on} aktif${tr?` · trial maks. ${(TRIAL.trial||{}).maxAgents||3} agent`:''}. Setiap agent punya nama, peran, dan instruksi sendiri.</p></div><div class="r">${lmaAdmin()?`<button class="btn btn-red" id="lmaAdd">${ic('plus')}Tambah Agent</button>`:''}</div></div>
+  const tabs=`<div class="tabs lma-tabs" role="tablist" aria-label="Bagian Multi Agent">${[['agents','Agent','users'],['structure','Agent Structure','grid'],['brain','Second Brain','cpu']].map(([k,t,i])=>`<button role="tab" aria-selected="${LMA.tab===k}" class="${LMA.tab===k?'on':''}" data-lma-tab="${k}">${ic(i,14)}${t}</button>`).join('')}</div>`;
+  const head=`<div class="page-h"><div><h2>Multi Agent</h2><p>${LMA.agents.length+baseN} agent · ${on} aktif${tr?` · trial maks. ${(TRIAL.trial||{}).maxAgents||3} agent`:''}. Setiap agent punya nama, peran, dan instruksi sendiri.</p></div><div class="r">${lmaAdmin()&&LMA.tab!=='brain'?`<button class="btn btn-red" id="lmaAdd">${ic('plus')}Tambah Agent</button>`:''}</div></div>${tabs}`;
+  if(LMA.tab==='brain')return head+`<div class="lma-brain">${typeof brainPage==='function'?brainPage():''}</div>`;
+  if(LMA.tab==='structure')return head+lmaOrg();
+  return `<div class="page-h" hidden><div><h2>Multi Agent</h2><p>${LMA.agents.length+baseN} agent · ${on} aktif${tr?` · trial maks. ${(TRIAL.trial||{}).maxAgents||3} agent`:''}. Setiap agent punya nama, peran, dan instruksi sendiri.</p></div><div class="r">${lmaAdmin()?`<button class="btn btn-red" id="lmaAdd">${ic('plus')}Tambah Agent</button>`:''}</div></div>${head}
   ${lmrCard()}
   ${lmapCard()}
   ${LMA.loaded?(tr&&!LMA.agents.length?`<div class="card empty">Belum ada agent. <button class="btn btn-red btn-sm" data-wizard="1">${ic('wand',14)}Buat lewat Setup Wizard</button></div>`:`<div class="grid g3">${tr?'':card(base,true)}${LMA.agents.map(a=>card(a,false)).join('')}</div>`):'<div class="card empty">Memuat agent…</div>'}`;
 }
-function lmaPaint(){if(page==='multi'){if(LAD.id){ladPaint();return}$('#content').innerHTML=liveMultiPage();lmaBind()}}
+// EPIC-066: Agent Structure. The chart is drawn from what each agent's profile
+// says: "Atasan langsung" naming another agent puts it under that agent, any
+// other name becomes a person, and an empty one hangs under the account owner.
+function lmaOrg(){
+  if(!LMA.loaded)return '<div class="card empty">Memuat agent…</div>';
+  const tr=TRIAL.role==='trial',norm=s=>String(s||'').trim().toLowerCase();
+  const owner={kind:'owner',name:TRIAL.name||'Pemilik akun',kids:[]};
+  const nodes=[...(tr?[]:[{kind:'agent',id:'main',base:true,a:{id:'',name:S.agent.name,role:'Agent utama',color:S.agent.color,enabled:true},kids:[]}]),
+    ...LMA.agents.map(a=>({kind:'agent',id:a.id,a,sup:String(a.supervisor||'').trim(),kids:[]}))];
+  const byName=new Map();nodes.forEach(n=>{const k=norm(n.a.name);if(k&&!byName.has(k))byName.set(k,n)});
+  nodes.forEach(n=>{const p=n.sup?byName.get(norm(n.sup)):null;n.up=p&&p!==n?p:null});
+  // two agents that name each other would loop: both go back under the owner
+  nodes.forEach(n=>{let p=n.up,i=0;while(p&&i++<nodes.length){if(p===n){n.loop=true;break}p=p.up}});
+  const people=new Map();let unset=0;
+  for(const n of nodes){
+    if(n.up&&!n.loop&&!n.up.loop){n.up.kids.push(n);continue}
+    if(n.base||!n.sup||n.loop||norm(n.sup)===norm(owner.name)){owner.kids.push(n);if(!n.base&&!n.sup)unset++;continue}
+    const k=norm(n.sup);if(!people.has(k)){const p={kind:'person',name:n.sup,kids:[]};people.set(k,p);owner.kids.push(p)}
+    people.get(k).kids.push(n);
+  }
+  const box=n=>n.kind==='agent'
+    ?`<button class="org-n" data-lma-open="${n.id}" style="--c:${esc(n.a.color||'var(--red)')}" title="Buka halaman ${esc(n.a.name)}"><span class="mas">${agentFace(n.a,n.a.enabled?'happy':'sleep')}</span><span class="org-t"><b>${esc(n.a.name)}</b><small>${esc(n.a.role||'Agent')}</small>${n.a.department?`<i class="org-d">${esc(n.a.department)}</i>`:''}</span><em class="${n.a.enabled?'on':''}">${n.a.enabled?'Aktif':'Istirahat'}</em></button>`
+    :`<div class="org-n ${n.kind}"><span class="org-i">${ic(n.kind==='owner'?'key':'users',18)}</span><span class="org-t"><b>${esc(n.name)}</b><small>${n.kind==='owner'?'Pemilik akun':'Atasan (bukan agent)'}</small></span></div>`;
+  const tree=n=>`<li>${box(n)}${n.kids.length?`<ul>${n.kids.map(tree).join('')}</ul>`:''}</li>`;
+  const loops=nodes.filter(n=>n.loop).length;
+  return `<div class="card org-card"><div class="card-h"><h3>Agent Structure</h3><span class="hint">${nodes.length} agent</span></div>
+    <div class="org-wrap"><ul class="org">${tree(owner)}</ul></div>
+    <p class="hint org-note">Bagan ini mengikuti isian <b>Atasan langsung</b> di halaman agent (tab Profil). Tulis nama agent lain supaya agent itu muncul di bawahnya.${unset?` ${unset} agent belum punya atasan, jadi tampil langsung di bawah pemilik akun.`:''}${loops?` ${loops} agent saling menunjuk sebagai atasan; perbaiki isiannya.`:''}</p></div>`;
+}
+function lmaPaint(){if(page==='multi'){if(LAD.id){ladPaint();return}if(LMA.tab==='brain'&&$('#brnApp'))return;$('#content').innerHTML=liveMultiPage();lmaBind()}}
 async function lmaReload(){try{await lmaLoad()}catch(e){LMA.loaded=true;toast(e.message)}await Promise.all([lmaCapsLoad(),lmrLoad()]);lmaPaint();lmapRefresh()}
 // EPIC-060: capabilities an agent asked for. The agent cannot switch anything
 // on itself; approving here runs the same switch as the console.
@@ -177,6 +210,8 @@ function lmaDelete(a){
 }
 function lmaBind(){
   const all=s=>document.querySelectorAll(s);
+  all('[data-lma-tab]').forEach(b=>b.onclick=()=>{if(LMA.tab===b.dataset.lmaTab)return;LMA.tab=b.dataset.lmaTab;$('#content').innerHTML=liveMultiPage();lmaBind()});
+  const brn=$('#brnApp');if(brn&&LMA.tab==='brain'&&!brn.dataset.on&&typeof brainAfter==='function'){brn.dataset.on='1';brainAfter()}
   all('[data-lma-on]').forEach(el=>el.onchange=async()=>{
     try{await liveApi('PATCH','/api/console-agents/'+el.dataset.lmaOn,{enabled:el.checked});toast(el.checked?'Agent diaktifkan':'Agent diistirahatkan')}catch(e){toast(e.message)}lmaReload()});
   all('[data-lma-chat]').forEach(b=>b.onclick=()=>livePick(b.dataset.lmaChat||''));
@@ -189,7 +224,7 @@ function lmaBind(){
   const add=$('#lmaAdd');if(add)add.onclick=()=>lmaModal(null);
   all('[data-lmr-ok]').forEach(b=>b.onclick=()=>lmrDecide(b.dataset.lmrOk,true));
   all('[data-lmr-no]').forEach(b=>b.onclick=()=>lmrDecide(b.dataset.lmrNo,false));
-  lmapBind();
+  if(LMA.tab==='agents')lmapBind();
 }
 function liveMultiAfter(){if(LAD.id){ladBind();ladLoad();if(LAD.tab==='pekerjaan')lajLoad();if(LAD.tab==='akses')lauLoad();if(LAD.tab==='cara')lawLoad()}else lmaBind();lmaReload()}
 
