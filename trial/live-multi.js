@@ -23,7 +23,7 @@ function liveMultiPage(){
   const head=`<div class="page-h"><div><h2>Multi Agent</h2><p>${LMA.agents.length+baseN} agent · ${on} aktif${tr?` · trial maks. ${(TRIAL.trial||{}).maxAgents||3} agent`:''}. Setiap agent punya nama, peran, dan instruksi sendiri.</p></div><div class="r">${lmaAdmin()&&LMA.tab!=='brain'?`<button class="btn btn-red" id="lmaAdd">${ic('plus')}Tambah Agent</button>`:''}</div></div>${tabs}`;
   if(LMA.tab==='brain')return head+`<div class="lma-brain">${typeof brainPage==='function'?brainPage():''}</div>`;
   if(LMA.tab==='structure')return head+lmaOrg();
-  return `<div class="page-h" hidden><div><h2>Multi Agent</h2><p>${LMA.agents.length+baseN} agent · ${on} aktif${tr?` · trial maks. ${(TRIAL.trial||{}).maxAgents||3} agent`:''}. Setiap agent punya nama, peran, dan instruksi sendiri.</p></div><div class="r">${lmaAdmin()?`<button class="btn btn-red" id="lmaAdd">${ic('plus')}Tambah Agent</button>`:''}</div></div>${head}
+  return `${head}
   ${lmrCard()}
   ${lmapCard()}
   ${LMA.loaded?(tr&&!LMA.agents.length?`<div class="card empty">Belum ada agent. <button class="btn btn-red btn-sm" data-wizard="1">${ic('wand',14)}Buat lewat Setup Wizard</button></div>`:`<div class="grid g3">${tr?'':card(base,true)}${LMA.agents.map(a=>card(a,false)).join('')}</div>`):'<div class="card empty">Memuat agent…</div>'}`;
@@ -53,7 +53,7 @@ function lmaOrg(){
     :`<div class="org-n ${n.kind}"><span class="org-i">${ic(n.kind==='owner'?'key':'users',18)}</span><span class="org-t"><b>${esc(n.name)}</b><small>${n.kind==='owner'?'Pemilik akun':'Atasan (bukan agent)'}</small></span></div>`;
   const tree=n=>`<li>${box(n)}${n.kids.length?`<ul>${n.kids.map(tree).join('')}</ul>`:''}</li>`;
   const loops=nodes.filter(n=>n.loop).length;
-  return `<div class="card org-card"><div class="card-h"><h3>Agent Structure</h3><span class="hint">${nodes.length} agent</span></div>
+  return `<div class="card org-card">
     <div class="org-wrap"><ul class="org">${tree(owner)}</ul></div>
     <p class="hint org-note">Bagan ini mengikuti isian <b>Atasan langsung</b> di halaman agent (tab Profil). Tulis nama agent lain supaya agent itu muncul di bawahnya.${unset?` ${unset} agent belum punya atasan, jadi tampil langsung di bawah pemilik akun.`:''}${loops?` ${loops} agent saling menunjuk sebagai atasan; perbaiki isiannya.`:''}</p></div>`;
 }
