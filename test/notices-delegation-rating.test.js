@@ -9,6 +9,7 @@ const auth = require('../lib/auth');
 const { createAgentJobs } = require('../lib/agent-jobs');
 const { createAgentDetail } = require('../lib/agent-detail');
 const { createOwnerNotices } = require('../lib/owner-notices');
+const { createOwnerDigest } = require('../lib/owner-digest');
 const { createAgentDelegations, parsePlan } = require('../lib/agent-delegations');
 
 const wait = (ms = 30) => new Promise((r) => setTimeout(r, ms));
@@ -177,6 +178,46 @@ test('notices: later() asks again before it speaks; opening the conversation mar
   await until(() => notices.list(user).unread === 1);
   notices.readConversation(user.id, 'c9');
   assert.strictEqual(notices.list(user).unread, 0);
+});
+
+test('morning digest (EPIC-070): counts yesterday from recorded rows, goes out once at the set time, stays quiet on an empty day', async () => {
+  const { db, user, other, notices, sent, clock } = await setup({ reply: () => ({ role: 'assistant', content: 'x' }) });
+  const digest = createOwnerDigest({ db, notices, now: () => clock.t });
+  const wib = (s) => Date.parse(s + ':00+07:00');
+  const y = wib('2026-12-07T10:00');
+  db.prepare("INSERT INTO conversations (id, user_id, agent_id, title, created_at, updated_at, read_at) VALUES ('d1', ?, 'reddie', 't', ?, ?, ?)").run(user.id, y, y, y - 1);
+  db.prepare("INSERT INTO messages (conversation_id, role, content, created_at) VALUES ('d1', 'user', 'halo', ?), ('d1', 'assistant', 'hai', ?)").run(y, y + 1);
+  const run = db.prepare('INSERT INTO agent_runs (user_id, persona_id, schedule_id, title, status, error, started_at, finished_at) VALUES (?, NULL, NULL, ?, ?, NULL, ?, ?)');
+  run.run(user.id, 'Rekap', 'done', y, y); run.run(user.id, 'Kirim laporan', 'error', y, y);
+  run.run(user.id, 'Hari ini', 'done', wib('2026-12-08T01:00'), wib('2026-12-08T01:00'));   // today: not yesterday's
+  db.prepare("INSERT INTO agent_delegations (user_id, goal, status, created_at, finished_at) VALUES (?, 'g', 'done', ?, ?)").run(user.id, y, y);
+  db.prepare("INSERT INTO capability_requests (id, workspace, user_id, agent, option, title, status, created_at) VALUES ('cr_1', 'team', ?, 'main', 'web', 'Internet', 'pending', ?)").run(user.id, y);
+  assert.deepStrictEqual(digest.compute(user.id, wib('2026-12-08T07:00')), { date: '2026-12-07', answers: 1, done: 1, failed: 1, failedTitles: ['Kirim laporan'],
+    delegationsDone: 1, delegationsFailed: 0, requests: 1, unread: 1 });
+  assert.strictEqual(digest.compose({ answers: 0, done: 0, failed: 0, failedTitles: [], delegationsDone: 0, delegationsFailed: 0, requests: 0, unread: 0 }), null);
+
+  clock.t = wib('2026-12-08T06:59');
+  assert.strictEqual(digest.tick(), 0, 'not yet seven');
+  clock.t = wib('2026-12-08T07:00');
+  assert.strictEqual(digest.tick(), 1, 'the owner with work gets one; the idle account gets none');
+  assert.strictEqual(digest.tick(), 0, 'once a day');
+  await wait();
+  const n = notices.list(user).notices[0];
+  assert.deepStrictEqual([n.kind, n.title], ['digest', 'Ringkasan kemarin: 1 jawaban, 1 pekerjaan selesai, 1 gagal, 1 delegasi']);
+  assert.strictEqual(n.body, 'Gagal: "Kirim laporan". Menunggu kamu: 1 permintaan kemampuan, 1 percakapan belum dibuka.');
+  assert.strictEqual(sent.length, 1);
+  assert.strictEqual(notices.list(other).notices.length, 0);
+
+  // prefs: off, and another time; a server that comes up too late skips the day
+  assert.deepStrictEqual([notices.list(user).digest, notices.list(user).digestTime], [true, '07:00']);
+  assert.throws(() => notices.setPrefs(user, { digestTime: '7 pagi' }), /JJ:MM/);
+  assert.throws(() => notices.setPrefs(user, {}), /tidak ada pengaturan/);
+  assert.strictEqual(notices.setPrefs(user, { digestTime: '09:30' }).digestTime, '09:30');
+  clock.t = wib('2026-12-09T09:29'); assert.strictEqual(digest.tick(), 0);
+  clock.t = wib('2026-12-09T14:00'); assert.strictEqual(digest.tick(), 0, 'more than four hours late: skipped, not sent in the afternoon');
+  clock.t = wib('2026-12-10T09:30'); notices.setPrefs(user, { digest: false });
+  assert.strictEqual(digest.tick(), 0, 'switched off');
+  assert.strictEqual(notices.list(user).outside, true, 'the other switch is untouched');
 });
 
 test('HTTP: rating an answer, taking it back, and Kinerja counts it; notices and delegations answer per user', async () => {

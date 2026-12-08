@@ -81,6 +81,7 @@ riwayat tersimpan di server, dan agent yang benar-benar membantu kerja tim.
 | [EPIC-067](EPIC-067-belum-dibaca-topik-izin-perintah.md) | Phase 4 | Belum dibaca, opsi topik, izin perintah, foto via keyboard | P2 | ready-for-qa |
 | [EPIC-068](EPIC-068-notifikasi-delegasi-rating.md) | Phase 4 | Notifikasi pemilik, delegasi Agent Structure, jempol jawaban | P2 | ready-for-qa |
 | [EPIC-069](EPIC-069-catatan-jempol-ulangi-delegasi.md) | Phase 4 | Catatan jempol turun jadi peraturan, ulangi bagian delegasi | P2 | ready-for-qa |
+| [EPIC-070](EPIC-070-ringkasan-pagi.md) | Phase 4 | Ringkasan pagi untuk pemilik | P2 | ready-for-qa |
 
 **Definition of MVP:** selesainya EPIC-000 → EPIC-002.
 
