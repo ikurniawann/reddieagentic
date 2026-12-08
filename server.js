@@ -1052,6 +1052,12 @@ function handleLocalApi(req, res, user, urlNoQuery, reqUrl) {
       done(() => localBridge.newPairCode(user, body.agents === undefined ? null : body.agents, localAgentChoices(user)));
     });
   }
+  const dm = /^\/api\/local\/devices\/(\d+)\/dirs$/.exec(urlNoQuery);
+  if (dm && req.method === 'GET') {
+    req.resume();
+    return localBridge.consoleDirs(user, dm[1], String(reqUrl.searchParams.get('path') || '').slice(0, 400))
+      .then((r) => sendJson(res, 200, r), (e) => sendJson(res, e.status || 500, { error: e.status ? e.message : 'internal error' }));
+  }
   const m = /^\/api\/local\/devices\/(\d+)(\/folders|\/agents|\/perms)?$/.exec(urlNoQuery);
   if (m && m[2] && req.method === 'PUT') {
     return readBody(req, 16 * 1024, (raw) => {

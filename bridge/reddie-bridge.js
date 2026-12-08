@@ -27,7 +27,7 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const SERVER = process.env.REDDIE_SERVER || '__REDDIE_SERVER__';
 const DIR = process.env.REDDIE_HOME || path.join(os.homedir(), '.reddie');
 const CONFIG = path.join(DIR, 'config.json');
@@ -195,6 +195,22 @@ function list(args) {
   if (!fs.statSync(real).isDirectory()) throw new Error('bukan folder');
   const items = fs.readdirSync(real, { withFileTypes: true }).filter((d) => !deniedName(d.name));
   return { path: real, total: items.length, items: items.slice(0, MAX_LIST).map((d) => entry(real, d)), truncated: items.length > MAX_LIST || undefined };
+}
+
+// For the owner picking a folder in the console (never an agent tool): the
+// names of the folders inside one folder of this user's home. No files, no
+// hidden or denied names, nothing outside home.
+function dirs(args) {
+  const home = fs.realpathSync(os.homedir());
+  let real;
+  try { real = fs.realpathSync(args.path ? path.resolve(expand(String(args.path))) : home); } catch (e) { throw new Error('folder tidak ditemukan'); }
+  if (!inside(home, real)) throw new Error('di luar folder pengguna');
+  const rel = path.relative(home, real);
+  if (rel && rel.split(path.sep).some(deniedName)) throw new Error('folder ini tidak bisa dipilih');
+  if (!fs.statSync(real).isDirectory()) throw new Error('bukan folder');
+  const names = fs.readdirSync(real, { withFileTypes: true }).filter((d) => d.isDirectory() && !deniedName(d.name)).map((d) => d.name).sort((a, b) => a.localeCompare(b));
+  const atHome = norm(real) === norm(home);
+  return { path: real, sep: path.sep, home: atHome, parent: atHome ? null : path.dirname(real), dirs: names.slice(0, MAX_LIST), truncated: names.length > MAX_LIST || undefined };
 }
 
 function search(args) {
@@ -501,7 +517,7 @@ const browserTools = {
   })
 };
 
-const TOOLS = { list, search, read, copy, write, move, remove, ...browserTools };
+const TOOLS = { list, dirs, search, read, copy, write, move, remove, ...browserTools };
 
 /* ── machine info for the console ── */
 

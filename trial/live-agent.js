@@ -15,6 +15,9 @@ async function ladLoad(){
   try{const d=await liveApi('GET','/api/console-agents/detail/'+encodeURIComponent(id)+'?days='+LAD.days);if(seq!==LAD.seq||LAD.id!==id)return;LAD.data=d}
   catch(e){if(seq!==LAD.seq)return;toast(e.message);if(!LAD.data){ladClose();return}}
   ladPaint();
+  // Tabs that keep their own list load it once the agent is known.
+  if(LAD.tab==='jadwal'&&LAS.id!==id)lasLoad();
+  if(LAD.tab==='pengetahuan'&&LAK.id!==id)lakLoad();
 }
 function ladPaint(){if(page==='multi'&&LAD.id){$('#content').innerHTML=ladPage();ladBind()}}
 function ladWhen(ms){
@@ -50,12 +53,13 @@ function ladOverview(d){
   <div class="card lad-hero"><div><h3>${ic('spark',20)} ${greet}, ${esc(TRIAL.first)}.</h3><p>${esc(say)}</p></div></div>
   ${left?`<button class="lad-setupline" data-lad-tab="${(c.items.find(i=>!i.done&&i.tab)||{}).tab||'profil'}"><span class="lad-prog"><i style="width:${c.percent}%"></i></span><b>${c.percent}%</b><span>Siapkan ${esc(a.name)}: ${esc((c.items.find(i=>!i.done)||{}).label||'')}${left>1?` dan ${left-1} lainnya`:''}</span>${ic('arrow',14)}</button>`:''}
   <div class="lad-stats lad-gap">${st('doc','red',d.today.length,'Tugas hari ini','pekerjaan')}${st('check','green',done,'Selesai','pekerjaan')}${st('shield','amber',pend,'Butuh persetujuan','akses')}${st('clock','red',d.stats.schedules,'Tugas rutin aktif','jadwal')}</div>
+  ${ladWaitCard()}
+  <div class="lad-quick lad-gap">${[['pekerjaan','plus','Berikan tugas','Sekali jalan, sekarang atau nanti'],['jadwal','clock','Atur jadwal','Tugas rutin agent ini'],['pengetahuan','upload','Unggah file','Bahan yang boleh dibaca agent'],['cara','doc','Tulis SOP','Prosedur yang harus diikuti']].map(([t,i,l,sub])=>`<button class="lad-q" data-lad-tab="${t}"><span class="lad-ico red">${ic(i,16)}</span><span><b>${l}</b><small>${sub}</small></span></button>`).join('')}</div>
   <div class="grid g-main lad-gap"><div class="card"><div class="card-h"><h3>Pekerjaan hari ini</h3><div class="r"><button class="btn btn-ghost btn-sm" data-lad-tab="pekerjaan">Lihat semua</button></div></div>
     ${d.today.length?d.today.map(t=>`<div class="list-row"><span class="lad-check ${t.state}">${t.state==='done'?ic('check',13):t.state==='error'?ic('x',13):''}</span><div class="t"><b class="${t.state==='done'?'lad-done':''}">${esc(t.title)}</b><small>${esc(t.time.replace(':','.'))} · ${state[t.state][1]}${t.error?' · '+esc(t.error):''}</small></div>${t.state==='done'?'':`<span class="chip ${state[t.state][0]}">${state[t.state][1]}</span>`}</div>`).join(''):`<div class="hint">${d.schedulesAvailable?'Tidak ada pekerjaan untuk hari ini.':'Belum ada tugas untuk hari ini. Beri tugas lewat tab Pekerjaan.'}</div>`}</div>
    <div class="grid" style="align-content:start"><div class="card"><div class="card-h"><h3>Aktivitas terbaru</h3><div class="r"><button class="btn btn-ghost btn-sm" data-lad-tab="kinerja">Lihat semua</button></div></div>
       ${d.activity.length?d.activity.slice(0,4).map(ladActRow).join(''):'<div class="hint">Belum ada aktivitas tercatat.</div>'}</div>
-    <div class="card lad-ask"><b>${ic('spark',16)} Ingin mendelegasikan pekerjaan?</b><p class="hint">Cukup beri tahu ${esc(a.name)} lewat chat, misalnya:</p>
-      <form class="lad-askbox" id="ladAsk"><input class="inp" id="ladAskInp" maxlength="300" placeholder="Setiap Jumat, buat laporan penjualan mingguan." ${a.enabled?'':'disabled'} aria-label="Pesan untuk ${esc(a.name)}"><button class="btn btn-red" type="submit" aria-label="Buka chat" ${a.enabled?'':'disabled'}>${ic('arrow',16)}</button></form></div></div></div>`;
+    ${laqCard(a)}</div></div></div>`;
 }
 function ladProfil(d){
   const a=d.agent;
@@ -64,15 +68,155 @@ function ladProfil(d){
    <div class="card"><div class="card-h"><h3>Struktur</h3></div>${a.editable?`<div class="field"><label>Atasan langsung</label><input class="inp" id="ladSup" maxlength="60" value="${esc(a.supervisor||'')}" placeholder="Misalnya CEO"></div><div class="field"><label>Departemen</label><input class="inp" id="ladDep" maxlength="60" value="${esc(a.department||'')}" placeholder="Misalnya Executive Office"></div><button class="btn btn-line btn-sm" id="ladInfoSave">${ic('check',14)}Simpan</button>`:`<div class="hint">${a.id==='main'?'Agent utama tim diatur oleh admin server.':'Hanya admin yang bisa mengubah agent ini.'}</div>`}</div></div>
   <div class="card lad-gap"><div class="card-h"><h3>Instruksi kerja</h3></div>${a.persona?`<div class="lad-pre">${esc(a.persona)}</div>`:`<div class="hint">${a.id==='main'?'Instruksi agent utama tersimpan di server.':'Belum ada instruksi. Klik Ubah profil untuk menulisnya.'}</div>`}</div>`;
 }
+/* What waits for the owner on this agent (EPIC-071 list, filtered). */
+function ladWaitCard(){
+  const items=(typeof LWT!=='undefined'&&LWT.items||[]).filter(x=>(x.agent||'main')===LAD.id);if(!items.length)return '';
+  const canAllow=TRIAL.role==='admin'||TRIAL.role==='trial';
+  return `<div class="card lad-gap lad-warn"><div class="card-h"><h3>Menunggu kamu</h3><p>${items.length} hal</p></div>${items.slice(0,4).map(x=>{const i=LWT.items.indexOf(x);const[ico,,label]=LWT_KIND[x.kind]||['bell','',''];
+    return `<div class="list-row lmr-row"><span class="lad-ico amber">${ic(ico,15)}</span><div class="t"><b>${esc(x.title)}</b><small>${esc(label)}${x.body?' · '+esc(String(x.body).slice(0,120)):''}</small></div><div class="lmr-act">${x.kind==='approval'&&canAllow?`<button class="btn btn-red btn-sm" data-ladw-ap="once" data-i="${i}">Izinkan sekali</button><button class="btn btn-line btn-sm" data-ladw-ap="deny" data-i="${i}">Tolak</button>`:x.kind==='request'?`<button class="btn btn-line btn-sm" data-lad-tab="akses">Lihat</button>`:x.conversationId?`<button class="btn btn-line btn-sm" data-ladw-read="${i}">Lihat jawaban</button>`:''}</div></div>`}).join('')}</div>`;
+}
+/* Ask from the Overview: the answer comes back here, no page change. */
+const LAQ={id:null,cid:null,q:'',busy:false,answer:null,error:null,approval:null,t:0};
+function laqCard(a){
+  const mine=LAQ.id===LAD.id,canAllow=TRIAL.role==='admin'||TRIAL.role==='trial';
+  const body=mine&&LAQ.busy?`<div class="laq-q">${esc(LAQ.q)}</div>${LAQ.approval?`<div class="laq-wait"><b>${ic('shield',14)} ${esc(a.name)} minta izin menjalankan perintah</b><code>${esc(LAQ.approval.command)}</code>${canAllow?`<div class="row" style="gap:8px;margin-top:8px"><button class="btn btn-red btn-sm" data-laq-ap="once">Izinkan sekali</button><button class="btn btn-line btn-sm" data-laq-ap="deny">Tolak</button></div>`:'<small class="hint">Hanya admin yang bisa mengizinkan. Tanpa jawaban, perintah ditolak.</small>'}</div>`:`<div class="laq-wait" role="status"><span class="laq-dots"><i></i><i></i><i></i></span>${esc(a.name)} sedang mengerjakan…</div>`}`
+    :mine&&(LAQ.answer||LAQ.error)?`<div class="laq-q">${esc(LAQ.q)}</div><div class="laq-a ${LAQ.error?'err':''}">${LAQ.error?esc(LAQ.error):`<div class="md">${liveMd(LAQ.answer)}</div>`}</div><div class="row" style="gap:8px;margin:10px 0 12px;flex-wrap:wrap">${LAQ.cid?`<button class="btn btn-line btn-sm" data-laq-chat>${ic('chat',13)}Lanjutkan di chat</button>`:''}${LAQ.answer?`<button class="btn btn-ghost btn-sm" data-laq-copy>${ic('copy',13)}Salin</button>`:''}</div>`
+    :`<p class="hint">Tulis di sini. Jawabannya muncul di halaman ini.</p>`;
+  return `<div class="card lad-ask" id="laqBox"><b>${ic('spark',16)} Tanya atau minta ${esc(a.name)}</b>${body}
+    ${mine&&LAQ.busy?'':`<form class="lad-askbox" id="ladAsk"><input class="inp" id="ladAskInp" maxlength="2000" placeholder="${mine&&LAQ.cid?'Lanjutkan pertanyaanmu':'Rangkum pekerjaan minggu ini.'}" ${a.enabled?'':'disabled'} aria-label="Pesan untuk ${esc(a.name)}"><button class="btn btn-red" type="submit" aria-label="Kirim" ${a.enabled?'':'disabled'}>${ic('send',16)}</button></form>`}</div>`;
+}
+function laqPaint(){const b=$('#laqBox');if(b&&LAD.data&&LAD.tab==='overview'&&page==='multi'){b.outerHTML=laqCard(LAD.data.agent);laqBind()}}
+function laqBind(){
+  const ask=$('#ladAsk');if(ask)ask.onsubmit=e=>{e.preventDefault();const v=$('#ladAskInp').value.trim();if(v)laqSend(v)};
+  document.querySelectorAll('[data-laq-chat]').forEach(b=>b.onclick=()=>lntGo({conversationId:LAQ.cid,agent:LAQ.id}));
+  document.querySelectorAll('[data-laq-copy]').forEach(b=>b.onclick=()=>copyText(LAQ.answer));
+  document.querySelectorAll('[data-laq-ap]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await liveApi('POST','/api/conversations/'+LAQ.cid+'/approval',{choice:b.dataset.laqAp});LAQ.approval=null}catch(e){toast(e.message)}laqPaint()});
+}
+async function laqSend(text){
+  const id=LAD.id;clearTimeout(LAQ.t);
+  Object.assign(LAQ,{cid:LAQ.id===id?LAQ.cid:null,id,q:text,busy:true,answer:null,error:null,approval:null});laqPaint();
+  const watch=()=>{LAQ.t=setTimeout(async()=>{if(!LAQ.busy||LAQ.id!==id)return;
+    try{const d=await liveApi('GET','/api/conversations/'+LAQ.cid+'/messages');const ap=d.progress&&d.progress.approval||null;if(!!ap!==!!LAQ.approval){LAQ.approval=ap;laqPaint()}}catch(e){}
+    watch()},2500)};
+  try{
+    if(!LAQ.cid)LAQ.cid=(await liveApi('POST','/api/conversations',{agentId:TRIAL.agentId,personaId:id==='main'?null:id})).conversation.id;
+    watch();
+    const r=await liveApi('POST','/api/conversations/'+LAQ.cid+'/messages',{text});
+    if(LAQ.id!==id)return;
+    if(r.reply&&r.reply.role==='assistant')LAQ.answer=r.reply.content;else LAQ.error=(r.reply&&r.reply.content)||'Agent tidak menjawab.';
+    // Seen here: it should not wait as "belum dibuka".
+    liveApi('POST','/api/conversations/'+LAQ.cid+'/read').catch(()=>{});
+  }catch(e){if(LAQ.id!==id)return;LAQ.error=e.message}
+  clearTimeout(LAQ.t);LAQ.busy=false;LAQ.approval=null;laqPaint();
+  if(typeof lwtLoad==='function')lwtLoad();
+}
+/* ── Jadwal: this agent's routines, managed here ── */
+const LAS={id:null,rows:null,mode:null,key:null,full:false,error:null,seq:0,t:0};
+async function lasLoad(){
+  if(!LAD.data)return;
+  const seq=++LAS.seq,id=LAD.id;clearTimeout(LAS.t);
+  let rows=[],mode='none',key=null,full=false,error=null;
+  try{
+    if(TRIAL.role==='trial'){const d=await liveApi('GET','/api/schedules');mode='trial';full=(d.schedules||[]).length>=(d.max||3);
+      rows=(d.schedules||[]).filter(r=>(r.personaId||'main')===id).map(r=>({id:r.id,title:r.title,instruction:r.instruction,schedule:r.schedule,enabled:r.enabled,running:r.running,next:r.enabled?lsctWhen(r.next):'—',state:r.running?'running':r.last?r.last.status:'',error:r.last&&r.last.error,res:r.conversationId||null}))}
+    else if(id==='main'){const d=await liveApi('GET','/api/agent-config');const a=(d.agents||[]).find(x=>x.id===(LAD.data&&LAD.data.agent.folder))||(d.agents||[])[0];
+      if(a){mode='team';key=a.id;rows=(a.routines||[]).map(r=>({id:r.id,title:r.title,instruction:r.instruction,schedule:r.schedule,enabled:r.enabled,running:r.running,next:lschNext(r),state:lschState(r),error:r.lastReport&&r.lastReport.error,res:r.lastReport?r.lastReport.id:null}))}}
+  }catch(e){error=e.message}
+  if(seq!==LAS.seq||LAD.id!==id)return;
+  Object.assign(LAS,{id,rows,mode,key,full,error});
+  if(LAD.tab==='jadwal'&&page==='multi'){if(!document.querySelector('#modal.show'))ladPaint();
+    if(rows.some(r=>r.running))LAS.t=setTimeout(()=>{if(LAD.tab==='jadwal'&&page==='multi'&&LAD.id===id)lasLoad()},3000)}
+}
 function ladJadwal(d){
-  return ladHead('Jadwal','Tugas rutin yang dijalankan '+esc(d.agent.name)+' sendiri.',d.schedulesAvailable?`<button class="btn btn-red" data-lad-go="schedule">${ic('clock',15)}Kelola jadwal</button>`:'')+
-  `<div class="card">${d.schedules.length?d.schedules.map(s=>`<div class="list-row"><span class="chip">${esc(s.time.replace(':','.'))}</span><div class="t"><b>${esc(s.title)}</b><small>${ladSchedDays(s.days)}${s.last?' · terakhir '+ladWhen(s.last.at):''}${s.last&&s.last.status==='error'&&s.last.error?' · '+esc(s.last.error):''}</small></div><span class="chip ${!s.enabled?'':s.last&&s.last.status==='error'?'red':'green'}">${!s.enabled?'Mati':s.last&&s.last.status==='error'?'Gagal':'Aktif'}</span></div>`).join(''):`<div class="hint">${d.schedulesAvailable?'Belum ada jadwal untuk agent ini.':'Workspace tim belum punya jadwal per agent. Jadwal tim ada di halaman Schedule & Automation.'}</div>`}</div>`;
+  const a=d.agent,w=LAS.id===LAD.id?LAS:null,canAdd=w&&(w.mode==='trial'?!w.full:w.mode==='team'&&TRIAL.role==='admin');
+  const head=ladHead('Jadwal','Tugas rutin yang dijalankan '+esc(a.name)+' sendiri. Jam mengikuti WIB.',w&&w.mode!=='none'?`<button class="btn btn-red" id="lasAdd" ${canAdd&&a.enabled?'':'disabled'}>${ic('plus',15)}Jadwal baru</button>`:'');
+  if(!w)return head+'<div class="card empty">Memuat jadwal…</div>';
+  if(w.error)return head+`<div class="card"><div class="hint">Jadwal tidak bisa dimuat: ${esc(w.error)}</div></div>`;
+  if(w.mode==='none')return head+`<div class="card"><div class="hint" style="line-height:1.6">Di akun tim, jadwal rutin baru tersedia untuk agent utama. Untuk ${esc(a.name)}, beri tugas sekali jalan pada waktu tertentu, atau jadwalkan lewat atasannya dengan delegasi rutin.</div><div class="row" style="gap:8px;margin-top:12px"><button class="btn btn-line btn-sm" data-lad-tab="pekerjaan">${ic('check',14)}Berikan tugas</button></div></div>`;
+  const chip=r=>r.state==='running'?'<span class="chip amber">Berjalan…</span>':r.state==='done'?'<span class="chip green">Selesai</span>':r.state==='error'?`<span class="chip red" title="${esc(r.error||'')}">Gagal</span>`:'<span class="chip">Belum pernah</span>';
+  const edit=w.mode==='trial'||TRIAL.role==='admin';
+  return head+`<div class="card">${w.rows.length?w.rows.map(r=>`<div class="las-row"><div class="t"><b>${esc(r.title)}</b><small>${esc(r.schedule)} · berikutnya ${esc(r.next)}${r.state==='error'&&r.error?' · '+esc(r.error):''}</small></div>${chip(r)}
+      <div class="las-act">${r.res?`<button class="btn btn-line btn-sm" data-las-res="${r.id}">${ic('doc',13)}Hasil</button>`:''}${edit?`<button class="btn btn-line btn-sm" data-las-run="${r.id}" ${r.running?'disabled':''}>${ic('play',13)}Jalankan</button>${sw(r.enabled,`data-las-on="${r.id}" aria-label="Jadwal aktif"`)}<button class="btn btn-ghost btn-sm" data-las-del="${r.id}" aria-label="Hapus jadwal">${ic('trash',14)}</button>`:''}</div></div>`).join('')
+    :`<div class="hint">Belum ada jadwal untuk ${esc(a.name)}.${canAdd?' Klik Jadwal baru untuk membuat yang pertama.':w.mode==='team'?' Admin bisa membuatnya.':''}</div>`}</div>
+  ${w.mode==='trial'&&w.full?'<p class="hint" style="margin-top:14px">Kuota jadwal akun trial sudah penuh. Hapus satu jadwal untuk membuat yang baru.</p>':''}`;
+}
+function lasBind(){
+  const all=s=>document.querySelectorAll(s),w=LAS,base=w.mode==='trial'?'/api/schedules/':'/api/routines/';
+  const act=async(fn,ok)=>{try{await fn();if(ok)toast(ok)}catch(e){toast(e.message)}lasLoad();ladLoad()};
+  const add=$('#lasAdd');if(add)add.onclick=()=>{
+    modal(`<h3>Jadwal baru</h3><p class="sub">${esc(LAD.data.agent.name)} menjalankan tugas ini pada jadwalnya.</p>
+    <div class="field"><label for="lasN">Nama</label><input class="inp" id="lasN" maxlength="100" placeholder="Ringkasan pagi"></div>
+    <div class="field"><label for="lasI">Tugas untuk agent</label><textarea class="inp" id="lasI" rows="5" maxlength="4000" placeholder="Buat 3 prioritas kerja hari ini dari catatan di Data Room."></textarea></div>
+    <div class="grid g2"><div class="field"><label for="lasF">Frekuensi</label><select class="inp" id="lasF">${LSCH_FREQ.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div><div class="field"><label for="lasT">Jam (WIB)</label><input class="inp" type="time" id="lasT" value="08:00"></div></div>
+    <div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="lasSave">${ic('check',15)}Simpan jadwal</button></div>`);
+    $('#lasSave').onclick=async()=>{const title=$('#lasN').value.trim(),instruction=$('#lasI').value.trim();
+      if(!title){$('#lasN').focus();return}if(!instruction){$('#lasI').focus();return}
+      const b=$('#lasSave');b.disabled=true;const body={title,instruction,time:$('#lasT').value,days:$('#lasF').value,enabled:true};
+      try{if(w.mode==='trial')await liveApi('POST','/api/schedules',{...body,personaId:LAD.id==='main'?null:LAD.id});else await liveApi('POST','/api/agent-config/'+encodeURIComponent(w.key)+'/routines',body)}
+      catch(e){toast(e.message);b.disabled=false;return}
+      closeModal();toast('Jadwal dibuat');lasLoad();ladLoad()}};
+  all('[data-las-on]').forEach(el=>el.onchange=()=>act(()=>liveApi('PATCH',base+el.dataset.lasOn,{enabled:el.checked}),el.checked?'Jadwal dinyalakan':'Jadwal dimatikan'));
+  all('[data-las-run]').forEach(b=>b.onclick=()=>{b.disabled=true;act(()=>liveApi('POST',base+b.dataset.lasRun+'/run'),'Dijalankan. Hasilnya muncul di tombol Hasil.')});
+  all('[data-las-del]').forEach(b=>b.onclick=()=>{const r=w.rows.find(x=>String(x.id)===b.dataset.lasDel);
+    modal(`<h3>Hapus jadwal?</h3><p class="sub">"${esc(r?r.title:'')}" tidak akan dijalankan lagi.</p><div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="lasDelGo">${ic('trash',15)}Hapus</button></div>`);
+    $('#lasDelGo').onclick=()=>{closeModal();act(()=>liveApi('DELETE',base+b.dataset.lasDel),'Jadwal dihapus')}});
+  all('[data-las-res]').forEach(b=>b.onclick=async()=>{const r=w.rows.find(x=>String(x.id)===b.dataset.lasRes);if(!r)return;let text,md=false;
+    try{
+      if(w.mode==='trial'){const d=await liveApi('GET','/api/conversations/'+encodeURIComponent(r.res)+'/messages');const last=[...(d.messages||[])].reverse().find(m=>m.role==='assistant'||m.role==='error');
+        text=d.pending?'Agent masih mengerjakan tugas ini. Coba buka lagi sebentar lagi.':last?last.content:'(belum ada hasil)';md=!d.pending&&!!last&&last.role==='assistant'}
+      else{const p=(await liveApi('GET','/api/reports/'+r.res)).report;text=p.status==='running'?'Agent masih mengerjakan tugas ini. Coba buka lagi sebentar lagi.':p.status==='error'?'Gagal: '+(p.error||'tanpa keterangan'):(p.body||'(kosong)');md=p.status==='done'}
+    }catch(e){toast(e.message);return}
+    modal(`<h3>${esc(r.title)}</h3><p class="sub">Hasil terakhir</p><div style="max-height:56vh;overflow:auto;font-size:13.5px;line-height:1.6;border:1px solid var(--line-2);border-radius:14px;padding:14px">${md?`<div class="md">${liveMd(text)}</div>`:esc(text)}</div><div class="modal-foot"><button class="btn btn-line" id="lasCopy">${ic('copy',15)}Salin</button><button class="btn btn-red" data-close>Tutup</button></div>`);
+    $('#lasCopy').onclick=()=>copyText(text)});
+}
+/* ── Pengetahuan: the agent's Data Room folder, managed here ── */
+const LAK={id:null,files:null,error:null,busy:0,seq:0};
+async function lakLoad(){
+  if(!LAD.data)return;
+  const seq=++LAK.seq,id=LAD.id,folder=LAD.data.agent.folder;
+  let files=[],error=null;
+  if(folder){try{files=(await liveApi('GET','/api/agents/'+encodeURIComponent(folder)+'/files')).files||[]}catch(e){error=e.message}}
+  if(seq!==LAK.seq||LAD.id!==id)return;
+  Object.assign(LAK,{id,files,error});
+  if(LAD.tab==='pengetahuan'&&page==='multi'&&!document.querySelector('#modal.show'))ladPaint();
 }
 function ladPengetahuan(d){
+  const a=d.agent,w=LAK.id===LAD.id?LAK:null;
   const kb=n=>n>1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
-  return ladHead('Pengetahuan','File di Data Room yang bisa dibaca '+esc(d.agent.name)+'.',`<button class="btn btn-red" data-lad-go="data">${ic('folder',15)}Buka Data Room</button>`)+
-  `<div class="card"><div class="card-h"><h3>${d.stats.knowledge} file</h3><p>${d.knowledge.length<d.stats.knowledge?'Menampilkan '+d.knowledge.length+' terbaru':''}</p></div>
-  ${d.knowledge.length?d.knowledge.map(f=>`<div class="list-row"><span class="lad-ico">${ic(f.source==='agent'?'bot':'doc',15)}</span><div class="t"><b>${esc(f.originalName)}</b><small>${f.source==='agent'?'Dibuat agent':'Diunggah'} · ${kb(f.size)}</small></div><span class="hint" style="white-space:nowrap">${ladWhen(f.at)}</span></div>`).join(''):'<div class="hint">Belum ada file. Unggah dokumen di Data Room supaya agent bisa membacanya.</div>'}</div>`;
+  const head=ladHead('Pengetahuan','File yang bisa dibaca '+esc(a.name)+', tersimpan di folder Data Room miliknya.',a.folder?`<button class="btn btn-red" id="lakAdd" ${w&&w.busy?'disabled':''}>${ic('upload',15)}${w&&w.busy?'Mengunggah…':'Unggah file'}</button><input type="file" id="lakFile" multiple hidden>`:'');
+  if(!a.folder)return head+'<div class="card"><div class="hint">Agent ini belum punya folder Data Room.</div></div>';
+  if(!w||!w.files)return head+'<div class="card empty">Memuat file…</div>';
+  if(w.error)return head+`<div class="card"><div class="hint">File tidak bisa dimuat: ${esc(w.error)}</div></div>`;
+  const url=f=>'/api/agents/'+encodeURIComponent(a.folder)+'/files/'+encodeURIComponent(f.name);
+  const list=[...w.files].sort((x,y)=>y.modified-x.modified);
+  return head+`<div class="card lak-drop" id="lakDrop"><div class="card-h"><h3>${list.length} file</h3><p>Seret file ke sini untuk mengunggah</p></div>
+  ${list.length?list.map((f,i)=>`<div class="las-row"><span class="lad-ico">${ic(f.source==='agent'?'bot':'doc',15)}</span><div class="t"><b style="overflow-wrap:anywhere">${esc(f.originalName)}</b><small>${f.source==='agent'?'Dibuat agent':'Diunggah'} · ${kb(f.size)} · ${ladWhen(f.modified)}</small></div>
+    <div class="las-act"><a class="btn btn-line btn-sm" href="${url(f)}" target="_blank" rel="noopener">${ic('eye',13)}Buka</a><a class="btn btn-line btn-sm" href="${url(f)}?download=1">${ic('download',13)}Unduh</a><button class="btn btn-ghost btn-sm" data-lak-del="${i}" aria-label="Hapus ${esc(f.originalName)}">${ic('trash',14)}</button></div></div>`).join('')
+    :`<div class="hint">Belum ada file. Unggah dokumen supaya ${esc(a.name)} bisa membacanya saat bekerja.</div>`}</div>`;
+}
+async function lakUpload(files){
+  const id=LAD.id,folder=LAD.data.agent.folder;let ok=0;if(!folder||!files.length)return;
+  LAK.busy=files.length;ladPaint();
+  for(const f of files){
+    try{const r=await fetch('/upload',{method:'POST',credentials:'same-origin',headers:{'X-Upload-Name':encodeURIComponent(f.name),'X-Upload-Agent':folder,'Content-Type':f.type||'application/octet-stream'},body:f});
+      const d=await r.json().catch(()=>({}));
+      if(r.status===401){location.href='/login';return}
+      if(!r.ok||!d.path)throw new Error(d.error||(r.status===413?'File terlalu besar':'Upload gagal'));ok++}
+    catch(e){toast(f.name+': '+e.message)}
+    LAK.busy--;
+  }
+  LAK.busy=0;if(ok)toast(ok+' file diunggah');
+  if(LAD.id===id){await lakLoad();ladLoad()}
+}
+function lakBind(){
+  const add=$('#lakAdd'),inp=$('#lakFile');
+  if(add&&inp){add.onclick=()=>inp.click();inp.onchange=()=>{const fs=[...inp.files];inp.value='';lakUpload(fs)}}
+  const drop=$('#lakDrop');
+  if(drop){drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');lakUpload([...e.dataTransfer.files])}}
+  const list=[...(LAK.files||[])].sort((x,y)=>y.modified-x.modified),folder=LAD.data.agent.folder;
+  document.querySelectorAll('[data-lak-del]').forEach(b=>b.onclick=()=>{const f=list[Number(b.dataset.lakDel)];if(!f)return;
+    modal(`<h3>Hapus file?</h3><p class="sub">"${esc(f.originalName)}" dihapus dari Data Room dan tidak bisa dibaca agent lagi.</p><div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="lakDelGo">${ic('trash',15)}Hapus</button></div>`);
+    $('#lakDelGo').onclick=async()=>{closeModal();try{await liveApi('DELETE','/api/agents/'+encodeURIComponent(folder)+'/files/'+encodeURIComponent(f.name));toast('File dihapus')}catch(e){toast(e.message)}await lakLoad();ladLoad()}});
 }
 function ladAkses(d){
   const a=d.agent,pend=d.requests.filter(r=>r.status==='pending');
@@ -98,7 +242,7 @@ function ladKinerja(d){
   <div class="card lad-gap"><div class="card-h"><h3>Aktivitas per hari</h3><div class="r lad-legend"><span><i style="background:var(--red)"></i>Pesan dijawab</span><span><i style="background:var(--red-soft);border:1px solid var(--red)"></i>Jadwal dijalankan</span></div></div>
     <div class="lad-chart ${dense?'dense':''}">${p.series.map((s,i)=>`<div class="lad-col" title="${s.date}: ${s.answers} pesan, ${s.runsOk+s.runsFail} jadwal"><div class="lad-bars"><i class="a" style="height:${Math.round(s.answers/max*100)}%">${!dense&&s.answers?`<em>${s.answers}</em>`:''}</i><i class="r" style="height:${Math.round((s.runsOk+s.runsFail)/max*100)}%">${!dense&&s.runsOk+s.runsFail?`<em>${s.runsOk+s.runsFail}</em>`:''}</i></div><span>${dense?(i%5===0||i===p.series.length-1?Number(s.date.slice(8)):''):s.day}</span></div>`).join('')}</div></div>
   ${(p.feedback||[]).length?`<div class="card lad-gap"><div class="card-h"><h3>Catatan jawaban kurang tepat</h3><p>${p.feedback.length} catatan darimu</p></div>${p.feedback.map(f=>`<div class="law-rule">${ic('chat',13)}<span>${esc(f.note)}</span></div>`).join('')}</div>`:''}
-  <div class="grid g2 lad-gap"><div class="card"><div class="card-h"><h3>Hasil pekerjaan terbaru</h3><div class="r"><button class="btn btn-ghost btn-sm" data-lad-go="data">Lihat semua</button></div></div>
+  <div class="grid g2 lad-gap"><div class="card"><div class="card-h"><h3>Hasil pekerjaan terbaru</h3><div class="r"><button class="btn btn-ghost btn-sm" data-lad-tab="pengetahuan">Lihat semua</button></div></div>
       ${d.outputs.length?d.outputs.map(f=>`<div class="list-row"><span class="lad-ico red">${ic('doc',15)}</span><div class="t"><b>${esc(f.originalName)}</b><small>${ladWhen(f.at)}</small></div></div>`).join(''):'<div class="hint">Agent belum membuat file.</div>'}</div>
     <div class="card"><div class="card-h"><h3>Log aktivitas</h3></div>${d.activity.length?`<div class="lad-log">${d.activity.map(ladActRow).join('')}</div>`:'<div class="hint">Belum ada aktivitas tercatat.</div>'}</div></div>
   <p class="hint" style="margin-top:14px">Reddie belum mengukur waktu yang dihemat atau ketepatan waktu, jadi angka itu tidak ditampilkan.</p>`;
@@ -262,12 +406,13 @@ function ladBind(){
   if(LAD.tab==='cara')lawBind();
   if(LAD.tab==='pekerjaan')lajBind();
   if(LAD.tab==='akses')lauBind();
-  all('[data-lad-tab]').forEach(b=>{const f=()=>{LAD.tab=b.dataset.ladTab;if(LAD.tab==='cara')lawLoad();if(LAD.tab==='pekerjaan')lajLoad();if(LAD.tab==='akses')lauLoad();ladPaint();$('#content').scrollTop=0};b.onclick=f;if(b.getAttribute('role')==='button')b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
+  if(LAD.tab==='jadwal'&&LAS.id===LAD.id&&LAS.rows)lasBind();
+  if(LAD.tab==='pengetahuan'&&LAK.id===LAD.id&&LAK.files&&a&&a.folder)lakBind();
+  if(LAD.tab==='overview'&&d){laqBind();ladWaitBind()}
+  all('[data-lad-tab]').forEach(b=>{const f=()=>{LAD.tab=b.dataset.ladTab;if(LAD.tab==='cara')lawLoad();if(LAD.tab==='pekerjaan')lajLoad();if(LAD.tab==='akses')lauLoad();if(LAD.tab==='jadwal')lasLoad();if(LAD.tab==='pengetahuan')lakLoad();ladPaint();$('#content').scrollTop=0};b.onclick=f;if(b.getAttribute('role')==='button')b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
   all('[data-lad-go]').forEach(b=>b.onclick=()=>{const p=b.dataset.ladGo;LAD.id=null;go(p)});
   all('[data-lad-days]').forEach(b=>b.onclick=()=>{LAD.days=Number(b.dataset.ladDays);ladLoad()});
   all('[data-lad-chat]').forEach(b=>b.onclick=()=>livePick(LAD.id==='main'?'':LAD.id));
-  const ask=$('#ladAsk');if(ask)ask.onsubmit=e=>{e.preventDefault();const v=$('#ladAskInp').value.trim();livePick(LAD.id==='main'?'':LAD.id);
-    if(v)setTimeout(()=>{const i=$('#chatInp');if(i){i.value=v;i.focus()}},60)};
   all('[data-lad-edit]').forEach(b=>b.onclick=()=>{const x=LMA.agents.find(y=>y.id===LAD.id);if(x)forgeOpen(x)});
   all('[data-lad-skills]').forEach(b=>b.onclick=()=>lmaSkills(LAD.id,a.name));
   const dec=async(id,ok)=>{const r=d.requests.find(x=>x.id===id);if(!r)return;const perm=r.kind==='pc'?r.option.split(':')[2]:null;
@@ -279,6 +424,19 @@ function ladBind(){
   const sv=$('#ladInfoSave');if(sv)sv.onclick=async()=>{sv.disabled=true;
     try{await liveApi('PATCH','/api/console-agents/'+LAD.id,{supervisor:$('#ladSup').value,department:$('#ladDep').value});toast('Informasi agent disimpan')}catch(e){toast(e.message)}
     ladLoad()};
+}
+
+function ladWaitBind(){
+  const it=b=>LWT.items[Number(b.dataset.i!==undefined?b.dataset.i:b.dataset.ladwRead)];
+  document.querySelectorAll('[data-ladw-ap]').forEach(b=>b.onclick=async()=>{const x=it(b);b.disabled=true;
+    try{await liveApi('POST','/api/conversations/'+x.conversationId+'/approval',{choice:b.dataset.ladwAp});toast(b.dataset.ladwAp==='once'?'Perintah diizinkan sekali':'Perintah ditolak')}catch(e){toast(e.message)}await lwtLoad();ladPaint()});
+  document.querySelectorAll('[data-ladw-read]').forEach(b=>b.onclick=async()=>{const x=it(b);if(!x)return;let d;
+    try{d=await liveApi('GET','/api/conversations/'+encodeURIComponent(x.conversationId)+'/messages')}catch(e){toast(e.message);return}
+    const last=[...(d.messages||[])].reverse().find(m=>m.role==='assistant'||m.role==='error');
+    liveApi('POST','/api/conversations/'+encodeURIComponent(x.conversationId)+'/read').catch(()=>{});
+    modal(`<h3>${esc(x.body||x.title)}</h3><p class="sub">${esc(x.title)}</p><div style="max-height:56vh;overflow:auto;font-size:13.5px;line-height:1.6;border:1px solid var(--line-2);border-radius:14px;padding:14px">${last&&last.role==='assistant'?`<div class="md">${liveMd(last.content)}</div>`:esc(last?last.content:'(belum ada jawaban)')}</div><div class="modal-foot"><button class="btn btn-line" id="ladwChat">${ic('chat',15)}Lanjutkan di chat</button><button class="btn btn-red" data-close>Tutup</button></div>`);
+    $('#ladwChat').onclick=()=>{closeModal();lntGo(x)};
+    lwtLoad().then(()=>{if(!document.querySelector('#modal.show'))ladPaint()})});
 }
 
 /* ── Sidebar "Agent aktif": pick an agent, land on its page ── */
