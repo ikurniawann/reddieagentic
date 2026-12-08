@@ -104,6 +104,32 @@ test('delegation: no usable plan gives every report the whole goal; a failed par
   assert.match(turns[turns.length - 1].text, /### Penulis \(gagal\)\nGagal: Hermes mati/);
 });
 
+test('delegation retry (EPIC-069): only the failed part runs again, then the supervisor reports again', async () => {
+  let dewiFails = true;
+  const { user, other, delegations, turns } = await setup({
+    reply: (o) => {
+      if (o.via === 'Delegasi' && !o.conversationId) return { role: 'assistant', content: '[{"agent":"Riset","tugas":"A"},{"agent":"Penulis","tugas":"B"}]' };
+      if (o.via === 'Delegasi') return { role: 'assistant', content: 'Laporan ke-' + turns.filter((t) => t.via === 'Delegasi' && t.conversationId).length };
+      return o.personaId === 'p_0000000c' && dewiFails ? { role: 'error', content: 'Hermes mati' } : { role: 'assistant', content: 'Beres ' + o.personaId };
+    }
+  });
+  const d = delegations.create(user, { agent: 'p_0000000a', goal: 'Cek stok' });
+  const first = await until(() => { const x = delegations.get(user, d.id); return x.status === 'done' && x; });
+  assert.deepStrictEqual(first.parts.map((p) => p.status), ['done', 'error']);
+  assert.throws(() => delegations.retry(user, d.id, 'p_0000000b'), /hanya bagian yang gagal/);
+  assert.throws(() => delegations.retry(user, d.id, 'p_zzzzzzzz'), /bagian tidak ditemukan/);
+  assert.throws(() => delegations.retry(other, d.id, 'p_0000000c'), /tidak ditemukan/);
+  dewiFails = false;
+  const before = turns.length;
+  assert.strictEqual(delegations.retry(user, d.id, 'p_0000000c').status, 'working');
+  const second = await until(() => { const x = delegations.get(user, d.id); return x.status === 'done' && x.result === 'Laporan ke-2' && x; });
+  assert.deepStrictEqual(second.parts.map((p) => p.status), ['done', 'done']);
+  const added = turns.slice(before);
+  assert.deepStrictEqual(added.map((t) => [t.via, t.personaId]), [['Tugas', 'p_0000000c'], ['Delegasi', 'p_0000000a']]);
+  assert.match(added[0].text, /Percobaan sebelumnya gagal/);
+  assert.match(added[1].text, /### Penulis \(selesai\)\nBeres p_0000000c/);
+});
+
 test('delegation: refused without reports or a goal; a failed plan ends as error', async () => {
   const { user, delegations, notices } = await setup({ reply: () => ({ role: 'error', content: 'Agent sedang istirahat' }) });
   assert.throws(() => delegations.create(user, { agent: 'p_0000000b', goal: 'x' }), /belum punya bawahan/);
@@ -177,6 +203,12 @@ test('HTTP: rating an answer, taking it back, and Kinerja counts it; notices and
     assert.deepStrictEqual([perf().totals.liked, perf().totals.disliked, perf().likedRate], [0, 1, 0]);
     await ana('POST', base + turn.reply.id + '/rating', { rating: 1 });
     assert.deepStrictEqual([perf().totals.liked, perf().totals.disliked, perf().likedRate], [1, 0, 100]);
+    // EPIC-069: a note goes with a thumbs down only, and Kinerja lists the viewer's own notes
+    assert.strictEqual((await ana('POST', base + turn.reply.id + '/rating', { rating: 1, note: 'bagus' })).json.message.ratingNote, undefined);
+    assert.strictEqual((await ana('POST', base + turn.reply.id + '/rating', { rating: -1, note: 'x'.repeat(301) })).status, 400);
+    assert.strictEqual((await ana('POST', base + turn.reply.id + '/rating', { rating: -1, note: '  Terlalu\n panjang ' })).json.message.ratingNote, 'Terlalu panjang');
+    assert.deepStrictEqual(perf().feedback.map((f) => f.note), ['Terlalu panjang']);
+    assert.deepStrictEqual(createAgentDetail({ db }).detail({ user: { id: who.id + 1 }, agent: { key: 'main', personaId: null, baseAgentId: 'reddie', name: 'Reddie', enabled: true, answers: 1 } }).performance.feedback, []);
     assert.strictEqual((await ana('POST', base + turn.reply.id + '/rating', { rating: 0 })).json.message.rating, undefined);
     assert.strictEqual(perf().likedRate, null, 'nothing rated: no percentage');
     db.close();

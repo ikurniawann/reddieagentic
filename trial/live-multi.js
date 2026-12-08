@@ -68,9 +68,10 @@ const lmdName=id=>id==='main'?S.agent.name:(LMA.agents.find(a=>a.id===id)||{name
 async function lmdLoad(){try{LMD.list=(await liveApi('GET','/api/agent-delegations')).delegations}catch(e){LMD.list=null}}
 function lmdCard(){
   const l=LMD.list;if(!l)return '<div id="lmdWrap"></div>';
-  const part=p=>`<li class="lmd-p ${p.status}"><span class="lmd-dot"></span><span class="lmd-pt"><b>${esc(p.name)}</b><small>${esc(p.task)}</small>${p.error?`<small class="lmd-err">${esc(p.error)}</small>`:''}</span><span class="lmd-ps">${LMD_PART[p.status]||p.status}</span>${p.conversationId?`<button class="btn btn-ghost btn-sm" data-lmd-conv="${esc(p.conversationId)}" data-lmd-agent="${esc(p.agent)}">Lihat</button>`:''}</li>`;
+  const open=d=>['planning','working','summarizing'].includes(d.status);
+  const part=(p,d)=>`<li class="lmd-p ${p.status}"><span class="lmd-dot"></span><span class="lmd-pt"><b>${esc(p.name)}</b><small>${esc(p.task)}</small>${p.error?`<small class="lmd-err">${esc(p.error)}</small>`:''}</span><span class="lmd-ps">${LMD_PART[p.status]||p.status}</span>${p.status==='error'&&!open(d)?`<button class="btn btn-line btn-sm" data-lmd-retry="${d.id}" data-lmd-agent="${esc(p.agent)}">${ic('refresh',13)}Ulangi</button>`:''}${p.conversationId?`<button class="btn btn-ghost btn-sm" data-lmd-conv="${esc(p.conversationId)}" data-lmd-agent="${esc(p.agent)}">Lihat</button>`:''}</li>`;
   const row=d=>{const[t,c]=LMD_ST[d.status]||[d.status,''];return `<div class="lmd-row"><div class="lmd-top"><div class="t"><b>${esc(d.goal)}</b><small>Lewat ${esc(lmdName(d.agent))} · ${lntAgo(d.createdAt)}</small></div><span class="chip ${c}">${t}</span></div>
-    ${d.parts.length?`<ul class="lmd-parts">${d.parts.map(part).join('')}</ul>`:''}
+    ${d.parts.length?`<ul class="lmd-parts">${d.parts.map(p=>part(p,d)).join('')}</ul>`:''}
     ${d.error?`<p class="lmd-err">${esc(d.error)}</p>`:''}
     ${d.result?`<details class="lmd-res"><summary>Laporan ${esc(lmdName(d.agent))}</summary><div class="md">${liveMd(d.result)}</div></details>`:''}
     ${d.conversationId?`<button class="btn btn-line btn-sm" data-lmd-conv="${esc(d.conversationId)}" data-lmd-agent="${esc(d.agent)}">${ic('chat',13)}Buka percakapan</button>`:''}</div>`};
@@ -100,6 +101,10 @@ function lmdAsk(id){
 }
 function lmdBind(){
   document.querySelectorAll('[data-lmd-ask]').forEach(b=>b.onclick=()=>lmdAsk(b.dataset.lmdAsk));
+  document.querySelectorAll('[data-lmd-retry]').forEach(b=>b.onclick=async()=>{
+    b.disabled=true;
+    try{await liveApi('POST','/api/agent-delegations/'+b.dataset.lmdRetry+'/retry',{agent:b.dataset.lmdAgent});toast('Bagian ini dikerjakan ulang');await lmdLoad();lmaPaint();lmdTick()}
+    catch(e){b.disabled=false;toast(e.message)}});
   document.querySelectorAll('[data-lmd-conv]').forEach(b=>b.onclick=()=>lntGo({conversationId:b.dataset.lmdConv,agent:b.dataset.lmdAgent}));
 }
 function lmaPaint(){if(page==='multi'){if(LAD.id){ladPaint();return}if(LMA.tab==='brain'&&$('#brnApp'))return;$('#content').innerHTML=liveMultiPage();lmaBind()}}

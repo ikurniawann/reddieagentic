@@ -183,8 +183,45 @@ const liveThumb=down=>`<svg class="i" viewBox="0 0 24 24" style="width:14px;heig
 function liveRate(m){
   if(!m.id||!LIVE.cid)return '';
   const b=(v,l)=>`<button class="rate-b${m.rating===v?' on':''}${v<0?' down':''}" data-rate="${v}" data-mid="${m.id}" aria-pressed="${m.rating===v}" aria-label="${l}" title="${l}">${liveThumb(v<0)}</button>`;
-  return `<span class="rate">${b(1,'Jawaban ini membantu')}${b(-1,'Jawaban ini kurang tepat')}</span>`;
+  return `<span class="rate">${b(1,'Jawaban ini membantu')}${b(-1,'Jawaban ini kurang tepat')}${m.rating===-1?`<button class="rate-n" data-rate-note="${m.id}">${m.ratingNote?'Catatan: '+esc(m.ratingNote.length>60?m.ratingNote.slice(0,59)+'…':m.ratingNote):'Tulis apa yang kurang'}</button>`:''}</span>`;
 }
+// EPIC-069: jempol turun bisa diberi catatan, dan catatan itu bisa dijadikan
+// peraturan kerja agent supaya kesalahan yang sama tidak terulang.
+function liveRateNote(mid){
+  const m=LIVE.msgs.find(x=>String(x.id)===String(mid));if(!m)return;
+  const a=LIVE.persona,cid=LIVE.cid;
+  modal(`<h3>Apa yang kurang tepat?</h3><p class="sub">Catatanmu tersimpan bersama jawaban ini dan tampil di halaman Kinerja.</p>
+    <div class="field"><label for="rnNote">Catatan</label><textarea class="inp" id="rnNote" rows="3" maxlength="300" placeholder="Jawabannya terlalu panjang dan tidak menyebut harga.">${esc(m.ratingNote||'')}</textarea></div>
+    ${a?`<label class="row rn-opt"><input type="checkbox" id="rnAsRule"><span>Jadikan peraturan kerja ${esc(a.name)}</span></label>
+    <div class="field" id="rnRuleBox" hidden><label for="rnRule">Peraturan untuk ${esc(a.name)}</label><input class="inp" id="rnRule" maxlength="160" placeholder="Jawab paling banyak lima kalimat dan selalu sebut harga."><p class="hint" style="margin-top:6px;line-height:1.5">Tulis sebagai perintah. ${esc(a.name)} mengikutinya mulai pesan berikutnya; kamu bisa mengubahnya di halaman agent, tab Cara Kerja.</p></div>`
+      :`<p class="hint" style="line-height:1.5">Peraturan agent utama tim diatur di server, jadi catatan ini hanya tersimpan sebagai catatan.</p>`}
+    <div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="rnSave">${ic('check',15)}Simpan</button></div>`);
+  const note=$('#rnNote'),box=$('#rnRuleBox'),chk=$('#rnAsRule'),rule=$('#rnRule');
+  note.focus();
+  if(chk)chk.onchange=()=>{box.hidden=!chk.checked;if(chk.checked){if(!rule.value)rule.value=note.value.trim().slice(0,160);rule.focus()}};
+  $('#rnSave').onclick=async()=>{
+    const text=note.value.trim(),want=chk&&chk.checked,r=want?rule.value.trim():'';
+    if(!text){toast('Tulis catatannya dulu');note.focus();return}
+    if(want&&!r){toast('Tulis peraturannya dulu');rule.focus();return}
+    const b=$('#rnSave');b.disabled=true;
+    try{
+      const d=await liveApi('POST','/api/conversations/'+cid+'/messages/'+m.id+'/rating',{rating:-1,note:text});
+      m.rating=-1;m.ratingNote=d.message.ratingNote;
+      // Catatan sudah tersimpan; peraturan yang gagal tidak boleh menahan modal.
+      let ruleErr='';
+      if(want){
+        try{
+          await lmaLoad();
+          const cur=(LMA.agents.find(x=>x.id===a.id)||{}).rules||[];
+          if(!cur.includes(r))await liveApi('PATCH','/api/console-agents/'+a.id,{rules:[...cur,r]});
+        }catch(e){ruleErr=e.message}
+      }
+      closeModal();toast(ruleErr?'Catatan disimpan, tapi peraturan belum tersimpan: '+ruleErr:want?'Catatan disimpan dan dijadikan peraturan '+a.name:'Catatan disimpan');
+      if(LIVE.cid===cid&&page==='chat')liveRender();
+    }catch(e){b.disabled=false;toast(e.message)}
+  };
+}
+if(TRIAL.live)document.addEventListener('click',e=>{const b=e.target.closest('[data-rate-note]');if(b){e.preventDefault();liveRateNote(b.dataset.rateNote)}});
 if(TRIAL.live)document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-rate]');if(!b||b.disabled)return;
   e.preventDefault();
@@ -194,7 +231,9 @@ if(TRIAL.live)document.addEventListener('click',async e=>{
   try{
     await liveApi('POST','/api/conversations/'+cid+'/messages/'+m.id+'/rating',{rating:next});
     if(next)m.rating=next;else delete m.rating;
+    delete m.ratingNote;
     if(LIVE.cid===cid){const box=b.closest('.rate');if(box)box.outerHTML=liveRate(m)}
+    if(next===-1&&LIVE.cid===cid)liveRateNote(m.id);
   }catch(err){b.disabled=false;toast(err.message)}
 });
 const LIVE_TYPING='<div class="msg ai"><div class="bub typing"><i></i><i></i><i></i></div></div>';
