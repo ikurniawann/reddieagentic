@@ -447,6 +447,8 @@ button.org-n{cursor:pointer;transition:transform .15s,box-shadow .15s}button.org
 .rate-b.on{color:var(--green);background:var(--surface-2)}
 .rate-b.on.down{color:var(--red)}
 .rate-b:disabled{opacity:.5}
+.rate-n{font-size:11.5px;color:var(--muted);text-decoration:underline;text-underline-offset:2px;padding:4px 6px;border-radius:8px;text-align:left;max-width:46ch}.rate-n:hover{color:var(--text)}.rate-n:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.rn-opt{gap:10px;margin:4px 0 12px;cursor:pointer;min-height:32px}
 @media (max-width:900px){.rate-b{width:34px;height:34px}}
 .tool{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-family:'JetBrains Mono',monospace;background:var(--surface);border:1px dashed var(--line-2);padding:6px 10px;border-radius:10px;color:var(--muted)}
 .tool svg{width:14px;height:14px;color:var(--green)}
@@ -966,8 +968,45 @@ const liveThumb=down=>`<svg class="i" viewBox="0 0 24 24" style="width:14px;heig
 function liveRate(m){
   if(!m.id||!LIVE.cid)return '';
   const b=(v,l)=>`<button class="rate-b${m.rating===v?' on':''}${v<0?' down':''}" data-rate="${v}" data-mid="${m.id}" aria-pressed="${m.rating===v}" aria-label="${l}" title="${l}">${liveThumb(v<0)}</button>`;
-  return `<span class="rate">${b(1,'Jawaban ini membantu')}${b(-1,'Jawaban ini kurang tepat')}</span>`;
+  return `<span class="rate">${b(1,'Jawaban ini membantu')}${b(-1,'Jawaban ini kurang tepat')}${m.rating===-1?`<button class="rate-n" data-rate-note="${m.id}">${m.ratingNote?'Catatan: '+esc(m.ratingNote.length>60?m.ratingNote.slice(0,59)+'…':m.ratingNote):'Tulis apa yang kurang'}</button>`:''}</span>`;
 }
+// EPIC-069: jempol turun bisa diberi catatan, dan catatan itu bisa dijadikan
+// peraturan kerja agent supaya kesalahan yang sama tidak terulang.
+function liveRateNote(mid){
+  const m=LIVE.msgs.find(x=>String(x.id)===String(mid));if(!m)return;
+  const a=LIVE.persona,cid=LIVE.cid;
+  modal(`<h3>Apa yang kurang tepat?</h3><p class="sub">Catatanmu tersimpan bersama jawaban ini dan tampil di halaman Kinerja.</p>
+    <div class="field"><label for="rnNote">Catatan</label><textarea class="inp" id="rnNote" rows="3" maxlength="300" placeholder="Jawabannya terlalu panjang dan tidak menyebut harga.">${esc(m.ratingNote||'')}</textarea></div>
+    ${a?`<label class="row rn-opt"><input type="checkbox" id="rnAsRule"><span>Jadikan peraturan kerja ${esc(a.name)}</span></label>
+    <div class="field" id="rnRuleBox" hidden><label for="rnRule">Peraturan untuk ${esc(a.name)}</label><input class="inp" id="rnRule" maxlength="160" placeholder="Jawab paling banyak lima kalimat dan selalu sebut harga."><p class="hint" style="margin-top:6px;line-height:1.5">Tulis sebagai perintah. ${esc(a.name)} mengikutinya mulai pesan berikutnya; kamu bisa mengubahnya di halaman agent, tab Cara Kerja.</p></div>`
+      :`<p class="hint" style="line-height:1.5">Peraturan agent utama tim diatur di server, jadi catatan ini hanya tersimpan sebagai catatan.</p>`}
+    <div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="rnSave">${ic('check',15)}Simpan</button></div>`);
+  const note=$('#rnNote'),box=$('#rnRuleBox'),chk=$('#rnAsRule'),rule=$('#rnRule');
+  note.focus();
+  if(chk)chk.onchange=()=>{box.hidden=!chk.checked;if(chk.checked){if(!rule.value)rule.value=note.value.trim().slice(0,160);rule.focus()}};
+  $('#rnSave').onclick=async()=>{
+    const text=note.value.trim(),want=chk&&chk.checked,r=want?rule.value.trim():'';
+    if(!text){toast('Tulis catatannya dulu');note.focus();return}
+    if(want&&!r){toast('Tulis peraturannya dulu');rule.focus();return}
+    const b=$('#rnSave');b.disabled=true;
+    try{
+      const d=await liveApi('POST','/api/conversations/'+cid+'/messages/'+m.id+'/rating',{rating:-1,note:text});
+      m.rating=-1;m.ratingNote=d.message.ratingNote;
+      // Catatan sudah tersimpan; peraturan yang gagal tidak boleh menahan modal.
+      let ruleErr='';
+      if(want){
+        try{
+          await lmaLoad();
+          const cur=(LMA.agents.find(x=>x.id===a.id)||{}).rules||[];
+          if(!cur.includes(r))await liveApi('PATCH','/api/console-agents/'+a.id,{rules:[...cur,r]});
+        }catch(e){ruleErr=e.message}
+      }
+      closeModal();toast(ruleErr?'Catatan disimpan, tapi peraturan belum tersimpan: '+ruleErr:want?'Catatan disimpan dan dijadikan peraturan '+a.name:'Catatan disimpan');
+      if(LIVE.cid===cid&&page==='chat')liveRender();
+    }catch(e){b.disabled=false;toast(e.message)}
+  };
+}
+if(TRIAL.live)document.addEventListener('click',e=>{const b=e.target.closest('[data-rate-note]');if(b){e.preventDefault();liveRateNote(b.dataset.rateNote)}});
 if(TRIAL.live)document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-rate]');if(!b||b.disabled)return;
   e.preventDefault();
@@ -977,7 +1016,9 @@ if(TRIAL.live)document.addEventListener('click',async e=>{
   try{
     await liveApi('POST','/api/conversations/'+cid+'/messages/'+m.id+'/rating',{rating:next});
     if(next)m.rating=next;else delete m.rating;
+    delete m.ratingNote;
     if(LIVE.cid===cid){const box=b.closest('.rate');if(box)box.outerHTML=liveRate(m)}
+    if(next===-1&&LIVE.cid===cid)liveRateNote(m.id);
   }catch(err){b.disabled=false;toast(err.message)}
 });
 const LIVE_TYPING='<div class="msg ai"><div class="bub typing"><i></i><i></i><i></i></div></div>';
@@ -1883,9 +1924,10 @@ const lmdName=id=>id==='main'?S.agent.name:(LMA.agents.find(a=>a.id===id)||{name
 async function lmdLoad(){try{LMD.list=(await liveApi('GET','/api/agent-delegations')).delegations}catch(e){LMD.list=null}}
 function lmdCard(){
   const l=LMD.list;if(!l)return '<div id="lmdWrap"></div>';
-  const part=p=>`<li class="lmd-p ${p.status}"><span class="lmd-dot"></span><span class="lmd-pt"><b>${esc(p.name)}</b><small>${esc(p.task)}</small>${p.error?`<small class="lmd-err">${esc(p.error)}</small>`:''}</span><span class="lmd-ps">${LMD_PART[p.status]||p.status}</span>${p.conversationId?`<button class="btn btn-ghost btn-sm" data-lmd-conv="${esc(p.conversationId)}" data-lmd-agent="${esc(p.agent)}">Lihat</button>`:''}</li>`;
+  const open=d=>['planning','working','summarizing'].includes(d.status);
+  const part=(p,d)=>`<li class="lmd-p ${p.status}"><span class="lmd-dot"></span><span class="lmd-pt"><b>${esc(p.name)}</b><small>${esc(p.task)}</small>${p.error?`<small class="lmd-err">${esc(p.error)}</small>`:''}</span><span class="lmd-ps">${LMD_PART[p.status]||p.status}</span>${p.status==='error'&&!open(d)?`<button class="btn btn-line btn-sm" data-lmd-retry="${d.id}" data-lmd-agent="${esc(p.agent)}">${ic('refresh',13)}Ulangi</button>`:''}${p.conversationId?`<button class="btn btn-ghost btn-sm" data-lmd-conv="${esc(p.conversationId)}" data-lmd-agent="${esc(p.agent)}">Lihat</button>`:''}</li>`;
   const row=d=>{const[t,c]=LMD_ST[d.status]||[d.status,''];return `<div class="lmd-row"><div class="lmd-top"><div class="t"><b>${esc(d.goal)}</b><small>Lewat ${esc(lmdName(d.agent))} · ${lntAgo(d.createdAt)}</small></div><span class="chip ${c}">${t}</span></div>
-    ${d.parts.length?`<ul class="lmd-parts">${d.parts.map(part).join('')}</ul>`:''}
+    ${d.parts.length?`<ul class="lmd-parts">${d.parts.map(p=>part(p,d)).join('')}</ul>`:''}
     ${d.error?`<p class="lmd-err">${esc(d.error)}</p>`:''}
     ${d.result?`<details class="lmd-res"><summary>Laporan ${esc(lmdName(d.agent))}</summary><div class="md">${liveMd(d.result)}</div></details>`:''}
     ${d.conversationId?`<button class="btn btn-line btn-sm" data-lmd-conv="${esc(d.conversationId)}" data-lmd-agent="${esc(d.agent)}">${ic('chat',13)}Buka percakapan</button>`:''}</div>`};
@@ -1915,6 +1957,10 @@ function lmdAsk(id){
 }
 function lmdBind(){
   document.querySelectorAll('[data-lmd-ask]').forEach(b=>b.onclick=()=>lmdAsk(b.dataset.lmdAsk));
+  document.querySelectorAll('[data-lmd-retry]').forEach(b=>b.onclick=async()=>{
+    b.disabled=true;
+    try{await liveApi('POST','/api/agent-delegations/'+b.dataset.lmdRetry+'/retry',{agent:b.dataset.lmdAgent});toast('Bagian ini dikerjakan ulang');await lmdLoad();lmaPaint();lmdTick()}
+    catch(e){b.disabled=false;toast(e.message)}});
   document.querySelectorAll('[data-lmd-conv]').forEach(b=>b.onclick=()=>lntGo({conversationId:b.dataset.lmdConv,agent:b.dataset.lmdAgent}));
 }
 function lmaPaint(){if(page==='multi'){if(LAD.id){ladPaint();return}if(LMA.tab==='brain'&&$('#brnApp'))return;$('#content').innerHTML=liveMultiPage();lmaBind()}}
@@ -2314,6 +2360,7 @@ function ladKinerja(d){
     ${tile('shield','amber','Butuh tindakan',t.pending,'Menunggu persetujuan')}</div>
   <div class="card lad-gap"><div class="card-h"><h3>Aktivitas per hari</h3><div class="r lad-legend"><span><i style="background:var(--red)"></i>Pesan dijawab</span><span><i style="background:var(--red-soft);border:1px solid var(--red)"></i>Jadwal dijalankan</span></div></div>
     <div class="lad-chart ${dense?'dense':''}">${p.series.map((s,i)=>`<div class="lad-col" title="${s.date}: ${s.answers} pesan, ${s.runsOk+s.runsFail} jadwal"><div class="lad-bars"><i class="a" style="height:${Math.round(s.answers/max*100)}%">${!dense&&s.answers?`<em>${s.answers}</em>`:''}</i><i class="r" style="height:${Math.round((s.runsOk+s.runsFail)/max*100)}%">${!dense&&s.runsOk+s.runsFail?`<em>${s.runsOk+s.runsFail}</em>`:''}</i></div><span>${dense?(i%5===0||i===p.series.length-1?Number(s.date.slice(8)):''):s.day}</span></div>`).join('')}</div></div>
+  ${(p.feedback||[]).length?`<div class="card lad-gap"><div class="card-h"><h3>Catatan jawaban kurang tepat</h3><p>${p.feedback.length} catatan darimu</p></div>${p.feedback.map(f=>`<div class="law-rule">${ic('chat',13)}<span>${esc(f.note)}</span></div>`).join('')}</div>`:''}
   <div class="grid g2 lad-gap"><div class="card"><div class="card-h"><h3>Hasil pekerjaan terbaru</h3><div class="r"><button class="btn btn-ghost btn-sm" data-lad-go="data">Lihat semua</button></div></div>
       ${d.outputs.length?d.outputs.map(f=>`<div class="list-row"><span class="lad-ico red">${ic('doc',15)}</span><div class="t"><b>${esc(f.originalName)}</b><small>${ladWhen(f.at)}</small></div></div>`).join(''):'<div class="hint">Agent belum membuat file.</div>'}</div>
     <div class="card"><div class="card-h"><h3>Log aktivitas</h3></div>${d.activity.length?`<div class="lad-log">${d.activity.map(ladActRow).join('')}</div>`:'<div class="hint">Belum ada aktivitas tercatat.</div>'}</div></div>

@@ -819,11 +819,13 @@ function handleDelegationsApi(req, res, user, urlNoQuery) {
   const m = /^\/api\/agent-delegations\/(\d{1,10})$/.exec(urlNoQuery);
   if (req.method === 'GET' && urlNoQuery === '/api/agent-delegations') { req.resume(); return send(() => agentDelegations.list(user)); }
   if (req.method === 'GET' && m) { req.resume(); return send(() => ({ delegation: agentDelegations.get(user, m[1]) })); }
-  if (req.method !== 'POST' || urlNoQuery !== '/api/agent-delegations') { req.resume(); return sendJson(res, 404, { error: 'not found' }); }
+  const retry = /^\/api\/agent-delegations\/(\d{1,10})\/retry$/.exec(urlNoQuery);
+  if (req.method !== 'POST' || (urlNoQuery !== '/api/agent-delegations' && !retry)) { req.resume(); return sendJson(res, 404, { error: 'not found' }); }
   if (!/^application\/json\b/.test(req.headers['content-type'] || '')) { req.resume(); return sendJson(res, 415, { error: 'JSON only' }); }
   readBody(req, 16 * 1024, (raw) => {
     let body = {};
     try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+    if (retry) return send(() => ({ delegation: agentDelegations.retry(user, retry[1], body.agent) }));
     send(() => ({ delegation: agentDelegations.create(user, body) }), 201);
   });
 }
