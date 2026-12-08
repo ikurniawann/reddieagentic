@@ -98,7 +98,7 @@ const swaps = [
   ['PAGES.office=()=>`<div class="page-h"><div><h2>Digital Virtual Office</h2>', "PAGES.office=()=>(TRIAL.live&&!LOFF.loaded)?liveOfficeLoading():`<div class=\"page-h\"><div><h2>Digital Virtual Office</h2>"],
   ['AFTER.office=()=>{', 'AFTER.office=()=>{if(TRIAL.live&&!LOFF.loaded){liveOfficeLoad();return}'],
   ['dd.innerHTML=`<div style="padding:8px 10px 4px"><b>Notifikasi</b></div>`+[', 'dd.innerHTML=TRIAL.live?liveNotif():`<div style="padding:8px 10px 4px"><b>Notifikasi</b></div>`+['],
-  ["$('#bellBtn').innerHTML=ic('bell')+'<span class=\"pip\"></span>';", "$('#bellBtn').innerHTML=ic('bell')+(TRIAL.live?'':'<span class=\"pip\"></span>');"],
+  ["$('#bellBtn').innerHTML=ic('bell')+'<span class=\"pip\"></span>';", "$('#bellBtn').innerHTML=ic('bell')+'<span class=\"pip\"'+(TRIAL.live?' hidden':'')+'></span>';"],
   ["$('#userBtn').onclick=()=>modal(`", "$('#userBtn').onclick=()=>TRIAL.live?liveUserModal():modal(`"],
   ["$('#sbAgentStat').innerHTML=S.local.connected?", "$('#sbAgentStat').innerHTML=TRIAL.live?'<i class=\"dot\"></i>Online · Server':S.local.connected?"],
   // --- EPIC-034: the live Setup Wizard (password + first agent). ---

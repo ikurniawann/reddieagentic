@@ -51,14 +51,59 @@ function lmaOrg(){
   const box=n=>n.kind==='agent'
     ?`<button class="org-n" data-lma-open="${n.id}" style="--c:${esc(n.a.color||'var(--red)')}" title="Buka halaman ${esc(n.a.name)}"><span class="mas">${agentFace(n.a,n.a.enabled?'happy':'sleep')}</span><span class="org-t"><b>${esc(n.a.name)}</b><small>${esc(n.a.role||'Agent')}</small>${n.a.department?`<i class="org-d">${esc(n.a.department)}</i>`:''}</span><em class="${n.a.enabled?'on':''}">${n.a.enabled?'Aktif':'Istirahat'}</em></button>`
     :`<div class="org-n ${n.kind}"><span class="org-i">${ic(n.kind==='owner'?'key':'users',18)}</span><span class="org-t"><b>${esc(n.name)}</b><small>${n.kind==='owner'?'Pemilik akun':'Atasan (bukan agent)'}</small></span></div>`;
-  const tree=n=>`<li>${box(n)}${n.kids.length?`<ul>${n.kids.map(tree).join('')}</ul>`:''}</li>`;
+  // EPIC-068: an agent with agents under it can be handed one goal to split.
+  const del=n=>n.kind==='agent'&&n.a.enabled&&n.kids.some(k=>k.kind==='agent'&&k.a.enabled)?`<button class="btn btn-line btn-sm org-del" data-lmd-ask="${n.id}">${ic('send',13)}Bagi tugas</button>`:'';
+  const tree=n=>`<li>${box(n)}${del(n)}${n.kids.length?`<ul>${n.kids.map(tree).join('')}</ul>`:''}</li>`;
   const loops=nodes.filter(n=>n.loop).length;
   return `<div class="card org-card">
     <div class="org-wrap"><ul class="org">${tree(owner)}</ul></div>
-    <p class="hint org-note">Bagan ini mengikuti isian <b>Atasan langsung</b> di halaman agent (tab Profil). Tulis nama agent lain supaya agent itu muncul di bawahnya.${unset?` ${unset} agent belum punya atasan, jadi tampil langsung di bawah pemilik akun.`:''}${loops?` ${loops} agent saling menunjuk sebagai atasan; perbaiki isiannya.`:''}</p></div>`;
+    <p class="hint org-note">Bagan ini mengikuti isian <b>Atasan langsung</b> di halaman agent (tab Profil). Tulis nama agent lain supaya agent itu muncul di bawahnya.${unset?` ${unset} agent belum punya atasan, jadi tampil langsung di bawah pemilik akun.`:''}${loops?` ${loops} agent saling menunjuk sebagai atasan; perbaiki isiannya.`:''}</p></div>${lmdCard()}`;
+}
+// EPIC-068: delegasi. Pemilik memberi satu tujuan ke agent atasan; atasan
+// membaginya, bawahan mengerjakan, atasan merangkum.
+const LMD={list:null,t:0};
+const LMD_ST={planning:['Membagi tugas','amber'],working:['Dikerjakan bawahan','amber'],summarizing:['Merangkum hasil','amber'],done:['Selesai','green'],error:['Gagal','red']};
+const LMD_PART={pending:'Menunggu',running:'Dikerjakan',done:'Selesai',error:'Gagal',cancelled:'Dibatalkan'};
+const lmdName=id=>id==='main'?S.agent.name:(LMA.agents.find(a=>a.id===id)||{name:'Agent'}).name;
+async function lmdLoad(){try{LMD.list=(await liveApi('GET','/api/agent-delegations')).delegations}catch(e){LMD.list=null}}
+function lmdCard(){
+  const l=LMD.list;if(!l)return '<div id="lmdWrap"></div>';
+  const part=p=>`<li class="lmd-p ${p.status}"><span class="lmd-dot"></span><span class="lmd-pt"><b>${esc(p.name)}</b><small>${esc(p.task)}</small>${p.error?`<small class="lmd-err">${esc(p.error)}</small>`:''}</span><span class="lmd-ps">${LMD_PART[p.status]||p.status}</span>${p.conversationId?`<button class="btn btn-ghost btn-sm" data-lmd-conv="${esc(p.conversationId)}" data-lmd-agent="${esc(p.agent)}">Lihat</button>`:''}</li>`;
+  const row=d=>{const[t,c]=LMD_ST[d.status]||[d.status,''];return `<div class="lmd-row"><div class="lmd-top"><div class="t"><b>${esc(d.goal)}</b><small>Lewat ${esc(lmdName(d.agent))} · ${lntAgo(d.createdAt)}</small></div><span class="chip ${c}">${t}</span></div>
+    ${d.parts.length?`<ul class="lmd-parts">${d.parts.map(part).join('')}</ul>`:''}
+    ${d.error?`<p class="lmd-err">${esc(d.error)}</p>`:''}
+    ${d.result?`<details class="lmd-res"><summary>Laporan ${esc(lmdName(d.agent))}</summary><div class="md">${liveMd(d.result)}</div></details>`:''}
+    ${d.conversationId?`<button class="btn btn-line btn-sm" data-lmd-conv="${esc(d.conversationId)}" data-lmd-agent="${esc(d.agent)}">${ic('chat',13)}Buka percakapan</button>`:''}</div>`};
+  return `<div class="card" id="lmdWrap" style="margin-top:16px"><b>Delegasi</b><div class="hint" style="margin-top:4px;line-height:1.6;max-width:72ch">Klik <b>Bagi tugas</b> pada agent yang punya bawahan. Agent itu membagi tujuanmu, tiap bawahan mengerjakan bagiannya, lalu atasannya menulis satu laporan untukmu.</div>
+    ${l.length?l.map(row).join(''):'<p class="hint" style="margin:12px 0 0">Belum ada delegasi.</p>'}</div>`;
+}
+function lmdTick(){
+  clearTimeout(LMD.t);
+  if(page!=='multi'||LAD.id||LMA.tab!=='structure')return;
+  if(!LMD.list||!LMD.list.some(d=>['planning','working','summarizing'].includes(d.status)))return;
+  LMD.t=setTimeout(async()=>{await lmdLoad();const w=$('#lmdWrap');if(w&&page==='multi'&&LMA.tab==='structure'){const open=[...w.querySelectorAll('details[open]')].length;w.outerHTML=lmdCard();if(open)document.querySelectorAll('#lmdWrap details').forEach(x=>{x.open=true});lmdBind()}lmdTick()},5000);
+}
+function lmdAsk(id){
+  const name=lmdName(id),norm=x=>String(x||'').trim().toLowerCase();
+  const subs=LMA.agents.filter(a=>a.enabled&&norm(a.supervisor)===norm(name)&&a.id!==id);
+  modal(`<h3>Bagi tugas lewat ${esc(name)}</h3><p class="sub">${esc(name)} membagi tujuan ini ke ${subs.map(a=>esc(a.name)).join(', ')}. Tiap bawahan mengerjakan bagiannya, lalu ${esc(name)} menulis satu laporan untukmu.</p>
+    <div class="field"><label for="lmdGoal">Tujuan</label><textarea class="inp" id="lmdGoal" rows="5" maxlength="1500" placeholder="Siapkan rekap penjualan minggu ini dan draf pesan tindak lanjut untuk lima pelanggan terbesar."></textarea></div>
+    <p class="hint" style="line-height:1.55">Tidak ada yang menunggu di chat selama delegasi berjalan. Perintah yang butuh izinmu ditolak, dan aksi keluar seperti mengirim email hanya diusulkan di percakapan agent itu.</p>
+    <div class="modal-foot"><button class="btn btn-line" data-close>Batal</button><button class="btn btn-red" id="lmdGo">${ic('send',15)}Bagikan</button></div>`);
+  const ta=$('#lmdGoal');if(ta)ta.focus();
+  $('#lmdGo').onclick=async()=>{
+    const goal=ta.value.trim();if(!goal){toast('Tulis tujuannya dulu');ta.focus();return}
+    const b=$('#lmdGo');b.disabled=true;
+    try{await liveApi('POST','/api/agent-delegations',{agent:id,goal});closeModal();toast('Tujuan dibagikan lewat '+name);await lmdLoad();lmaPaint();lmdTick()}
+    catch(e){b.disabled=false;toast(e.message)}
+  };
+}
+function lmdBind(){
+  document.querySelectorAll('[data-lmd-ask]').forEach(b=>b.onclick=()=>lmdAsk(b.dataset.lmdAsk));
+  document.querySelectorAll('[data-lmd-conv]').forEach(b=>b.onclick=()=>lntGo({conversationId:b.dataset.lmdConv,agent:b.dataset.lmdAgent}));
 }
 function lmaPaint(){if(page==='multi'){if(LAD.id){ladPaint();return}if(LMA.tab==='brain'&&$('#brnApp'))return;$('#content').innerHTML=liveMultiPage();lmaBind()}}
-async function lmaReload(){try{await lmaLoad()}catch(e){LMA.loaded=true;toast(e.message)}await Promise.all([lmaCapsLoad(),lmrLoad()]);lmaPaint();lmapRefresh()}
+async function lmaReload(){try{await lmaLoad()}catch(e){LMA.loaded=true;toast(e.message)}await Promise.all([lmaCapsLoad(),lmrLoad(),lmdLoad()]);lmaPaint();lmapRefresh()}
 // EPIC-060: capabilities an agent asked for. The agent cannot switch anything
 // on itself; approving here runs the same switch as the console.
 const LMR={list:null};
@@ -210,6 +255,7 @@ function lmaDelete(a){
 }
 function lmaBind(){
   const all=s=>document.querySelectorAll(s);
+  lmdBind();lmdTick();
   all('[data-lma-tab]').forEach(b=>b.onclick=()=>{if(LMA.tab===b.dataset.lmaTab)return;LMA.tab=b.dataset.lmaTab;$('#content').innerHTML=liveMultiPage();lmaBind()});
   const brn=$('#brnApp');if(brn&&LMA.tab==='brain'&&!brn.dataset.on&&typeof brainAfter==='function'){brn.dataset.on='1';brainAfter()}
   all('[data-lma-on]').forEach(el=>el.onchange=async()=>{

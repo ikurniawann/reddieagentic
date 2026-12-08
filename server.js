@@ -47,6 +47,8 @@ const { createGoogleConnect } = require('./lib/google-connect');
 const { createAppsConnect } = require('./lib/apps-connect');
 const { createAgentSchedules } = require('./lib/agent-schedules');
 const { createAgentJobs } = require('./lib/agent-jobs');
+const { createOwnerNotices } = require('./lib/owner-notices');
+const { createAgentDelegations } = require('./lib/agent-delegations');
 const { createTelegram } = require('./lib/telegram');
 const { createWhatsAppBot } = require('./lib/whatsapp-bot');
 const trialLib = require('./lib/trial');
@@ -321,6 +323,9 @@ for (const dir of [process.env.CHAT_HERMES_DATA, process.env.CHAT_TRIAL_HERMES_D
   }
 }
 
+// EPIC-068: notices for the account owner (the bell, and the account's own
+// Telegram/WhatsApp bot once those exist, further down).
+const ownerNotices = createOwnerNotices({ db, publicUrl: (process.env.CHAT_PUBLIC_URL || '').replace(/\/+$/, ''), maxPerHour: intEnv('CHAT_NOTICES_PER_HOUR', 6, 1, 60) });
 const api = createApi({
   db,
   gateway,
@@ -328,6 +333,7 @@ const api = createApi({
   googleConnect,
   appsConnect,
   selfImprove: LOCAL_MCP_SECRET ? selfImprove : null,
+  notices: ownerNotices,
   // EPIC-040: agent capabilities are switched on these Hermes profiles.
   hermesData: process.env.CHAT_HERMES_DATA || null,
   agents: AGENTS,
@@ -509,7 +515,8 @@ if (TRIAL_SIGNUP) {
       agents: [CONSOLE_AGENT], mediaDir: tMedia, agentFiles: tFiles, folders: tFolders, consoleAgents: tAgents,
       workspace: 'trial', allow: TRIAL_ALLOW, trialAccounts, hermesData: process.env.CHAT_TRIAL_HERMES_DATA || null,
       localBridge,   // EPIC-046: the trial account's own PC
-      selfImprove: LOCAL_MCP_SECRET ? selfImprove : null
+      selfImprove: LOCAL_MCP_SECRET ? selfImprove : null,
+      notices: ownerNotices
     })
   };
 }
@@ -539,13 +546,20 @@ if (waBot) waBot.key();
 // channelTurn as Telegram/WhatsApp, so the trial Hermes and daily cap apply.
 const agentSchedules = trialCtx ? createAgentSchedules({
   db, apiFor: (u) => (trialAccounts.isTrial(u) ? trialCtx.api : null),
-  maxPerUser: intEnv('CHAT_TRIAL_MAX_SCHEDULES', 3, 1, 50), onEvent: auditEvent
+  maxPerUser: intEnv('CHAT_TRIAL_MAX_SCHEDULES', 3, 1, 50), onEvent: auditEvent, notices: ownerNotices
 }) : null;
 // EPIC-063: one-off tasks for an agent ("Berikan tugas"), team and trial alike.
 const agentJobs = createAgentJobs({
   db, apiFor: (u) => (trialAccounts.isTrial(u) ? (trialCtx ? trialCtx.api : null) : api),
-  maxOpen: intEnv('CHAT_MAX_OPEN_JOBS', 10, 1, 100), onEvent: auditEvent
+  maxOpen: intEnv('CHAT_MAX_OPEN_JOBS', 10, 1, 100), onEvent: auditEvent, notices: ownerNotices
 });
+// EPIC-068: a goal a supervisor agent splits among its direct reports.
+const agentDelegations = createAgentDelegations({
+  db, jobs: agentJobs, notices: ownerNotices, apiFor: (u) => (trialAccounts.isTrial(u) ? (trialCtx ? trialCtx.api : null) : api),
+  maxOpen: intEnv('CHAT_MAX_OPEN_DELEGATIONS', 3, 1, 20), onEvent: auditEvent
+});
+if (telegram) ownerNotices.addSender('telegram', telegram.notifyOwner, (id) => !!(db.prepare('SELECT owner_tg_id AS o FROM telegram_bots WHERE user_id = ?').get(id) || {}).o);
+if (waBot) ownerNotices.addSender('whatsapp', waBot.notifyOwner, (id) => !!(db.prepare('SELECT owner_phone AS o FROM wa_bots WHERE user_id = ?').get(id) || {}).o);
 // Sign-ups and Google sign-ins per address: enough for a person, not for a script.
 const signupLimiter = auth.createRateLimiter({ max: 10, windowMs: 60 * 60 * 1000 });
 
@@ -778,6 +792,39 @@ function handleJobsApi(req, res, user, urlNoQuery, reqUrl) {
     let body = {};
     try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
     send(() => ({ job: agentJobs.create(user, body) }), 201);
+  });
+}
+
+/* ── Notifikasi pemilik dan delegasi (EPIC-068) ── */
+
+function handleNoticesApi(req, res, user, urlNoQuery) {
+  const send = (p, code = 200) => Promise.resolve().then(p)
+    .then((out) => sendJson(res, code, out))
+    .catch((e) => sendJson(res, e.status || 500, { error: e.status ? e.message : 'internal error' }));
+  if (req.method === 'GET' && urlNoQuery === '/api/notices') { req.resume(); return send(() => ownerNotices.list(user)); }
+  if (req.method === 'POST' && urlNoQuery === '/api/notices/read') { req.resume(); return send(() => ownerNotices.readAll(user)); }
+  if (req.method !== 'PATCH' || urlNoQuery !== '/api/notices/prefs') { req.resume(); return sendJson(res, 404, { error: 'not found' }); }
+  if (!/^application\/json\b/.test(req.headers['content-type'] || '')) { req.resume(); return sendJson(res, 415, { error: 'JSON only' }); }
+  readBody(req, 1024, (raw) => {
+    let body = {};
+    try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+    send(() => ownerNotices.setPrefs(user, body));
+  });
+}
+
+function handleDelegationsApi(req, res, user, urlNoQuery) {
+  const send = (p, code = 200) => Promise.resolve().then(p)
+    .then((out) => sendJson(res, code, out))
+    .catch((e) => sendJson(res, e.status || 500, { error: e.status ? e.message : 'internal error' }));
+  const m = /^\/api\/agent-delegations\/(\d{1,10})$/.exec(urlNoQuery);
+  if (req.method === 'GET' && urlNoQuery === '/api/agent-delegations') { req.resume(); return send(() => agentDelegations.list(user)); }
+  if (req.method === 'GET' && m) { req.resume(); return send(() => ({ delegation: agentDelegations.get(user, m[1]) })); }
+  if (req.method !== 'POST' || urlNoQuery !== '/api/agent-delegations') { req.resume(); return sendJson(res, 404, { error: 'not found' }); }
+  if (!/^application\/json\b/.test(req.headers['content-type'] || '')) { req.resume(); return sendJson(res, 415, { error: 'JSON only' }); }
+  readBody(req, 16 * 1024, (raw) => {
+    let body = {};
+    try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+    send(() => ({ delegation: agentDelegations.create(user, body) }), 201);
   });
 }
 
@@ -1356,6 +1403,8 @@ const server = http.createServer((req, res) => {
     if (urlNoQuery === '/api/whatsapp' || urlNoQuery.startsWith('/api/whatsapp/')) { handleWhatsAppApi(req, res, user, urlNoQuery, reqUrl); return; }
     if (urlNoQuery === '/api/schedules' || urlNoQuery.startsWith('/api/schedules/')) { handleSchedulesApi(req, res, user, urlNoQuery); return; }
     if (urlNoQuery === '/api/agent-jobs' || urlNoQuery.startsWith('/api/agent-jobs/')) { handleJobsApi(req, res, user, urlNoQuery, reqUrl); return; }
+  if (urlNoQuery === '/api/notices' || urlNoQuery.startsWith('/api/notices/')) { handleNoticesApi(req, res, user, urlNoQuery); return; }
+  if (urlNoQuery === '/api/agent-delegations' || urlNoQuery.startsWith('/api/agent-delegations/')) { handleDelegationsApi(req, res, user, urlNoQuery); return; }
     // EPIC-046: Local Connection for trial accounts too (their own PC only).
     if (urlNoQuery === '/api/local' || urlNoQuery.startsWith('/api/local/')) { handleLocalApi(req, res, user, urlNoQuery, reqUrl); return; }
     if (urlNoQuery.startsWith('/api/')) {
@@ -1402,6 +1451,8 @@ const server = http.createServer((req, res) => {
   // Local Connection page of the console (EPIC-036). Team accounts only:
   // trial accounts never get past the trial block above.
   if (urlNoQuery === '/api/agent-jobs' || urlNoQuery.startsWith('/api/agent-jobs/')) { handleJobsApi(req, res, user, urlNoQuery, reqUrl); return; }
+  if (urlNoQuery === '/api/notices' || urlNoQuery.startsWith('/api/notices/')) { handleNoticesApi(req, res, user, urlNoQuery); return; }
+  if (urlNoQuery === '/api/agent-delegations' || urlNoQuery.startsWith('/api/agent-delegations/')) { handleDelegationsApi(req, res, user, urlNoQuery); return; }
   if (urlNoQuery === '/api/local' || urlNoQuery.startsWith('/api/local/')) { handleLocalApi(req, res, user, urlNoQuery, reqUrl); return; }
 
   if (req.method === 'GET' && urlNoQuery === '/erp-wizard') { req.resume(); serveErpWizard(res); return; }
@@ -1452,6 +1503,7 @@ const server = http.createServer((req, res) => {
   if (waBot) waBot.startAll();
   if (agentSchedules) agentSchedules.start();
   agentJobs.start();
+  try { agentDelegations.recover(); } catch (e) { console.error('agent delegations:', e.message); }
 });
 
 // A pairing bridge runs in its own process group; don't leave it behind.
