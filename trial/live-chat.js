@@ -178,6 +178,25 @@ function liveMd(src){
   return `<div class="md">${out}</div>`;
 }
 if(TRIAL.live)document.head.insertAdjacentHTML('beforeend','<style>.md{white-space:normal;line-height:1.6;max-width:72ch}.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}.md p{margin:0 0 10px}.md .md-h{margin:16px 0 6px;line-height:1.35}.md .md-h1{font-size:16.5px}.md .md-h2{font-size:15.5px}.md .md-h3{font-size:14.5px}.md ul,.md ol{margin:0 0 10px;padding-left:22px}.md li{margin:3px 0;padding-left:2px}.md li::marker{color:var(--muted)}.md ol>li::marker{font-weight:700;color:var(--text)}.md li>ul,.md li>ol{margin:4px 0 10px;padding-left:18px}.md ol>li:has(>ul),.md ol>li:has(>ol){margin-top:10px;font-weight:600}.md ol>li>ul,.md ol>li>ol{font-weight:400}.md ul{list-style:disc}.md li>ul{list-style:circle}.md code{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:rgba(0,0,0,.06);padding:1px 5px;border-radius:6px}.md pre{background:rgba(0,0,0,.06);padding:10px 12px;border-radius:10px;overflow:auto;margin:0 0 10px;line-height:1.5}.md pre code{background:none;padding:0}.md .md-tw{overflow:auto;margin:0 0 10px}.md table{border-collapse:collapse;font-size:13px}.md th,.md td{border:1px solid var(--line-2);padding:5px 9px;text-align:left;vertical-align:top}.md th{background:var(--surface);font-weight:700;white-space:nowrap}.md td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.md tr:nth-child(odd) td{background:rgba(0,0,0,.025)}.md td[colspan]{font-weight:700}.md a{text-decoration:underline;color:inherit}.md hr{border:0;border-top:1px solid var(--line-2);margin:12px 0}</style>');
+// EPIC-068: jempol untuk satu jawaban. Klik lagi jempol yang sama untuk menariknya.
+const liveThumb=down=>`<svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px${down?';transform:rotate(180deg)':''}"><path d="M7 10v11H3V10z"/><path d="M7 10l4-8a3 3 0 0 1 3 3v4h5a2 2 0 0 1 2 2.3l-1.2 7.1a2 2 0 0 1-2 1.6H7"/></svg>`;
+function liveRate(m){
+  if(!m.id||!LIVE.cid)return '';
+  const b=(v,l)=>`<button class="rate-b${m.rating===v?' on':''}${v<0?' down':''}" data-rate="${v}" data-mid="${m.id}" aria-pressed="${m.rating===v}" aria-label="${l}" title="${l}">${liveThumb(v<0)}</button>`;
+  return `<span class="rate">${b(1,'Jawaban ini membantu')}${b(-1,'Jawaban ini kurang tepat')}</span>`;
+}
+if(TRIAL.live)document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-rate]');if(!b||b.disabled)return;
+  e.preventDefault();
+  const m=LIVE.msgs.find(x=>String(x.id)===b.dataset.mid);if(!m)return;
+  const v=Number(b.dataset.rate),next=m.rating===v?0:v,cid=LIVE.cid;
+  b.disabled=true;
+  try{
+    await liveApi('POST','/api/conversations/'+cid+'/messages/'+m.id+'/rating',{rating:next});
+    if(next)m.rating=next;else delete m.rating;
+    if(LIVE.cid===cid){const box=b.closest('.rate');if(box)box.outerHTML=liveRate(m)}
+  }catch(err){b.disabled=false;toast(err.message)}
+});
 const LIVE_TYPING='<div class="msg ai"><div class="bub typing"><i></i><i></i><i></i></div></div>';
 function liveRender(){
   const el=$('#msgs');if(!el)return;
@@ -189,7 +208,7 @@ function liveRender(){
     ?`<div class="msg me"><div class="bub">${mine(m.content)}${liveAtt(m)}</div><span class="meta">Kamu · ${liveTime(m.createdAt)}</span></div>`
     :m.role==='error'
     ?`<div class="msg ai"><div class="bub" style="border:1px solid var(--red);color:var(--red)">${esc(m.content)}<button class="btn btn-line btn-sm" data-live-retry="1" style="margin-top:10px;display:flex">${ic('refresh',14)}Coba lagi</button></div><span class="meta">Gagal · ${liveTime(m.createdAt)}</span></div>`
-    :`<div class="msg ai">${laiTrace(m)}<div class="bub">${liveMd(m.content)}${liveAtt(m)}</div>${laiApproval(m,m===lastId)}<span class="meta">${esc(who)} · ${liveTime(m.createdAt)}</span></div>`).join('');
+    :`<div class="msg ai">${laiTrace(m)}<div class="bub">${liveMd(m.content)}${liveAtt(m)}</div>${laiApproval(m,m===lastId)}<span class="meta">${esc(who)} · ${liveTime(m.createdAt)}${liveRate(m)}</span></div>`).join('');
   if(!LIVE.loaded)h=LIVE_TYPING;
   else if(TRIAL.role==='trial'&&!LIVE.persona)h=`<div class="msg ai"><div class="bub">Belum ada agent. Buat agent pertamamu dulu.<button class="btn btn-red btn-sm" data-wizard="1" style="margin-top:10px;display:flex">${ic('wand',14)}Buka Setup Wizard</button></div></div>`;
   else if(!LIVE.msgs.length)h=`<div class="msg ai"><div class="bub">Halo ${esc(TRIAL.first)}! Aku ${esc(who)}. Tulis pesanmu di bawah, aku jawab langsung.</div></div>`;
@@ -294,4 +313,69 @@ async function liveReset(){
     try{await liveApi('PATCH','/api/conversations/'+LIVE.cid,{archived:true})}catch(e){toast(e.message);return}
   }
   LIVE.cid=null;LIVE.msgs=[];LIVE.newTopic=true;liveRender();liveTopicsLoad();toast('Topik diarsipkan. Topik baru dimulai.');
+}
+
+/* ── EPIC-068: notifikasi pemilik (lonceng) ── */
+const LNT={list:[],unread:0,outside:true,channels:[],top:0,first:true,title:document.title,t:0};
+const LNT_ICON={approval:['shield','amber'],answer:['chat','green'],job:['check','blue'],schedule:['clock','red'],delegation:['users','blue']};
+const lntAgo=ms=>{const s=Math.max(0,Math.round((Date.now()-ms)/1000));return s<60?'Baru saja':s<3600?Math.floor(s/60)+' mnt':s<86400?Math.floor(s/3600)+' jam':Math.floor(s/86400)+' hari'};
+const lntCanPush=()=>typeof Notification!=='undefined';
+function lntBadge(){
+  const pip=document.querySelector('#bellBtn .pip');if(pip)pip.hidden=!LNT.unread;
+  const b=$('#bellBtn');if(b)b.setAttribute('aria-label',LNT.unread?`Notifikasi, ${LNT.unread} belum dibaca`:'Notifikasi');
+  document.title=(LNT.unread?`(${LNT.unread}) `:'')+LNT.title;
+}
+function lntTake(d){
+  const fresh=LNT.first?[]:(d.notices||[]).filter(n=>n.id>LNT.top&&!n.read);
+  LNT.list=d.notices||[];LNT.unread=d.unread||0;LNT.outside=d.outside!==false;LNT.channels=d.channels||[];
+  LNT.top=LNT.list.reduce((m,n)=>Math.max(m,n.id),LNT.top);LNT.first=false;
+  lntBadge();
+  // Tab lain sedang dibuka: beri tahu lewat notifikasi browser, kalau pemilik sudah mengizinkannya.
+  if(fresh.length&&document.hidden&&lntCanPush()&&Notification.permission==='granted'){
+    for(const n of fresh.slice(0,3)){try{const x=new Notification(n.title,{body:n.body||'',tag:'reddie-'+n.id});x.onclick=()=>{window.focus();lntGo(n);x.close()}}catch(e){}}
+  }
+  if($('#notifDd')&&$('#notifDd').classList.contains('show'))lntPaint();
+}
+async function lntLoad(){try{lntTake(await liveApi('GET','/api/notices'))}catch(e){}}
+function lntPaint(){
+  const dd=$('#notifDd');if(!dd)return;
+  const names={telegram:'Telegram',whatsapp:'WhatsApp'};
+  const row=n=>{const[i,c]=LNT_ICON[n.kind]||['bell',''];return `<button class="list-row lnt-row${n.read?'':' new'}" data-lnt="${n.id}"${n.conversationId?'':' disabled'}><span class="ico-box ${c}" style="width:36px;height:36px">${ic(i,16)}</span><span class="t"><b>${esc(n.title)}</b>${n.body?`<small>${esc(n.body)}</small>`:''}<small class="lnt-at">${lntAgo(n.at)}</small></span></button>`};
+  const out=LNT.channels.length
+    ?`<label class="lnt-opt"><input type="checkbox" id="lntOut" ${LNT.outside?'checked':''}><span>Kirim juga ke ${LNT.channels.map(c=>names[c]||c).join(' dan ')} saya</span></label>`
+    :`<p class="hint lnt-hint">Supaya notifikasi sampai ke HP, hubungkan Telegram atau WhatsApp lalu tautkan dirimu sebagai pemilik di halaman integrasinya.</p>`;
+  const push=lntCanPush()&&Notification.permission==='default'?`<button class="btn btn-line btn-sm" id="lntPush">${ic('bell',14)}Izinkan notifikasi browser</button>`
+    :lntCanPush()&&Notification.permission==='denied'?`<p class="hint lnt-hint">Notifikasi browser diblokir di pengaturan browser ini.</p>`:'';
+  dd.innerHTML=`<div class="lnt-h"><b>Notifikasi</b></div>
+    <div class="lnt-list">${LNT.list.length?LNT.list.map(row).join(''):`<p class="hint lnt-hint">Belum ada notifikasi. Kamu diberi tahu di sini saat tugas selesai, jadwal gagal, atau agent menunggu izinmu.</p>`}</div>
+    <div class="lnt-f">${out}${push}</div>`;
+}
+async function lntGo(n){
+  $('#notifDd').classList.remove('show');
+  if(!n||!n.conversationId)return;
+  try{if(!LMA.loaded)await lmaLoad()}catch(e){}
+  clearTimeout(LIVE.t);LIVE.inbox=false;
+  LIVE.persona=n.agent&&n.agent!=='main'?LMA.agents.find(a=>a.id===n.agent)||null:null;
+  LIVE.cid=n.conversationId;LIVE.msgs=[];LIVE.busy=false;LIVE.loaded=false;curConv='console';go('chat');
+}
+function lntOpen(){
+  const dd=$('#notifDd'),r=$('#bellBtn').getBoundingClientRect();
+  dd.style.top=(r.bottom+8)+'px';dd.style.right=Math.max(12,innerWidth-r.right-60)+'px';
+  if(dd.classList.toggle('show')){
+    lntPaint();
+    // Yang sedang tampil tetap bertanda baru; hitungan di lonceng langsung nol.
+    if(LNT.unread){LNT.unread=0;lntBadge();liveApi('POST','/api/notices/read').then(d=>{LNT.list.forEach(n=>{n.read=true});LNT.unread=d.unread||0;lntBadge()}).catch(()=>{})}
+  }
+}
+if(TRIAL.live){
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-lnt]');if(b){lntGo(LNT.list.find(n=>String(n.id)===b.dataset.lnt));return}
+    if(e.target.closest('#lntPush')){Notification.requestPermission().then(p=>{toast(p==='granted'?'Notifikasi browser aktif':'Notifikasi browser tidak diizinkan');lntPaint()}).catch(()=>{})}
+  });
+  document.addEventListener('change',async e=>{
+    if(e.target.id!=='lntOut')return;
+    try{lntTake(await liveApi('PATCH','/api/notices/prefs',{outside:e.target.checked}));toast(e.target.checked?'Notifikasi juga dikirim ke HP':'Notifikasi hanya di console')}catch(err){toast(err.message);lntPaint()}
+  });
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)lntLoad()});
+  lntLoad();LNT.t=setInterval(lntLoad,20000);
 }

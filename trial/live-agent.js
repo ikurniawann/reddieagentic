@@ -91,6 +91,7 @@ function ladKinerja(d){
   `<div class="lad-tiles lad-gap">
     ${tile('chat','green','Pesan dijawab',t.answers,trend===null?'Belum ada pembanding':(trend>=0?'▲ +':'▼ ')+trend+'% vs '+d.days+' hari sebelumnya')}
     ${tile('check','red','Tingkat berhasil',p.successRate===null?'–':String(p.successRate).replace('.',',')+'%',t.failed+' giliran gagal')}
+    ${tile('spark','green','Jawaban disukai',p.likedRate===null||p.likedRate===undefined?'–':String(p.likedRate).replace('.',',')+'%',(t.liked||0)+(t.disliked||0)?(t.liked||0)+' suka · '+(t.disliked||0)+' kurang tepat':'Belum ada yang dinilai')}
     ${tile('clock','blue','Jadwal dijalankan',t.runsOk+' / '+t.runs,t.runsFail?t.runsFail+' gagal':'Tanpa kegagalan')}
     ${tile('doc','blue','Output dihasilkan',t.outputs,'File buatan agent')}
     ${tile('shield','amber','Butuh tindakan',t.pending,'Menunggu persetujuan')}</div>
