@@ -1,0 +1,1804 @@
+{
+ "source": "erpos",
+ "categories": [
+  {
+   "key": "core",
+   "label": "Inti"
+  },
+  {
+   "key": "sales",
+   "label": "Penjualan & Layanan"
+  },
+  {
+   "key": "operations",
+   "label": "Operasional"
+  },
+  {
+   "key": "finance_hr",
+   "label": "Keuangan & SDM"
+  },
+  {
+   "key": "analytics",
+   "label": "Analitik & Tata Kelola"
+  },
+  {
+   "key": "vertical",
+   "label": "Vertikal Industri"
+  }
+ ],
+ "modules": [
+  {
+   "key": "dashboard",
+   "name": "Dasbor",
+   "desc": "Ringkasan harian dan pintasan.",
+   "category": "core",
+   "core": true
+  },
+  {
+   "key": "settings",
+   "name": "Pengaturan",
+   "desc": "Pengguna, peran, integrasi, dan profil perusahaan.",
+   "category": "core",
+   "core": true
+  },
+  {
+   "key": "items",
+   "name": "Barang & Pembelian",
+   "desc": "Master barang, persediaan, PR, PO, dan penerimaan.",
+   "category": "core",
+   "core": true
+  },
+  {
+   "key": "pos",
+   "name": "POS & Kasir",
+   "desc": "Kasir, katalog produk, pelanggan, dapur, dan laporan penjualan.",
+   "category": "sales",
+   "trialBlocked": true
+  },
+  {
+   "key": "crm",
+   "name": "CRM & Loyalitas",
+   "desc": "Member, poin, kampanye, dan pemasaran.",
+   "category": "sales",
+   "trialBlocked": true
+  },
+  {
+   "key": "sales-funnel",
+   "name": "Corong Penjualan",
+   "desc": "Lead, pipeline, penawaran, dan order penjualan B2B.",
+   "category": "sales",
+   "trialBlocked": true
+  },
+  {
+   "key": "product-variants",
+   "name": "Varian Produk & Matriks Harga",
+   "desc": "Varian SKU per produk dengan atribut sendiri, spesifikasi custom di baris sales order, matriks harga per segmen, dan order produksi dari sales order.",
+   "category": "sales",
+   "requires": [
+    "sales-funnel"
+   ],
+   "defaultOff": true
+  },
+  {
+   "key": "promo",
+   "name": "Promo",
+   "desc": "Kampanye promo, bundling, beli X gratis Y, dan diskon volume.",
+   "category": "sales",
+   "requires": [
+    "crm",
+    "pos"
+   ],
+   "trialBlocked": true
+  },
+  {
+   "key": "shop",
+   "name": "Toko Online",
+   "desc": "Storefront, marketplace, order online, dan retur.",
+   "category": "sales",
+   "requires": [
+    "items",
+    "pos"
+   ],
+   "trialBlocked": true
+  },
+  {
+   "key": "helpdesk",
+   "name": "Helpdesk",
+   "desc": "Tiket layanan pelanggan dan basis pengetahuan.",
+   "category": "sales"
+  },
+  {
+   "key": "reseller",
+   "name": "Reseller",
+   "desc": "Pendaftaran dan persetujuan reseller, tier dengan grup harga, kode referral, target, dan bonus berjenjang berjurnal.",
+   "category": "sales",
+   "requires": [
+    "sales-funnel"
+   ],
+   "defaultOff": true
+  },
+  {
+   "key": "warehouse",
+   "name": "Gudang Lanjutan",
+   "desc": "Lokasi rak, penyimpanan, pengambilan barang, hitung siklus, dan pengiriman.",
+   "category": "operations"
+  },
+  {
+   "key": "procurement",
+   "name": "Pengadaan Lanjutan",
+   "desc": "RFQ, kontrak pemasok, dan konsinyasi.",
+   "category": "operations"
+  },
+  {
+   "key": "manufacturing",
+   "name": "Manufaktur",
+   "desc": "MPS, MRP, routing, dan kapasitas work center.",
+   "category": "operations"
+  },
+  {
+   "key": "projects",
+   "name": "Proyek & Tugas",
+   "desc": "Proyek, anggaran proyek, dan tugas tim.",
+   "category": "operations",
+   "trialBlocked": true
+  },
+  {
+   "key": "quality",
+   "name": "Mutu",
+   "desc": "Rencana inspeksi, lot, dan NCR.",
+   "category": "operations",
+   "trialBlocked": true
+  },
+  {
+   "key": "maintenance",
+   "name": "Pemeliharaan",
+   "desc": "Peralatan, rencana perawatan, dan work order.",
+   "category": "operations",
+   "trialBlocked": true
+  },
+  {
+   "key": "general-affair",
+   "name": "General Affair",
+   "desc": "Aset dan kendaraan operasional, ruang rapat dan tamu, permintaan ATK, serta gedung, utilitas, dan dokumen legal.",
+   "category": "operations",
+   "defaultOff": true
+  },
+  {
+   "key": "accounting",
+   "name": "Akuntansi & Keuangan",
+   "desc": "Buku besar, utang, piutang, kas, dan laporan keuangan.",
+   "category": "finance_hr",
+   "core": true
+  },
+  {
+   "key": "hris",
+   "name": "HRIS",
+   "desc": "Karyawan, absensi, penggajian, dan rekrutmen.",
+   "category": "finance_hr",
+   "core": true
+  },
+  {
+   "key": "ess",
+   "name": "Area Karyawan",
+   "desc": "Layanan mandiri karyawan: cuti, slip gaji, klaim.",
+   "category": "finance_hr",
+   "core": true
+  },
+  {
+   "key": "planning",
+   "name": "Perencanaan & Anggaran",
+   "desc": "Anggaran dan realisasi per pusat biaya.",
+   "category": "finance_hr"
+  },
+  {
+   "key": "analytics",
+   "name": "Analitik",
+   "desc": "Penyusun laporan, peramalan, dan gudang data.",
+   "category": "analytics",
+   "trialBlocked": true
+  },
+  {
+   "key": "bi",
+   "name": "Business Intelligence",
+   "desc": "Dasbor direksi, investor, keuangan, dan operasional.",
+   "category": "analytics",
+   "trialBlocked": true
+  },
+  {
+   "key": "bcd-twin",
+   "name": "BCD Twin",
+   "desc": "Kembaran digital lokasi usaha.",
+   "category": "analytics",
+   "trialBlocked": true
+  },
+  {
+   "key": "vision",
+   "name": "Vision AI",
+   "desc": "Kamera, analitik pengunjung, dan peringatan.",
+   "category": "analytics",
+   "trialBlocked": true
+  },
+  {
+   "key": "dataroom",
+   "name": "Data Room",
+   "desc": "Ruang dokumen terkendali untuk mitra dan auditor.",
+   "category": "analytics",
+   "trialBlocked": true
+  },
+  {
+   "key": "survey",
+   "name": "Survei",
+   "desc": "Survei pelanggan dan karyawan beserta hasilnya.",
+   "category": "analytics"
+  },
+  {
+   "key": "governance",
+   "name": "Tata Kelola Data",
+   "desc": "Kebijakan data dan permintaan perubahan.",
+   "category": "analytics"
+  },
+  {
+   "key": "spa",
+   "name": "Spa & Wellness",
+   "desc": "Booking, terapis, treatment, dan komisi.",
+   "category": "vertical",
+   "requires": [
+    "pos"
+   ],
+   "trialBlocked": true
+  },
+  {
+   "key": "gym",
+   "name": "Gym & Studio",
+   "desc": "Paket member, jadwal kelas, check-in, dan coach.",
+   "category": "vertical",
+   "requires": [
+    "pos"
+   ],
+   "trialBlocked": true
+  },
+  {
+   "key": "resort",
+   "name": "Hotel & Resort",
+   "desc": "Reservasi kamar, front office, housekeeping, dan night audit.",
+   "category": "vertical",
+   "requires": [
+    "pos",
+    "accounting"
+   ]
+  },
+  {
+   "key": "ticketing",
+   "name": "Tiket & Atraksi",
+   "desc": "Tiket, loket, gate, dan channel manager.",
+   "category": "vertical",
+   "requires": [
+    "pos",
+    "accounting"
+   ]
+  },
+  {
+   "key": "workshop",
+   "name": "Bengkel",
+   "desc": "Kendaraan, order servis, booking, dan katalog jasa.",
+   "category": "vertical",
+   "requires": [
+    "items",
+    "accounting",
+    "pos"
+   ]
+  },
+  {
+   "key": "clinic",
+   "name": "Klinik",
+   "desc": "Pasien, kunjungan, rekam medis SOAP, tagihan, dan kasir klinik.",
+   "category": "vertical",
+   "requires": [
+    "accounting"
+   ]
+  },
+  {
+   "key": "hospital",
+   "name": "Rumah Sakit",
+   "desc": "IGD dan triase, tempat tidur, admisi rawat inap, nurse station, MAR, indikator BOR/ALOS, kamar operasi, dan gizi.",
+   "category": "vertical",
+   "requires": [
+    "clinic"
+   ]
+  },
+  {
+   "key": "diagnostics",
+   "name": "Laboratorium & Radiologi",
+   "desc": "Order lab dan radiologi, sampel berlabel barcode, hasil dengan flag kritis, validasi dan otorisasi, serta laporan radiologi.",
+   "category": "vertical",
+   "requires": [
+    "clinic"
+   ]
+  },
+  {
+   "key": "clinic-dental",
+   "name": "Klinik Gigi",
+   "desc": "Tab odontogram dan rencana perawatan gigi di meja kerja klinis.",
+   "category": "vertical",
+   "requires": [
+    "clinic"
+   ]
+  },
+  {
+   "key": "clinic-pediatric",
+   "name": "Klinik Anak",
+   "desc": "Tab pertumbuhan dan imunisasi di meja kerja klinis, beserta pengingat imunisasi.",
+   "category": "vertical",
+   "requires": [
+    "clinic"
+   ]
+  },
+  {
+   "key": "clinic-aesthetic",
+   "name": "Klinik Estetika",
+   "desc": "Paket perawatan multi-sesi, foto sebelum dan sesudah, komisi, dan tab Estetika di meja kerja klinis.",
+   "category": "vertical",
+   "requires": [
+    "clinic"
+   ]
+  },
+  {
+   "key": "clinic-circumcision",
+   "name": "Klinik Khitan",
+   "desc": "Paket per metode, skrining pra tindakan, persetujuan wali, jadwal kontrol dengan pengingat WA, khitan massal, layanan rumah, dan sertifikat.",
+   "category": "vertical",
+   "requires": [
+    "clinic"
+   ],
+   "defaultOff": true
+  },
+  {
+   "key": "clinic-maternity",
+   "name": "Klinik Bersalin & KIA",
+   "desc": "Register kehamilan dan ANC 10T, partograf dan persalinan, kunjungan nifas dan neonatus, KB dengan pengingat WA, serta surat keterangan lahir.",
+   "category": "vertical",
+   "requires": [
+    "clinic"
+   ],
+   "defaultOff": true
+  },
+  {
+   "key": "clinic-eye",
+   "name": "Klinik Mata & Optik",
+   "desc": "Pemeriksaan visus dan refraksi, resep kacamata, order optik dengan stok frame dan lensa, riwayat ukuran, dan pengingat kontrol tahunan.",
+   "category": "vertical",
+   "requires": [
+    "clinic"
+   ],
+   "defaultOff": true
+  },
+  {
+   "key": "clinic-physio",
+   "name": "Fisioterapi",
+   "desc": "Asesmen awal, program terapi multi-sesi dengan paket sesi, catatan sesi, grafik kemajuan, latihan di rumah, dan surat keterangan fisioterapi.",
+   "category": "vertical",
+   "requires": [
+    "clinic"
+   ],
+   "defaultOff": true
+  },
+  {
+   "key": "legal",
+   "name": "Kantor Hukum",
+   "desc": "Matter berpusat klien: cek konflik, tim dan anggaran, timesheet dan tarif, prebill dan tagihan, dana klien terpisah, dokumen per matter, dan laporan kantor hukum.",
+   "category": "vertical",
+   "requires": [
+    "accounting",
+    "projects"
+   ],
+   "defaultOff": true
+  },
+  {
+   "key": "legal-litigation",
+   "name": "Litigasi",
+   "desc": "Register perkara, pengadilan dan nomor perkara, sidang, tenggat dengan pengingat, bukti dan rantai penguasaan, kronologi, putusan, banding, dan eksekusi.",
+   "category": "vertical",
+   "requires": [
+    "legal"
+   ],
+   "defaultOff": true
+  },
+  {
+   "key": "legal-portal",
+   "name": "Portal Klien Hukum",
+   "desc": "Klien masuk dengan OTP untuk melihat matter yang dibagikan, dokumen, pesan, permintaan layanan, invoice, dan pembayaran.",
+   "category": "vertical",
+   "requires": [
+    "legal"
+   ],
+   "defaultOff": true
+  },
+  {
+   "key": "legal-contracts",
+   "name": "Manajemen Kontrak",
+   "desc": "Register kontrak, templat, versi, persetujuan, kewajiban, dan pengingat kedaluwarsa serta perpanjangan.",
+   "category": "vertical",
+   "requires": [
+    "legal"
+   ],
+   "defaultOff": true
+  },
+  {
+   "key": "legal-corporate",
+   "name": "Korporasi & Kepatuhan",
+   "desc": "Entitas klien, pemegang saham dan pengurus, izin dan lisensi, register HKI, kewajiban kepatuhan, dan pengingat kedaluwarsa.",
+   "category": "vertical",
+   "requires": [
+    "legal"
+   ],
+   "defaultOff": true
+  },
+  {
+   "key": "legal-knowledge",
+   "name": "Pengetahuan Hukum",
+   "desc": "Repositori internal: legal opinion, templat, catatan riset, preseden, dan regulasi dengan alur review sebelum terbit.",
+   "category": "vertical",
+   "requires": [
+    "legal"
+   ],
+   "defaultOff": true
+  }
+ ],
+ "industries": [
+  {
+   "key": "fnb",
+   "label": "F&B / Restoran / Kafe"
+  },
+  {
+   "key": "retail",
+   "label": "Retail & Fashion"
+  },
+  {
+   "key": "spa",
+   "label": "Spa & Wellness"
+  },
+  {
+   "key": "gym",
+   "label": "Gym & Studio"
+  },
+  {
+   "key": "hotel",
+   "label": "Hotel & Resort"
+  },
+  {
+   "key": "attraction",
+   "label": "Theme Park & Atraksi"
+  },
+  {
+   "key": "automotive",
+   "label": "Bengkel & Otomotif"
+  },
+  {
+   "key": "manufacturing",
+   "label": "Manufaktur"
+  },
+  {
+   "key": "distribution",
+   "label": "Distribusi & Grosir"
+  },
+  {
+   "key": "professional",
+   "label": "Jasa Profesional"
+  },
+  {
+   "key": "legal",
+   "label": "Kantor Hukum"
+  },
+  {
+   "key": "holding",
+   "label": "Holding multi-bisnis"
+  },
+  {
+   "key": "clinic",
+   "label": "Klinik (pratama, utama, gigi, estetika)"
+  },
+  {
+   "key": "hospital",
+   "label": "Rumah sakit"
+  }
+ ],
+ "sizes": [
+  {
+   "key": "micro",
+   "label": "Mikro (1 cabang, di bawah 10 karyawan)"
+  },
+  {
+   "key": "small",
+   "label": "Kecil (2 sampai 5 cabang)"
+  },
+  {
+   "key": "medium",
+   "label": "Menengah (6 sampai 20 cabang)"
+  },
+  {
+   "key": "large",
+   "label": "Besar (lebih dari 20 cabang)"
+  }
+ ],
+ "needs": [
+  {
+   "key": "warehouse",
+   "label": "Punya gudang",
+   "desc": "Stok disimpan di gudang dan dibeli lewat pemasok.",
+   "modules": [
+    "warehouse",
+    "procurement"
+   ],
+   "reason": "Anda punya gudang."
+  },
+  {
+   "key": "production",
+   "label": "Produksi sendiri",
+   "desc": "Mengolah bahan baku menjadi produk jadi.",
+   "modules": [
+    "manufacturing",
+    "quality"
+   ],
+   "reason": "Anda memproduksi sendiri."
+  },
+  {
+   "key": "online",
+   "label": "Jual online",
+   "desc": "Toko online atau marketplace.",
+   "modules": [
+    "shop"
+   ],
+   "reason": "Anda jual online."
+  },
+  {
+   "key": "fleet",
+   "label": "Punya armada atau peralatan",
+   "desc": "Kendaraan atau mesin yang perlu dirawat berkala.",
+   "modules": [
+    "maintenance"
+   ],
+   "reason": "Anda punya armada atau peralatan."
+  },
+  {
+   "key": "payroll",
+   "label": "Payroll karyawan",
+   "desc": "Gaji, absensi, dan cuti (modul inti HRIS).",
+   "modules": [
+    "hris"
+   ],
+   "reason": "Anda butuh payroll karyawan."
+  },
+  {
+   "key": "multi_branch",
+   "label": "Banyak cabang",
+   "desc": "Perlu anggaran dan dasbor lintas cabang.",
+   "modules": [
+    "bi",
+    "planning"
+   ],
+   "reason": "Anda punya banyak cabang."
+  },
+  {
+   "key": "booking",
+   "label": "Reservasi atau booking",
+   "desc": "Pelanggan memesan jadwal lebih dulu.",
+   "modules": [
+    "crm"
+   ],
+   "reason": "Anda menerima reservasi."
+  },
+  {
+   "key": "membership",
+   "label": "Membership",
+   "desc": "Program member, poin, dan promo.",
+   "modules": [
+    "crm",
+    "promo"
+   ],
+   "reason": "Anda punya program member."
+  },
+  {
+   "key": "after_sales",
+   "label": "Layanan purna jual",
+   "desc": "Tiket keluhan, garansi, dan survei kepuasan.",
+   "modules": [
+    "helpdesk",
+    "survey"
+   ],
+   "reason": "Anda melayani purna jual."
+  },
+  {
+   "key": "projects",
+   "label": "Proyek klien",
+   "desc": "Pekerjaan berbasis proyek dengan anggaran dan tugas.",
+   "modules": [
+    "projects"
+   ],
+   "reason": "Anda mengerjakan proyek klien."
+  },
+  {
+   "key": "investor",
+   "label": "Laporan investor",
+   "desc": "Ruang dokumen dan tata kelola data untuk investor atau auditor.",
+   "modules": [
+    "dataroom",
+    "governance"
+   ],
+   "reason": "Anda melapor ke investor."
+  },
+  {
+   "key": "clinic_dental",
+   "label": "Layanan gigi",
+   "desc": "Odontogram dan rencana perawatan gigi.",
+   "modules": [
+    "clinic-dental"
+   ],
+   "reason": "Anda melayani pasien gigi.",
+   "clinicOnly": true
+  },
+  {
+   "key": "clinic_pediatric",
+   "label": "Layanan anak",
+   "desc": "Grafik pertumbuhan dan imunisasi.",
+   "modules": [
+    "clinic-pediatric"
+   ],
+   "reason": "Anda melayani pasien anak.",
+   "clinicOnly": true
+  },
+  {
+   "key": "clinic_aesthetic",
+   "label": "Layanan estetika",
+   "desc": "Paket perawatan, foto, dan komisi.",
+   "modules": [
+    "clinic-aesthetic"
+   ],
+   "reason": "Anda melayani perawatan estetika.",
+   "clinicOnly": true
+  },
+  {
+   "key": "clinic_circumcision",
+   "label": "Layanan khitan",
+   "desc": "Unit, templat, dan tarif khitan.",
+   "modules": [
+    "clinic-circumcision"
+   ],
+   "reason": "Anda melayani khitan.",
+   "clinicOnly": true
+  },
+  {
+   "key": "clinic_maternity",
+   "label": "Bersalin dan KIA",
+   "desc": "Pemeriksaan kehamilan, persalinan, dan nifas.",
+   "modules": [
+    "clinic-maternity"
+   ],
+   "reason": "Anda melayani ibu hamil dan bersalin.",
+   "clinicOnly": true
+  },
+  {
+   "key": "clinic_eye",
+   "label": "Layanan mata dan optik",
+   "desc": "Pemeriksaan refraksi dan kacamata.",
+   "modules": [
+    "clinic-eye"
+   ],
+   "reason": "Anda melayani pemeriksaan mata.",
+   "clinicOnly": true
+  },
+  {
+   "key": "clinic_physio",
+   "label": "Fisioterapi",
+   "desc": "Asesmen dan sesi terapi.",
+   "modules": [
+    "clinic-physio"
+   ],
+   "reason": "Anda melayani fisioterapi.",
+   "clinicOnly": true
+  }
+ ],
+ "presets": {
+  "fnb": {
+   "recommended": [
+    {
+     "key": "pos",
+     "reason": "Kasir restoran: meja, dapur (KDS), dan pesanan online."
+    },
+    {
+     "key": "crm",
+     "reason": "Data pelanggan, member, dan kampanye."
+    },
+    {
+     "key": "promo",
+     "reason": "Diskon, bundling, dan promo kasir."
+    },
+    {
+     "key": "warehouse",
+     "reason": "Rak, picking, dan pengiriman barang."
+    },
+    {
+     "key": "procurement",
+     "reason": "RFQ, kontrak pemasok, dan konsinyasi."
+    }
+   ],
+   "optional": [
+    {
+     "key": "shop",
+     "reason": "Toko online dan sinkron marketplace."
+    },
+    {
+     "key": "bi",
+     "reason": "Dasbor direksi dan kinerja lintas cabang."
+    },
+    {
+     "key": "survey",
+     "reason": "Survei kepuasan pelanggan dan karyawan."
+    },
+    {
+     "key": "helpdesk",
+     "reason": "Tiket keluhan dan basis pengetahuan."
+    },
+    {
+     "key": "analytics",
+     "reason": "Penyusun laporan dan peramalan."
+    },
+    {
+     "key": "planning",
+     "reason": "Anggaran dan realisasi per pusat biaya."
+    },
+    {
+     "key": "vision",
+     "reason": "Analitik kamera dan pengunjung."
+    }
+   ]
+  },
+  "retail": {
+   "recommended": [
+    {
+     "key": "pos",
+     "reason": "Kasir toko dengan varian ukuran dan warna."
+    },
+    {
+     "key": "crm",
+     "reason": "Data pelanggan, member, dan kampanye."
+    },
+    {
+     "key": "promo",
+     "reason": "Diskon, bundling, dan promo kasir."
+    },
+    {
+     "key": "warehouse",
+     "reason": "Rak, picking, dan pengiriman barang."
+    },
+    {
+     "key": "procurement",
+     "reason": "RFQ, kontrak pemasok, dan konsinyasi."
+    },
+    {
+     "key": "shop",
+     "reason": "Toko online dan sinkron marketplace."
+    }
+   ],
+   "optional": [
+    {
+     "key": "sales-funnel",
+     "reason": "Prospek, penawaran, dan pesanan penjualan B2B."
+    },
+    {
+     "key": "bi",
+     "reason": "Dasbor direksi dan kinerja lintas cabang."
+    },
+    {
+     "key": "analytics",
+     "reason": "Penyusun laporan dan peramalan."
+    },
+    {
+     "key": "helpdesk",
+     "reason": "Tiket keluhan dan basis pengetahuan."
+    },
+    {
+     "key": "survey",
+     "reason": "Survei kepuasan pelanggan dan karyawan."
+    },
+    {
+     "key": "planning",
+     "reason": "Anggaran dan realisasi per pusat biaya."
+    }
+   ]
+  },
+  "spa": {
+   "recommended": [
+    {
+     "key": "spa",
+     "reason": "Booking treatment, jadwal terapis, dan komisi."
+    },
+    {
+     "key": "pos",
+     "reason": "Kasir, katalog produk, dan pelanggan."
+    },
+    {
+     "key": "crm",
+     "reason": "Data pelanggan, member, dan kampanye."
+    },
+    {
+     "key": "promo",
+     "reason": "Diskon, bundling, dan promo kasir."
+    }
+   ],
+   "optional": [
+    {
+     "key": "survey",
+     "reason": "Survei kepuasan pelanggan dan karyawan."
+    },
+    {
+     "key": "helpdesk",
+     "reason": "Tiket keluhan dan basis pengetahuan."
+    },
+    {
+     "key": "warehouse",
+     "reason": "Rak, picking, dan pengiriman barang."
+    },
+    {
+     "key": "procurement",
+     "reason": "RFQ, kontrak pemasok, dan konsinyasi."
+    },
+    {
+     "key": "bi",
+     "reason": "Dasbor direksi dan kinerja lintas cabang."
+    }
+   ]
+  },
+  "gym": {
+   "recommended": [
+    {
+     "key": "gym",
+     "reason": "Paket member, jadwal kelas, dan check-in."
+    },
+    {
+     "key": "pos",
+     "reason": "Kasir, katalog produk, dan pelanggan."
+    },
+    {
+     "key": "crm",
+     "reason": "Data pelanggan, member, dan kampanye."
+    },
+    {
+     "key": "promo",
+     "reason": "Diskon, bundling, dan promo kasir."
+    }
+   ],
+   "optional": [
+    {
+     "key": "survey",
+     "reason": "Survei kepuasan pelanggan dan karyawan."
+    },
+    {
+     "key": "helpdesk",
+     "reason": "Tiket keluhan dan basis pengetahuan."
+    },
+    {
+     "key": "shop",
+     "reason": "Toko online dan sinkron marketplace."
+    },
+    {
+     "key": "bi",
+     "reason": "Dasbor direksi dan kinerja lintas cabang."
+    }
+   ]
+  },
+  "hotel": {
+   "recommended": [
+    {
+     "key": "resort",
+     "reason": "Reservasi kamar, housekeeping, dan night audit."
+    },
+    {
+     "key": "pos",
+     "reason": "Kasir, katalog produk, dan pelanggan."
+    },
+    {
+     "key": "crm",
+     "reason": "Data pelanggan, member, dan kampanye."
+    },
+    {
+     "key": "procurement",
+     "reason": "RFQ, kontrak pemasok, dan konsinyasi."
+    },
+    {
+     "key": "warehouse",
+     "reason": "Rak, picking, dan pengiriman barang."
+    },
+    {
+     "key": "maintenance",
+     "reason": "Perawatan berkala peralatan dan armada."
+    }
+   ],
+   "optional": [
+    {
+     "key": "ticketing",
+     "reason": "Tiket, loket, dan gate."
+    },
+    {
+     "key": "spa",
+     "reason": "Booking, terapis, dan treatment."
+    },
+    {
+     "key": "promo",
+     "reason": "Diskon, bundling, dan promo kasir."
+    },
+    {
+     "key": "survey",
+     "reason": "Survei kepuasan pelanggan dan karyawan."
+    },
+    {
+     "key": "helpdesk",
+     "reason": "Tiket keluhan dan basis pengetahuan."
+    },
+    {
+     "key": "bi",
+     "reason": "Dasbor direksi dan kinerja lintas cabang."
+    },
+    {
+     "key": "quality",
+     "reason": "Rencana inspeksi, lot, dan NCR."
+    }
+   ]
+  },
+  "attraction": {
+   "recommended": [
+    {
+     "key": "ticketing",
+     "reason": "Penjualan tiket, loket, dan gate pengunjung."
+    },
+    {
+     "key": "pos",
+     "reason": "Kasir, katalog produk, dan pelanggan."
+    },
+    {
+     "key": "crm",
+     "reason": "Data pelanggan, member, dan kampanye."
+    },
+    {
+     "key": "promo",
+     "reason": "Diskon, bundling, dan promo kasir."
+    }
+   ],
+   "optional": [
+    {
+     "key": "resort",
+     "reason": "Reservasi kamar dan front office."
+    },
+    {
+     "key": "shop",
+     "reason": "Toko online dan sinkron marketplace."
+    },
+    {
+     "key": "survey",
+     "reason": "Survei kepuasan pelanggan dan karyawan."
+    },
+    {
+     "key": "vision",
+     "reason": "Analitik kamera dan pengunjung."
+    },
+    {
+     "key": "maintenance",
+     "reason": "Perawatan berkala peralatan dan armada."
+    },
+    {
+     "key": "bi",
+     "reason": "Dasbor direksi dan kinerja lintas cabang."
+    },
+    {
+     "key": "warehouse",
+     "reason": "Rak, picking, dan pengiriman barang."
+    }
+   ]
+  },
+  "automotive": {
+   "recommended": [
+    {
+     "key": "workshop",
+     "reason": "Order servis, booking, kendaraan pelanggan, dan unit showroom."
+    },
+    {
+     "key": "pos",
+     "reason": "Kasir pembayaran servis dan sparepart."
+    },
+    {
+     "key": "crm",
+     "reason": "Data pelanggan, member, dan kampanye."
+    },
+    {
+     "key": "warehouse",
+     "reason": "Rak, picking, dan pengiriman barang."
+    },
+    {
+     "key": "procurement",
+     "reason": "RFQ, kontrak pemasok, dan konsinyasi."
+    }
+   ],
+   "optional": [
+    {
+     "key": "helpdesk",
+     "reason": "Tiket keluhan dan basis pengetahuan."
+    },
+    {
+     "key": "survey",
+     "reason": "Survei kepuasan pelanggan dan karyawan."
+    },
+    {
+     "key": "promo",
+     "reason": "Diskon, bundling, dan promo kasir."
+    },
+    {
+     "key": "maintenance",
+     "reason": "Perawatan berkala peralatan dan armada."
+    },
+    {
+     "key": "sales-funnel",
+     "reason": "Prospek, penawaran, dan pesanan penjualan B2B."
+    },
+    {
+     "key": "bi",
+     "reason": "Dasbor direksi dan kinerja lintas cabang."
+    }
+   ]
+  },
+  "manufacturing": {
+   "recommended": [
+    {
+     "key": "manufacturing",
+     "reason": "MPS, MRP, routing, dan kapasitas produksi."
+    },
+    {
+     "key": "warehouse",
+     "reason": "Rak, picking, dan pengiriman barang."
+    },
+    {
+     "key": "procurement",
+     "reason": "RFQ, kontrak pemasok, dan konsinyasi."
+    },
+    {
+     "key": "quality",
+     "reason": "Rencana inspeksi, lot, dan NCR."
+    },
+    {
+     "key": "maintenance",
+     "reason": "Perawatan berkala peralatan dan armada."
+    }
+   ],
+   "optional": [
+    {
+     "key": "sales-funnel",
+     "reason": "Prospek, penawaran, dan pesanan penjualan B2B."
+    },
+    {
+     "key": "crm",
+     "reason": "Data pelanggan, member, dan kampanye."
+    },
+    {
+     "key": "projects",
+     "reason": "Proyek, tugas, dan anggaran proyek."
+    },
+    {
+     "key": "planning",
+     "reason": "Anggaran dan realisasi per pusat biaya."
+    },
+    {
+     "key": "bi",
+     "reason": "Dasbor direksi dan kinerja lintas cabang."
+    },
+    {
+     "key": "analytics",
+     "reason": "Penyusun laporan dan peramalan."
+    },
+    {
+     "key": "governance",
+     "reason": "Kebijakan data dan kontrol perubahan."
+    }
+   ]
+  },
+  "distribution": {
+   "recommended": [
+    {
+     "key": "warehouse",
+     "reason": "Picking, pengiriman, dan stok multi gudang."
+    },
+    {
+     "key": "procurement",
+     "reason": "RFQ, kontrak pemasok, dan konsinyasi."
+    },
+    {
+     "key": "sales-funnel",
+     "reason": "Prospek, penawaran, dan pesanan penjualan B2B."
+    },
+    {
+     "key": "crm",
+     "reason": "Data pelanggan, member, dan kampanye."
+    }
+   ],
+   "optional": [
+    {
+     "key": "pos",
+     "reason": "Kasir, katalog produk, dan pelanggan."
+    },
+    {
+     "key": "shop",
+     "reason": "Toko online dan sinkron marketplace."
+    },
+    {
+     "key": "maintenance",
+     "reason": "Perawatan berkala peralatan dan armada."
+    },
+    {
+     "key": "bi",
+     "reason": "Dasbor direksi dan kinerja lintas cabang."
+    },
+    {
+     "key": "analytics",
+     "reason": "Penyusun laporan dan peramalan."
+    },
+    {
+     "key": "planning",
+     "reason": "Anggaran dan realisasi per pusat biaya."
+    },
+    {
+     "key": "helpdesk",
+     "reason": "Tiket keluhan dan basis pengetahuan."
+    }
+   ]
+  },
+  "professional": {
+   "recommended": [
+    {
+     "key": "projects",
+     "reason": "Proyek klien, tugas, dan anggaran."
+    },
+    {
+     "key": "crm",
+     "reason": "Data pelanggan, member, dan kampanye."
+    },
+    {
+     "key": "sales-funnel",
+     "reason": "Prospek, penawaran, dan pesanan penjualan B2B."
+    },
+    {
+     "key": "helpdesk",
+     "reason": "Tiket keluhan dan basis pengetahuan."
+    }
+   ],
+   "optional": [
+    {
+     "key": "dataroom",
+     "reason": "Ruang dokumen untuk investor dan auditor."
+    },
+    {
+     "key": "survey",
+     "reason": "Survei kepuasan pelanggan dan karyawan."
+    },
+    {
+     "key": "planning",
+     "reason": "Anggaran dan realisasi per pusat biaya."
+    },
+    {
+     "key": "bi",
+     "reason": "Dasbor direksi dan kinerja lintas cabang."
+    },
+    {
+     "key": "governance",
+     "reason": "Kebijakan data dan kontrol perubahan."
+    }
+   ]
+  },
+  "legal": {
+   "recommended": [
+    {
+     "key": "legal",
+     "reason": "Matter, klien, cek konflik, timesheet, dan tagihan kantor hukum."
+    },
+    {
+     "key": "legal-litigation",
+     "reason": "Perkara, sidang, dan tenggat dengan pengingat."
+    },
+    {
+     "key": "crm",
+     "reason": "Data pelanggan, member, dan kampanye."
+    },
+    {
+     "key": "projects",
+     "reason": "Proyek, tugas, dan anggaran proyek."
+    },
+    {
+     "key": "dataroom",
+     "reason": "Ruang dokumen untuk investor dan auditor."
+    }
+   ],
+   "optional": [
+    {
+     "key": "legal-portal",
+     "reason": "Klien melihat perkembangan matter dan membayar invoice sendiri."
+    },
+    {
+     "key": "legal-contracts",
+     "reason": "Kontrak klien, versi, dan pengingat perpanjangan."
+    },
+    {
+     "key": "legal-corporate",
+     "reason": "Entitas, izin, dan HKI klien korporat."
+    },
+    {
+     "key": "legal-knowledge",
+     "reason": "Templat, legal opinion, dan preseden internal."
+    },
+    {
+     "key": "sales-funnel",
+     "reason": "Prospek, penawaran, dan pesanan penjualan B2B."
+    },
+    {
+     "key": "helpdesk",
+     "reason": "Tiket keluhan dan basis pengetahuan."
+    },
+    {
+     "key": "bi",
+     "reason": "Dasbor direksi dan kinerja lintas cabang."
+    },
+    {
+     "key": "governance",
+     "reason": "Kebijakan data dan kontrol perubahan."
+    }
+   ]
+  },
+  "holding": {
+   "recommended": [
+    {
+     "key": "bi",
+     "reason": "Konsolidasi kinerja seluruh anak usaha."
+    },
+    {
+     "key": "planning",
+     "reason": "Anggaran dan realisasi per pusat biaya."
+    },
+    {
+     "key": "governance",
+     "reason": "Kebijakan data dan kontrol perubahan."
+    },
+    {
+     "key": "dataroom",
+     "reason": "Ruang dokumen untuk investor dan auditor."
+    },
+    {
+     "key": "analytics",
+     "reason": "Penyusun laporan dan peramalan."
+    }
+   ],
+   "optional": [
+    {
+     "key": "crm",
+     "reason": "Data pelanggan, member, dan kampanye."
+    },
+    {
+     "key": "procurement",
+     "reason": "RFQ, kontrak pemasok, dan konsinyasi."
+    },
+    {
+     "key": "warehouse",
+     "reason": "Rak, picking, dan pengiriman barang."
+    },
+    {
+     "key": "projects",
+     "reason": "Proyek, tugas, dan anggaran proyek."
+    },
+    {
+     "key": "survey",
+     "reason": "Survei kepuasan pelanggan dan karyawan."
+    },
+    {
+     "key": "bcd-twin",
+     "reason": "Kembaran digital lokasi usaha."
+    }
+   ]
+  },
+  "clinic": {
+   "recommended": [
+    {
+     "key": "clinic",
+     "reason": "Pendaftaran pasien, rekam medis, dan kasir klinik."
+    },
+    {
+     "key": "warehouse",
+     "reason": "Rak, picking, dan pengiriman barang."
+    },
+    {
+     "key": "procurement",
+     "reason": "RFQ, kontrak pemasok, dan konsinyasi."
+    },
+    {
+     "key": "crm",
+     "reason": "Data pelanggan, member, dan kampanye."
+    }
+   ],
+   "optional": [
+    {
+     "key": "clinic-dental",
+     "reason": "Odontogram dan rencana perawatan gigi."
+    },
+    {
+     "key": "clinic-pediatric",
+     "reason": "Pertumbuhan, imunisasi, dan pengingat jadwal."
+    },
+    {
+     "key": "clinic-aesthetic",
+     "reason": "Paket perawatan, foto sebelum dan sesudah, dan komisi."
+    },
+    {
+     "key": "clinic-circumcision",
+     "reason": "Unit, templat, dan tarif khitan."
+    },
+    {
+     "key": "clinic-maternity",
+     "reason": "Unit, templat, dan tarif kesehatan ibu dan anak."
+    },
+    {
+     "key": "clinic-eye",
+     "reason": "Unit, templat, dan tarif pemeriksaan mata."
+    },
+    {
+     "key": "clinic-physio",
+     "reason": "Unit, templat, dan tarif fisioterapi."
+    },
+    {
+     "key": "diagnostics",
+     "reason": ""
+    },
+    {
+     "key": "pos",
+     "reason": "Kasir, katalog produk, dan pelanggan."
+    },
+    {
+     "key": "promo",
+     "reason": "Diskon, bundling, dan promo kasir."
+    },
+    {
+     "key": "survey",
+     "reason": "Survei kepuasan pelanggan dan karyawan."
+    },
+    {
+     "key": "helpdesk",
+     "reason": "Tiket keluhan dan basis pengetahuan."
+    },
+    {
+     "key": "bi",
+     "reason": "Dasbor direksi dan kinerja lintas cabang."
+    }
+   ]
+  },
+  "hospital": {
+   "recommended": [
+    {
+     "key": "hospital",
+     "reason": "IGD dengan triase, manajemen tempat tidur, rawat inap, dan nurse station."
+    },
+    {
+     "key": "clinic",
+     "reason": "Inti klinis bersama: pasien, kunjungan, rekam medis, dan tagihan."
+    },
+    {
+     "key": "diagnostics",
+     "reason": ""
+    },
+    {
+     "key": "warehouse",
+     "reason": "Rak, picking, dan pengiriman barang."
+    },
+    {
+     "key": "procurement",
+     "reason": "RFQ, kontrak pemasok, dan konsinyasi."
+    },
+    {
+     "key": "maintenance",
+     "reason": "Perawatan berkala peralatan dan armada."
+    },
+    {
+     "key": "quality",
+     "reason": "Rencana inspeksi, lot, dan NCR."
+    },
+    {
+     "key": "bi",
+     "reason": "Dasbor direksi dan kinerja lintas cabang."
+    }
+   ],
+   "optional": [
+    {
+     "key": "clinic-dental",
+     "reason": "Odontogram dan rencana perawatan gigi."
+    },
+    {
+     "key": "clinic-pediatric",
+     "reason": "Pertumbuhan, imunisasi, dan pengingat jadwal."
+    },
+    {
+     "key": "clinic-aesthetic",
+     "reason": "Paket perawatan, foto sebelum dan sesudah, dan komisi."
+    },
+    {
+     "key": "clinic-circumcision",
+     "reason": "Unit, templat, dan tarif khitan."
+    },
+    {
+     "key": "clinic-maternity",
+     "reason": "Unit, templat, dan tarif kesehatan ibu dan anak."
+    },
+    {
+     "key": "clinic-eye",
+     "reason": "Unit, templat, dan tarif pemeriksaan mata."
+    },
+    {
+     "key": "clinic-physio",
+     "reason": "Unit, templat, dan tarif fisioterapi."
+    },
+    {
+     "key": "crm",
+     "reason": "Data pelanggan, member, dan kampanye."
+    },
+    {
+     "key": "survey",
+     "reason": "Survei kepuasan pelanggan dan karyawan."
+    },
+    {
+     "key": "helpdesk",
+     "reason": "Tiket keluhan dan basis pengetahuan."
+    },
+    {
+     "key": "planning",
+     "reason": "Anggaran dan realisasi per pusat biaya."
+    },
+    {
+     "key": "pos",
+     "reason": "Kasir, katalog produk, dan pelanggan."
+    }
+   ]
+  }
+ },
+ "reasons": {
+  "dependency": "Diperlukan modul {module}.",
+  "size": "Disarankan untuk usaha dengan banyak cabang."
+ },
+ "samples": [
+  {
+   "input": {
+    "industry": "fnb",
+    "size": "micro",
+    "needs": [
+     "online"
+    ]
+   },
+   "recommended": [
+    "pos",
+    "crm",
+    "promo",
+    "warehouse",
+    "procurement",
+    "shop"
+   ],
+   "optional": [
+    "bi",
+    "survey",
+    "helpdesk",
+    "analytics",
+    "planning",
+    "vision"
+   ],
+   "notNeeded": [
+    "sales-funnel",
+    "product-variants",
+    "reseller",
+    "manufacturing",
+    "projects",
+    "quality",
+    "maintenance",
+    "general-affair",
+    "bcd-twin",
+    "dataroom",
+    "governance",
+    "spa",
+    "gym",
+    "resort",
+    "ticketing",
+    "workshop",
+    "clinic",
+    "hospital",
+    "diagnostics",
+    "clinic-dental",
+    "clinic-pediatric",
+    "clinic-aesthetic",
+    "clinic-circumcision",
+    "clinic-maternity",
+    "clinic-eye",
+    "clinic-physio",
+    "legal",
+    "legal-litigation",
+    "legal-portal",
+    "legal-contracts",
+    "legal-corporate",
+    "legal-knowledge"
+   ],
+   "core": [
+    "dashboard",
+    "settings",
+    "items",
+    "accounting",
+    "hris",
+    "ess"
+   ]
+  },
+  {
+   "input": {
+    "industry": "manufacturing",
+    "size": "large",
+    "needs": [
+     "production",
+     "fleet"
+    ]
+   },
+   "recommended": [
+    "manufacturing",
+    "warehouse",
+    "procurement",
+    "quality",
+    "maintenance",
+    "bi",
+    "planning"
+   ],
+   "optional": [
+    "sales-funnel",
+    "crm",
+    "projects",
+    "analytics",
+    "governance"
+   ],
+   "notNeeded": [
+    "pos",
+    "product-variants",
+    "promo",
+    "shop",
+    "helpdesk",
+    "reseller",
+    "general-affair",
+    "bcd-twin",
+    "vision",
+    "dataroom",
+    "survey",
+    "spa",
+    "gym",
+    "resort",
+    "ticketing",
+    "workshop",
+    "clinic",
+    "hospital",
+    "diagnostics",
+    "clinic-dental",
+    "clinic-pediatric",
+    "clinic-aesthetic",
+    "clinic-circumcision",
+    "clinic-maternity",
+    "clinic-eye",
+    "clinic-physio",
+    "legal",
+    "legal-litigation",
+    "legal-portal",
+    "legal-contracts",
+    "legal-corporate",
+    "legal-knowledge"
+   ],
+   "core": [
+    "dashboard",
+    "settings",
+    "items",
+    "accounting",
+    "hris",
+    "ess"
+   ]
+  },
+  {
+   "input": {
+    "industry": "clinic",
+    "size": "small",
+    "needs": [
+     "clinic_dental",
+     "membership"
+    ]
+   },
+   "recommended": [
+    "clinic",
+    "warehouse",
+    "procurement",
+    "crm",
+    "clinic-dental",
+    "promo",
+    "pos"
+   ],
+   "optional": [
+    "clinic-pediatric",
+    "clinic-aesthetic",
+    "clinic-circumcision",
+    "clinic-maternity",
+    "clinic-eye",
+    "clinic-physio",
+    "diagnostics",
+    "survey",
+    "helpdesk",
+    "bi"
+   ],
+   "notNeeded": [
+    "sales-funnel",
+    "product-variants",
+    "shop",
+    "reseller",
+    "manufacturing",
+    "projects",
+    "quality",
+    "maintenance",
+    "general-affair",
+    "planning",
+    "analytics",
+    "bcd-twin",
+    "vision",
+    "dataroom",
+    "governance",
+    "spa",
+    "gym",
+    "resort",
+    "ticketing",
+    "workshop",
+    "hospital",
+    "legal",
+    "legal-litigation",
+    "legal-portal",
+    "legal-contracts",
+    "legal-corporate",
+    "legal-knowledge"
+   ],
+   "core": [
+    "dashboard",
+    "settings",
+    "items",
+    "accounting",
+    "hris",
+    "ess"
+   ]
+  },
+  {
+   "input": {
+    "industry": "legal",
+    "size": "medium",
+    "needs": [
+     "investor",
+     "clinic_eye"
+    ]
+   },
+   "recommended": [
+    "legal",
+    "legal-litigation",
+    "crm",
+    "projects",
+    "dataroom",
+    "governance",
+    "bi",
+    "planning"
+   ],
+   "optional": [
+    "legal-portal",
+    "legal-contracts",
+    "legal-corporate",
+    "legal-knowledge",
+    "sales-funnel",
+    "helpdesk"
+   ],
+   "notNeeded": [
+    "pos",
+    "product-variants",
+    "promo",
+    "shop",
+    "reseller",
+    "warehouse",
+    "procurement",
+    "manufacturing",
+    "quality",
+    "maintenance",
+    "general-affair",
+    "analytics",
+    "bcd-twin",
+    "vision",
+    "survey",
+    "spa",
+    "gym",
+    "resort",
+    "ticketing",
+    "workshop",
+    "clinic",
+    "hospital",
+    "diagnostics",
+    "clinic-dental",
+    "clinic-pediatric",
+    "clinic-aesthetic",
+    "clinic-circumcision",
+    "clinic-maternity",
+    "clinic-eye",
+    "clinic-physio"
+   ],
+   "core": [
+    "dashboard",
+    "settings",
+    "items",
+    "accounting",
+    "hris",
+    "ess"
+   ]
+  },
+  {
+   "input": {
+    "industry": "holding",
+    "size": "micro",
+    "needs": []
+   },
+   "recommended": [
+    "bi",
+    "planning",
+    "governance",
+    "dataroom",
+    "analytics"
+   ],
+   "optional": [
+    "crm",
+    "procurement",
+    "warehouse",
+    "projects",
+    "survey",
+    "bcd-twin"
+   ],
+   "notNeeded": [
+    "pos",
+    "sales-funnel",
+    "product-variants",
+    "promo",
+    "shop",
+    "helpdesk",
+    "reseller",
+    "manufacturing",
+    "quality",
+    "maintenance",
+    "general-affair",
+    "vision",
+    "spa",
+    "gym",
+    "resort",
+    "ticketing",
+    "workshop",
+    "clinic",
+    "hospital",
+    "diagnostics",
+    "clinic-dental",
+    "clinic-pediatric",
+    "clinic-aesthetic",
+    "clinic-circumcision",
+    "clinic-maternity",
+    "clinic-eye",
+    "clinic-physio",
+    "legal",
+    "legal-litigation",
+    "legal-portal",
+    "legal-contracts",
+    "legal-corporate",
+    "legal-knowledge"
+   ],
+   "core": [
+    "dashboard",
+    "settings",
+    "items",
+    "accounting",
+    "hris",
+    "ess"
+   ]
+  }
+ ]
+}

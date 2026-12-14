@@ -19,7 +19,7 @@ test('the wizard page is served to signed-in users with its own CSP', async () =
     const csp = r.headers.get('content-security-policy');
     assert.match(csp, /frame-ancestors 'self'/, 'only this site may frame it');
     assert.match(csp, /default-src 'none'/);
-    assert.doesNotMatch(csp, /connect-src/, 'it talks to nothing');
+    assert.match(csp, /connect-src 'self'/, 'it talks to this site only (EPIC-073)');
     assert.match(await r.text(), /Reddie ERP &amp; OS — Setup Wizard/);
   } finally { await srv.stop(); }
 });
@@ -32,7 +32,7 @@ test('the console may frame its own pages, and the upgrade button opens the wiza
   assert.match(js, /e\.origin!==location\.origin/, 'only messages from this site close it');
 });
 
-test('the wizard is the owner\'s file plus one embed block that closes the dialog', () => {
+test('the wizard has one embed block that closes the dialog', () => {
   const W = read('trial/erp-wizard.html');
   assert.strictEqual((W.match(/Reddie console embed \(EPIC-056\)/g) || []).length, 1);
   assert.match(W, /window\.fbSkip = function\(\)\{ if \(confirm\('Keluar dari setup Reddie ERP\?'\)\) tell\('close'\); \};/);

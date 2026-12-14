@@ -50,6 +50,7 @@ const { createAgentJobs } = require('./lib/agent-jobs');
 const { createOwnerNotices } = require('./lib/owner-notices');
 const { createOwnerDigest } = require('./lib/owner-digest');
 const { createDelegationSchedules } = require('./lib/delegation-schedules');
+const { createErpSetup } = require('./lib/erp-setup');
 const { createAgentDelegations } = require('./lib/agent-delegations');
 const { createTelegram } = require('./lib/telegram');
 const { createWhatsAppBot } = require('./lib/whatsapp-bot');
@@ -569,6 +570,15 @@ const agentDelegations = createAgentDelegations({
 });
 // EPIC-071: a delegation that repeats on set days.
 const delegationSchedules = createDelegationSchedules({ db, delegations: agentDelegations, userOf: agentJobs.userOf, maxPerUser: intEnv('CHAT_MAX_DELEGATION_SCHEDULES', 5, 1, 50), onEvent: auditEvent });
+// EPIC-073: the wizard's chat asks the user's own agent once per message; nothing is stored as a conversation.
+const erpSetupApi = (user) => (trialAccounts.isTrial(user) ? (trialCtx ? trialCtx.api : null) : api);
+const erpSetupAsk = (user) => { const a = erpSetupApi(user); return a && a.askOnce ? a : null; };
+const erpSetup = createErpSetup({ db, onEvent: auditEvent, maxTurnsPerHour: intEnv('CHAT_ERP_SETUP_TURNS_PER_HOUR', 30, 1, 500),
+  ask: (user, text) => {
+    const a = erpSetupAsk(user);
+    if (!a) throw Object.assign(new Error('agent tidak tersedia'), { status: 503 });
+    return a.askOnce({ user, text, sessionKey: `erpsetup-${user.id}-${Date.now()}` });
+  } });
 if (telegram) ownerNotices.addSender('telegram', telegram.notifyOwner, (id) => !!(db.prepare('SELECT owner_tg_id AS o FROM telegram_bots WHERE user_id = ?').get(id) || {}).o);
 if (waBot) ownerNotices.addSender('whatsapp', waBot.notifyOwner, (id) => !!(db.prepare('SELECT owner_phone AS o FROM wa_bots WHERE user_id = ?').get(id) || {}).o);
 // Sign-ups and Google sign-ins per address: enough for a person, not for a script.
@@ -820,6 +830,28 @@ function handleNoticesApi(req, res, user, urlNoQuery) {
     let body = {};
     try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
     send(() => ownerNotices.setPrefs(user, body));
+  });
+}
+
+// EPIC-073: the Reddie ERP setup wizard. Catalog and saved setup, module
+// recommendation, the chat with the user's own agent, and saving the result.
+function handleErpSetupApi(req, res, user, urlNoQuery) {
+  const send = (p, code = 200) => Promise.resolve().then(p)
+    .then((out) => sendJson(res, code, out))
+    .catch((e) => sendJson(res, e.status || 500, { error: e.status ? e.message : 'internal error' }));
+  if (req.method === 'GET' && urlNoQuery === '/api/erp-setup') {
+    req.resume();
+    return send(() => ({ catalog: erpSetup.catalog(), saved: erpSetup.get(user), agent: !!erpSetupAsk(user) }));
+  }
+  const post = { '/api/erp-setup/recommend': (b) => erpSetup.recommend(b), '/api/erp-setup/agent': (b) => erpSetup.agentTurn(user, b) }[urlNoQuery];
+  const put = urlNoQuery === '/api/erp-setup' ? (b) => erpSetup.save(user, b) : null;
+  const run = req.method === 'POST' ? post : req.method === 'PUT' ? put : null;
+  if (!run) { req.resume(); return sendJson(res, 404, { error: 'not found' }); }
+  if (!/^application\/json\b/.test(req.headers['content-type'] || '')) { req.resume(); return sendJson(res, 415, { error: 'JSON only' }); }
+  readBody(req, 16 * 1024, (raw) => {
+    let body = {};
+    try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+    send(() => run(body));
   });
 }
 
@@ -1252,10 +1284,11 @@ function servePreset(res, urlPath) {
 }
 // EPIC-056: the owner's Reddie ERP setup wizard, shown in the console's upgrade
 // dialog (an iframe). Its own CSP: the console may frame it, it loads Google
-// Fonts and the agent pictures from the owner's site, and it talks to nothing.
+// Fonts and the agent pictures from the owner's site, and it talks to this site only
+// (EPIC-073: the catalog, the recommendation and the saved setup).
 const ERP_WIZARD = path.join(ROOT, 'trial', 'erp-wizard.html');
 const ERP_WIZARD_CSP = ["default-src 'none'", "script-src 'unsafe-inline'", "style-src 'unsafe-inline' https://fonts.googleapis.com",
-  'font-src https://fonts.gstatic.com', "img-src 'self' data: https://irfanarsandi.com", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'self'"].join('; ');
+  'font-src https://fonts.gstatic.com', "img-src 'self' data: https://irfanarsandi.com", "connect-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'self'"].join('; ');
 function serveErpWizard(res) {
   fs.readFile(ERP_WIZARD, (err, data) => {
     if (err) { res.writeHead(404); res.end('Not found'); return; }
@@ -1464,6 +1497,7 @@ const server = http.createServer((req, res) => {
     if (urlNoQuery === '/api/agent-jobs' || urlNoQuery.startsWith('/api/agent-jobs/')) { handleJobsApi(req, res, user, urlNoQuery, reqUrl); return; }
   if (urlNoQuery === '/api/notices' || urlNoQuery.startsWith('/api/notices/')) { handleNoticesApi(req, res, user, urlNoQuery); return; }
   if (urlNoQuery === '/api/waiting' || urlNoQuery === '/api/search') { handleWaitingApi(req, res, user, urlNoQuery, reqUrl); return; }
+  if (urlNoQuery === '/api/erp-setup' || urlNoQuery.startsWith('/api/erp-setup/')) { handleErpSetupApi(req, res, user, urlNoQuery); return; }
   if (urlNoQuery === '/api/delegation-schedules' || urlNoQuery.startsWith('/api/delegation-schedules/')) { handleDelegationSchedulesApi(req, res, user, urlNoQuery); return; }
   if (urlNoQuery === '/api/agent-delegations' || urlNoQuery.startsWith('/api/agent-delegations/')) { handleDelegationsApi(req, res, user, urlNoQuery); return; }
     // EPIC-046: Local Connection for trial accounts too (their own PC only).
@@ -1514,6 +1548,7 @@ const server = http.createServer((req, res) => {
   if (urlNoQuery === '/api/agent-jobs' || urlNoQuery.startsWith('/api/agent-jobs/')) { handleJobsApi(req, res, user, urlNoQuery, reqUrl); return; }
   if (urlNoQuery === '/api/notices' || urlNoQuery.startsWith('/api/notices/')) { handleNoticesApi(req, res, user, urlNoQuery); return; }
   if (urlNoQuery === '/api/waiting' || urlNoQuery === '/api/search') { handleWaitingApi(req, res, user, urlNoQuery, reqUrl); return; }
+  if (urlNoQuery === '/api/erp-setup' || urlNoQuery.startsWith('/api/erp-setup/')) { handleErpSetupApi(req, res, user, urlNoQuery); return; }
   if (urlNoQuery === '/api/delegation-schedules' || urlNoQuery.startsWith('/api/delegation-schedules/')) { handleDelegationSchedulesApi(req, res, user, urlNoQuery); return; }
   if (urlNoQuery === '/api/agent-delegations' || urlNoQuery.startsWith('/api/agent-delegations/')) { handleDelegationsApi(req, res, user, urlNoQuery); return; }
   if (urlNoQuery === '/api/local' || urlNoQuery.startsWith('/api/local/')) { handleLocalApi(req, res, user, urlNoQuery, reqUrl); return; }
