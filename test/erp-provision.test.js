@@ -48,6 +48,23 @@ test('sends the saved setup to the ERP with the machine token and records the te
   assert.ok(!JSON.stringify(t.db.prepare('SELECT * FROM erp_setups').all()).includes('arkiv_'));
 });
 
+test('an initial password goes to the ERP and back to the owner, never into the database or the audit', async () => {
+  const t = setup(OK);
+  save(t);
+  await t.prov.create(t.user, FORM);
+  assert.ok(!('initial_password' in t.calls[0].body));
+  const p = setup(OK);
+  save(p);
+  const bodies = [];
+  const prov = createErpProvision({ db: p.db, url: 'https://erp.test', token: 'arkiv_x', initialPassword: 'Contohawal2026', onEvent: (...e) => p.events.push(e),
+    fetchImpl: async (u, init) => { bodies.push(JSON.parse(init.body)); return { status: 201, json: async () => OK.json }; } });
+  assert.strictEqual(prov.status(p.user).tenant, null);
+  assert.strictEqual((await prov.create(p.user, FORM)).tenant.initialPassword, 'Contohawal2026');
+  assert.strictEqual(bodies[0].initial_password, 'Contohawal2026');
+  assert.ok(!JSON.stringify(p.db.prepare('SELECT * FROM erp_setups').all()).includes('Contohawal2026'));
+  assert.ok(!JSON.stringify(p.events).includes('Contohawal2026'));
+});
+
 test('one tenant per account, and the modules come from the saved setup, not from the request', async () => {
   const t = setup(OK);
   save(t);
