@@ -584,7 +584,8 @@ const erpSetup = createErpSetup({ db, onEvent: auditEvent, maxTurnsPerHour: intE
     return a.askOnce({ user, text, sessionKey: `erpsetup-${user.id}-${Date.now()}` });
   } });
 // EPIC-074: the ERP makes the tenant; the console only holds a machine token for it.
-const erpProvision = createErpProvision({ db, onEvent: auditEvent, url: process.env.CHAT_ERP_URL || '', token: process.env.CHAT_ERP_PROVISION_TOKEN || '' });
+const erpProvision = createErpProvision({ db, onEvent: auditEvent, url: process.env.CHAT_ERP_URL || '', token: process.env.CHAT_ERP_PROVISION_TOKEN || '',
+  initialPassword: process.env.CHAT_ERP_INITIAL_PASSWORD || '' });
 if (telegram) ownerNotices.addSender('telegram', telegram.notifyOwner, (id) => !!(db.prepare('SELECT owner_tg_id AS o FROM telegram_bots WHERE user_id = ?').get(id) || {}).o);
 if (waBot) ownerNotices.addSender('whatsapp', waBot.notifyOwner, (id) => !!(db.prepare('SELECT owner_phone AS o FROM wa_bots WHERE user_id = ?').get(id) || {}).o);
 // Sign-ups and Google sign-ins per address: enough for a person, not for a script.

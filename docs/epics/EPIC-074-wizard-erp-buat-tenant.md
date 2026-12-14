@@ -26,6 +26,10 @@ mengirim tautan pembuatan password ke email itu.
   "menunggu aktivasi" dan ditampilkan ke pengguna.
 - Console tidak pernah melihat atau mengatur password ERP. Kepemilikan email
   dibuktikan lewat tautan yang dikirim ERP.
+- Selama pengirim email ERP belum siap, console mengirim password awal dari
+  `CHAT_ERP_INITIAL_PASSWORD` (keputusan owner, 2026-12-15). ERP memakainya dan tidak
+  mengirim email. Password ini sama untuk semua tenant baru dan ERP belum mewajibkan
+  penggantian saat login pertama, jadi kosongkan sebelum dibuka untuk umum.
 - Satu tenant per akun console. Modul dan industri diambil dari setup tersimpan,
   bukan dari isi permintaan.
 - Di ERP: hanya super admin, dan lewat token hanya dengan cakupan
@@ -38,7 +42,7 @@ mengirim tautan pembuatan password ke email itu.
 - [x] Console: `lib/erp-provision.js`, migrasi v47, `POST /api/erp-setup/provision`
 - [x] Wizard: formulir "Buat Reddie ERP" dan layar hasil
 - [ ] ERP dirilis lewat pipeline (PR ke `development`, lalu tag rilis)
-- [ ] Token mesin dibuat di ERP produksi dan dipasang di env console
+- [x] Token mesin dibuat di ERP produksi dan dipasang di env console
 - [ ] Uji ujung ke ujung terhadap ERP sungguhan
 
 ## Acceptance Criteria

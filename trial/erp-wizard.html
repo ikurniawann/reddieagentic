@@ -967,10 +967,17 @@ function fbDoneHTML(){
   const t = W.erp.tenant;
   if (t) {
     const pend = t.pending.map(k => fbAE(modOf(k).name)).join(', ');
+    const pendNote = pend ? ' Modul berikut menyala setelah akun diaktifkan: ' + pend + '.' : '';
+    if (t.initialPassword) return `<div class="fb-fin"><span class="mk">${fbLogo()}</span>
+    <div class="fb-step-label">Reddie ERP dibuat</div>
+    <div class="fb-title">Reddie ERP Anda siap dipakai</div>
+    <div class="fb-desc">Masuk dengan email <b>${fbAE(t.email)}</b> dan password awal <b>${fbAE(t.initialPassword)}</b>. Password ini sama untuk semua akun baru, jadi ganti segera setelah masuk. Akun Anda berstatus trial.${pendNote}</div>
+    <div class="fb-fin-acts"><a class="fb-btn-next" href="${fbAE(t.loginUrl)}" target="_blank" rel="noopener noreferrer">Buka Reddie ERP ${fbL('fwd',15,2.6)}</a>
+      <button class="fb-btn" onclick="fbDone()">Selesai</button></div></div>`;
     return `<div class="fb-fin"><span class="mk">${fbLogo()}</span>
     <div class="fb-step-label">Reddie ERP dibuat</div>
     <div class="fb-title">Cek email Anda untuk membuat password</div>
-    <div class="fb-desc">Reddie ERP mengirim tautan pembuatan password ke <b>${fbAE(t.email)}</b>. Tautan berlaku 1 jam. Akun Anda berstatus trial.${pend ? ' Modul berikut menyala setelah akun diaktifkan: ' + pend + '.' : ''}</div>
+    <div class="fb-desc">Reddie ERP mengirim tautan pembuatan password ke <b>${fbAE(t.email)}</b>. Tautan berlaku 1 jam. Akun Anda berstatus trial.${pendNote}</div>
     <div class="fb-fin-acts"><a class="fb-btn-next" href="${fbAE(t.loginUrl)}" target="_blank" rel="noopener noreferrer">Buka Reddie ERP ${fbL('fwd',15,2.6)}</a>
       <button class="fb-btn" onclick="fbDone()">Selesai</button></div></div>`;
   }
@@ -986,7 +993,7 @@ function fbDoneHTML(){
   return `<div class="fb-fin fb-mk"><span class="mk">${fbLogo()}</span>
     <div class="fb-step-label">Tersimpan</div>
     <div class="fb-title">Buat Reddie ERP Anda</div>
-    <div class="fb-desc">${sum} Isi data berikut. Reddie ERP mengirim tautan pembuatan password ke email ini.</div>
+    <div class="fb-desc">${sum} Isi data berikut. Email ini dipakai untuk masuk ke Reddie ERP.</div>
     <div class="fb-mk-form">
       <div class="fb-tg-fields">${f('fb-pic-co','Nama usaha','text','mis. PT Sumber Rasa Nusantara','company',120)}${f('fb-pic-name','Nama Anda','text','Nama lengkap','name',120)}</div>
       <div class="fb-tg-fields">${f('fb-pic-email','Email','email','nama@usaha.com','email',150)}${f('fb-pic-phone','Nomor telepon','tel','0812 3456 7890','phone',20)}</div>
