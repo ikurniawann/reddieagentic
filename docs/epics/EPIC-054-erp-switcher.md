@@ -38,3 +38,6 @@ sendiri. Untuk sekarang, ERP menampilkan halaman "Segera hadir".
   - Tes: `test/tutorial-forge.test.js`.
   - Playwright di desktop dan HP: Agentic → ERP → Agentic, tombol "Kembali ke Agentic", tanpa
     error halaman.
+- 2026-12-15: Reddie ERP sudah berjalan, jadi owner meminta tombol ERP di switcher membuka
+  `https://rederp.reddie.id` di tab baru. Label "SEGERA" diganti ikon tautan keluar. Halaman
+  `#erp` masih ada, tetapi hanya terbuka dari pencarian atau tautan lama.

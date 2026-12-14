@@ -83,12 +83,12 @@ test('every preset avatar is a small WebP file the forge lists by category', () 
   assert.match(FORGE_NOW, /data:await forgeAsData\(FG\.face\)/);
 });
 
-// EPIC-054: the Agentic / ERP switcher; ERP is a coming-soon page for now.
-test('the sidebar switches between Agentic and ERP, and ERP says it is coming soon', () => {
-  assert.match(SRC, /<div class="app-sw" id="appSw"[^>]*>\s*<button class="on" data-app="agentic"[^>]*>Agentic<\/button>\s*<button data-app="erp"[^>]*>ERP<span class="soon">SEGERA<\/span><\/button>/);
+// EPIC-054: the Agentic / ERP switcher; ERP opens Reddie ERP in a new tab.
+test('the sidebar ERP switch opens Reddie ERP in a new tab, and the old ERP page still works', () => {
+  assert.match(SRC, /<div class="app-sw" id="appSw"[^>]*>\s*<button class="on" data-app="agentic"[^>]*>Agentic<\/button>\s*<a data-app="erp" href="https:\/\/rederp\.reddie\.id" target="_blank" rel="noopener"[^>]*>ERP<svg/);
   assert.match(SRC, /\{id:'erp',t:'Reddie ERP',i:'grid'\}\];/);
   const erp = SRC.slice(SRC.indexOf('PAGES.erp=()=>'), SRC.indexOf('// EPIC-050: Tutorial'));
   assert.match(erp, /Segera hadir/);
   assert.match(erp, /data-go="home"/, 'a way back to Agentic');
-  assert.match(SRC, /go\(b\.dataset\.app==='erp'\?'erp':\(page==='erp'\?'home':page\)\)/);
+  assert.match(SRC, /\$\('#appSw button'\)\.onclick=\(\)=>go\(page==='erp'\?'home':page\);/);
 });
