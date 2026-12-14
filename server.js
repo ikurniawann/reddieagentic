@@ -51,6 +51,7 @@ const { createOwnerNotices } = require('./lib/owner-notices');
 const { createOwnerDigest } = require('./lib/owner-digest');
 const { createDelegationSchedules } = require('./lib/delegation-schedules');
 const { createErpSetup } = require('./lib/erp-setup');
+const { createErpProvision } = require('./lib/erp-provision');
 const { createAgentDelegations } = require('./lib/agent-delegations');
 const { createTelegram } = require('./lib/telegram');
 const { createWhatsAppBot } = require('./lib/whatsapp-bot');
@@ -579,6 +580,8 @@ const erpSetup = createErpSetup({ db, onEvent: auditEvent, maxTurnsPerHour: intE
     if (!a) throw Object.assign(new Error('agent tidak tersedia'), { status: 503 });
     return a.askOnce({ user, text, sessionKey: `erpsetup-${user.id}-${Date.now()}` });
   } });
+// EPIC-074: the ERP makes the tenant; the console only holds a machine token for it.
+const erpProvision = createErpProvision({ db, onEvent: auditEvent, url: process.env.CHAT_ERP_URL || '', token: process.env.CHAT_ERP_PROVISION_TOKEN || '' });
 if (telegram) ownerNotices.addSender('telegram', telegram.notifyOwner, (id) => !!(db.prepare('SELECT owner_tg_id AS o FROM telegram_bots WHERE user_id = ?').get(id) || {}).o);
 if (waBot) ownerNotices.addSender('whatsapp', waBot.notifyOwner, (id) => !!(db.prepare('SELECT owner_phone AS o FROM wa_bots WHERE user_id = ?').get(id) || {}).o);
 // Sign-ups and Google sign-ins per address: enough for a person, not for a script.
@@ -841,9 +844,10 @@ function handleErpSetupApi(req, res, user, urlNoQuery) {
     .catch((e) => sendJson(res, e.status || 500, { error: e.status ? e.message : 'internal error' }));
   if (req.method === 'GET' && urlNoQuery === '/api/erp-setup') {
     req.resume();
-    return send(() => ({ catalog: erpSetup.catalog(), saved: erpSetup.get(user), agent: !!erpSetupAsk(user) }));
+    return send(() => ({ catalog: erpSetup.catalog(), saved: erpSetup.get(user), agent: !!erpSetupAsk(user), erp: erpProvision.status(user) }));
   }
-  const post = { '/api/erp-setup/recommend': (b) => erpSetup.recommend(b), '/api/erp-setup/agent': (b) => erpSetup.agentTurn(user, b) }[urlNoQuery];
+  const post = { '/api/erp-setup/recommend': (b) => erpSetup.recommend(b), '/api/erp-setup/agent': (b) => erpSetup.agentTurn(user, b),
+    '/api/erp-setup/provision': (b) => erpProvision.create(user, b) }[urlNoQuery];
   const put = urlNoQuery === '/api/erp-setup' ? (b) => erpSetup.save(user, b) : null;
   const run = req.method === 'POST' ? post : req.method === 'PUT' ? put : null;
   if (!run) { req.resume(); return sendJson(res, 404, { error: 'not found' }); }
