@@ -19,7 +19,8 @@ async function ladLoad(){
   if(LAD.tab==='jadwal'&&LAS.id!==id)lasLoad();
   if(LAD.tab==='pengetahuan'&&LAK.id!==id)lakLoad();
 }
-function ladPaint(){if(page==='multi'&&LAD.id){$('#content').innerHTML=ladPage();ladBind()}}
+// The right column scrolls on its own, so a repaint of the same tab keeps its position.
+function ladPaint(){if(page==='multi'&&LAD.id){const key=LAD.id+'/'+LAD.tab,m=$('.lad-main'),keep=m&&LAD.shown===key?m.scrollTop:0;$('#content').innerHTML=ladPage();ladBind();LAD.shown=key;const n=$('.lad-main');if(n&&keep)n.scrollTop=keep}}
 function ladWhen(ms){
   const d=new Date(ms),n=new Date(),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();
   const diff=Math.round((day(n)-day(d))/864e5),hm=String(d.getHours()).padStart(2,'0')+'.'+String(d.getMinutes()).padStart(2,'0');

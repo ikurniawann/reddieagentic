@@ -273,8 +273,8 @@ textarea.inp{height:auto;padding:12px 14px;resize:vertical;min-height:84px;line-
 .lad-main button:focus-visible,.lad-side button:focus-visible,.lad-stat:focus-visible,.lad-att:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 @media (max-width:1280px){.lad-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:1100px){.lad-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* The agent menu runs down to the bottom of the screen; the chat button sits at its foot. */
-@media (min-width:901px){.content:has(.lad){container-type:size}.lad-side{height:calc(100cqh - 48px);min-height:440px}.lad-nav{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}.lad-chatbtn{margin-top:auto;flex-shrink:0}}
+/* The agent menu ends level with the app sidebar and the right column scrolls on its own. Layout only, no viewport or container units: html{zoom} skews those in some browsers. */
+@media (min-width:901px){.content:has(.lad){display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}.lad{flex:1;min-height:0;align-items:stretch}.lad-side{position:static;min-height:0}.lad-main{min-height:0;overflow-y:auto;margin:0 -4px;padding:0 4px 24px;scrollbar-width:thin}.lad-nav{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}.lad-chatbtn{margin-top:auto;flex-shrink:0}}
 @media (max-width:900px){.lad{grid-template-columns:minmax(0,1fr)}.lad-side{position:static;min-width:0;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;padding:14px;gap:4px 12px;border-top:4px solid #f2806a}.lad-side::before{display:none}.lad-face{width:52px;height:52px;margin:0;box-shadow:none}.lad-name{font-size:16px;text-align:left}.lad-role{display:none}.lad-status{margin:0}
   .lad-nav{flex-direction:row;overflow-x:auto;margin-top:8px;padding-top:8px;gap:4px;scrollbar-width:none}.lad-nav button{padding:9px 12px;min-height:44px}.lad-chatbtn{display:none}
   .lad-hero-face{width:60px;height:60px}.lad-hero h3{font-size:18px}.lad-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.lad-setupline{flex-wrap:wrap}.lad-prog{width:80px}}
@@ -2334,7 +2334,8 @@ async function ladLoad(){
   if(LAD.tab==='jadwal'&&LAS.id!==id)lasLoad();
   if(LAD.tab==='pengetahuan'&&LAK.id!==id)lakLoad();
 }
-function ladPaint(){if(page==='multi'&&LAD.id){$('#content').innerHTML=ladPage();ladBind()}}
+// The right column scrolls on its own, so a repaint of the same tab keeps its position.
+function ladPaint(){if(page==='multi'&&LAD.id){const key=LAD.id+'/'+LAD.tab,m=$('.lad-main'),keep=m&&LAD.shown===key?m.scrollTop:0;$('#content').innerHTML=ladPage();ladBind();LAD.shown=key;const n=$('.lad-main');if(n&&keep)n.scrollTop=keep}}
 function ladWhen(ms){
   const d=new Date(ms),n=new Date(),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();
   const diff=Math.round((day(n)-day(d))/864e5),hm=String(d.getHours()).padStart(2,'0')+'.'+String(d.getMinutes()).padStart(2,'0');
@@ -4819,7 +4820,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 /* ================= NAV ================= */
 const NAV=[
   {sec:'agent',label:'CORE MENU : AGENT',items:[
-    {id:'waiting',t:'Menunggu Kamu',i:'shield'},
+    {id:'waiting',t:'Approval',i:'shield'},
     {id:'chat',t:'Chat Agent',i:'chat'},
     {id:'multi',t:'Multi Agent',i:'users'},
     {id:'schedule',t:'Schedule & Automation',i:'clock'},
