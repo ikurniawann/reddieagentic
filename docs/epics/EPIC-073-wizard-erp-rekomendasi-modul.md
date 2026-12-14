@@ -64,7 +64,7 @@ belum dibuat; itu tahap 2 dan dikerjakan di repo `erpos`.
 - [x] Rute `GET/PUT /api/erp-setup`, `POST /api/erp-setup/recommend`, `POST /api/erp-setup/agent`
 - [x] Tulis ulang `trial/erp-wizard.html`: empat langkah, mode manual dan agent
 - [x] Tes `test/erp-setup.test.js` (7 tes), penyesuaian `test/erp-wizard.test.js`
-- [ ] Tahap 2: endpoint provisioning di `erpos` dan pembuatan tenant dari console
+- [x] Tahap 2: endpoint provisioning di `erpos` dan pembuatan tenant dari console (lihat EPIC-074)
 
 ## Acceptance Criteria
 

@@ -515,6 +515,9 @@ a{text-decoration:none}
 /* EPIC-073: real setup steps */
 .fb-sec{margin:22px 0 10px;font-size:13.5px;font-weight:700;color:var(--a-tx)}.fb-sec small{display:block;font-size:11.5px;font-weight:500;color:var(--a-tx2);margin-top:2px}
 .fb-co{margin:0 0 16px;max-width:460px}
+.fb-mk-form{width:100%;max-width:520px;display:flex;flex-direction:column;gap:12px;margin:0 auto 18px;text-align:left}
+.fb-mk .fb-err{width:100%;max-width:520px;margin:0 auto 16px;text-align:left}
+.fb-fin-acts a.fb-btn-next{text-decoration:none}
 .fb-mod{align-items:flex-start}.fb-mod.lock{cursor:default;opacity:.8}.fb-mod.lock:hover{transform:none}
 .fb-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.fb-tag{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--a-card2);color:var(--a-tx2)}.fb-tag.warn{background:rgba(217,119,6,.14);color:#b45309}
 .fb-note{margin:0 0 12px;padding:9px 12px;border-radius:10px;font-size:12.5px;background:var(--a-card2);color:var(--a-tx)}
@@ -601,7 +604,8 @@ const FB_STEPS = [
 const TOTAL_STEPS = 4;
 const W = { step:0, mode:null, theme:'midnight', catalog:null, agentOk:false, saved:null, loadErr:'',
   company:'', industry:null, industryDetail:'', size:null, needs:new Set(), modules:new Set(),
-  rec:null, recKey:'', touched:false, review:false, busy:false, note:'', err:'' };
+  rec:null, recKey:'', touched:false, review:false, busy:false, note:'', err:'',
+  erp:{ available:false, tenant:null }, pic:{ name:'', email:'', phone:'' } };
 const fbState = W;   // the wallpaper helper reads fbState.theme
 const CHAT = { msgs:[], busy:false, ready:false };
 const IND_ICON = { fnb:'store', retail:'bag', spa:'leaf', gym:'bolt', hotel:'hotel', attraction:'star', automotive:'wrench', manufacturing:'industry',
@@ -957,12 +961,45 @@ async function fbSave(){
   W.busy = false; renderStep();
 }
 function fbDoneHTML(){
-  return `<div class="fb-fin"><span class="mk">${fbLogo()}</span>
+  const sum = `${W.company ? '<b>' + fbAE(W.company) + '</b> · ' : ''}${fbAE(indOf(W.industry).label || '')} · ${fbAE(sizeOf(W.size).label || '')} · ${W.modules.size} modul.`;
+  const acts = `<div class="fb-fin-acts"><button class="fb-btn-next" onclick="fbDone()">Selesai ${fbL('check',15,2.6)}</button>
+      <button class="fb-btn" onclick="fbRestart()">${fbL('back',15)} Ubah lagi</button></div>`;
+  const t = W.erp.tenant;
+  if (t) {
+    const pend = t.pending.map(k => fbAE(modOf(k).name)).join(', ');
+    return `<div class="fb-fin"><span class="mk">${fbLogo()}</span>
+    <div class="fb-step-label">Reddie ERP dibuat</div>
+    <div class="fb-title">Cek email Anda untuk membuat password</div>
+    <div class="fb-desc">Reddie ERP mengirim tautan pembuatan password ke <b>${fbAE(t.email)}</b>. Tautan berlaku 1 jam. Akun Anda berstatus trial.${pend ? ' Modul berikut menyala setelah akun diaktifkan: ' + pend + '.' : ''}</div>
+    <div class="fb-fin-acts"><a class="fb-btn-next" href="${fbAE(t.loginUrl)}" target="_blank" rel="noopener noreferrer">Buka Reddie ERP ${fbL('fwd',15,2.6)}</a>
+      <button class="fb-btn" onclick="fbDone()">Selesai</button></div></div>`;
+  }
+  if (!W.erp.available) {
+    return `<div class="fb-fin"><span class="mk">${fbLogo()}</span>
     <div class="fb-step-label">Tersimpan</div>
     <div class="fb-title">Konfigurasi Reddie ERP tersimpan</div>
-    <div class="fb-desc">${W.company ? '<b>' + fbAE(W.company) + '</b> · ' : ''}${fbAE(indOf(W.industry).label || '')} · ${fbAE(sizeOf(W.size).label || '')} · ${W.modules.size} modul. Reddie ERP Anda belum dibuat; pilihan ini dipakai saat pembuatannya.</div>
-    <div class="fb-fin-acts"><button class="fb-btn-next" onclick="fbDone()">Selesai ${fbL('check',15,2.6)}</button>
-      <button class="fb-btn" onclick="fbRestart()">${fbL('back',15)} Ubah lagi</button></div></div>`;
+    <div class="fb-desc">${sum} Reddie ERP Anda belum dibuat; pilihan ini dipakai saat pembuatannya.</div>${acts}</div>`;
+  }
+  const f = (id, label, type, ph, key, max) => `<div class="fb-tg-field"><label for="${id}">${label}</label>
+      <input id="${id}" type="${type}" maxlength="${max}" placeholder="${ph}" value="${fbAE(key === 'company' ? W.company : W.pic[key])}" ${W.busy ? 'disabled' : ''}
+        oninput="${key === 'company' ? 'W.company' : "W.pic['" + key + "']"}=this.value" onkeydown="event.stopPropagation()"></div>`;
+  return `<div class="fb-fin fb-mk"><span class="mk">${fbLogo()}</span>
+    <div class="fb-step-label">Tersimpan</div>
+    <div class="fb-title">Buat Reddie ERP Anda</div>
+    <div class="fb-desc">${sum} Isi data berikut. Reddie ERP mengirim tautan pembuatan password ke email ini.</div>
+    <div class="fb-mk-form">
+      <div class="fb-tg-fields">${f('fb-pic-co','Nama usaha','text','mis. PT Sumber Rasa Nusantara','company',120)}${f('fb-pic-name','Nama Anda','text','Nama lengkap','name',120)}</div>
+      <div class="fb-tg-fields">${f('fb-pic-email','Email','email','nama@usaha.com','email',150)}${f('fb-pic-phone','Nomor telepon','tel','0812 3456 7890','phone',20)}</div>
+    </div>${fbErr()}
+    <div class="fb-fin-acts"><button class="fb-btn-next" ${W.busy ? 'disabled' : ''} onclick="fbMakeErp()">${W.busy ? 'Membuat…' : 'Buat Reddie ERP'} ${fbL('fwd',15,2.6)}</button>
+      <button class="fb-btn" ${W.busy ? 'disabled' : ''} onclick="fbDone()">Nanti saja</button></div></div>`;
+}
+async function fbMakeErp(){
+  if (W.busy) return;
+  W.busy = true; W.err = ''; renderStep();
+  try { W.erp = await fbApi('POST', '/api/erp-setup/provision', { company:W.company, ...W.pic }); }
+  catch (e) { W.err = e.message; }
+  W.busy = false; renderStep();
 }
 function fbRestart(){ W.step = 0; W.mode = null; W.review = false; W.err = ''; renderStep(); }
 function fbDone(){ fbRestart(); }
@@ -1041,6 +1078,7 @@ async function fbBoot(){
   try {
     const out = await fbApi('GET', '/api/erp-setup');
     W.catalog = out.catalog; W.agentOk = !!out.agent; W.saved = out.saved;
+    W.erp = out.erp || W.erp;
     if (out.saved) { const s = out.saved; W.company = s.company; W.industry = s.industry; W.industryDetail = s.industryDetail; W.size = s.size;
       W.needs = new Set(s.needs); W.modules = new Set(s.modules); W.recKey = recKeyNow(); W.touched = true; }
   } catch (e) { W.loadErr = e.message; }
