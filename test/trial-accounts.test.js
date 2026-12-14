@@ -33,6 +33,7 @@ test.before(async () => {
   hermes = await fakeHermes();
   media = tempDir();
   srv = await startServer([ADMIN], {
+    CHAT_TRIAL_EXPIRY: 'on',   // the time limit is off by default; these tests cover it switched on
     CHAT_HERMES_URL: team.url, CHAT_AGENTS: 'reddie', CHAT_MEDIA_DIR: path.join(media, 'media'),
     CHAT_TRIAL_SIGNUP: 'on', CHAT_TRIAL_HERMES_URL: trialGw.url, CHAT_TRIAL_HERMES_DATA: hermes.dir,
     CHAT_TRIAL_MEDIA_DIR: path.join(media, 'media-trial'), CHAT_HERMES_DATA: hermes.dir,
@@ -311,4 +312,27 @@ test('EPIC-046: a trial account connects one PC of its own; its agent gets the P
   const cfg = fs.readFileSync(path.join(dir, 'profiles', 'kopi', 'config.yaml'), 'utf8');
   assert.match(cfg, /reddie_local:\n    url: "http:\/\/app:4010\/mcp\/local"/);
   assert.doesNotMatch(cfg, /reddie_google|reddie_apps/, 'trial Hermes gets the PC server only');
+});
+
+test('with the time limit off, a trial past its end date still works and keeps its daily cap', () => {
+  const { createTrialAccounts } = require('../lib/trial-accounts');
+  const db = openDb(':memory:');
+  db.prepare("INSERT INTO users (username, display_name, password_hash, role, created_at) VALUES ('t-x', 'X', 'x', 'admin', 1)").run();
+  const user = db.prepare("SELECT * FROM users WHERE username = 't-x'").get();
+  db.prepare("INSERT INTO trial_accounts (user_id, email, phone, source, created_at, expires_at) VALUES (?, 'x@contoh.id', '0812', 'form', 1, 1000)").run(user.id);
+  const at = Date.UTC(2026, 11, 15);
+  const on = createTrialAccounts({ db, now: () => at });
+  const off = createTrialAccounts({ db, now: () => at, expiry: false });
+  assert.strictEqual(on.status(user).expired, true);
+  assert.throws(() => on.checkSend(user), (e) => e.status === 403 && e.code === 'trial_expired');
+  assert.strictEqual(off.status(user).expired, false);
+  assert.strictEqual(off.status(user).noExpiry, true);
+  assert.strictEqual(off.status(user).expiresAt, 1000, 'the stored end date is kept');
+  assert.doesNotThrow(() => off.checkSend(user));
+  db.exec('PRAGMA foreign_keys = OFF');   // only the message count matters here, not a real agent
+  const c = 'c-uji';
+  db.prepare("INSERT INTO conversations (id, user_id, agent_id, title, created_at, updated_at) VALUES (?, ?, 'reddie', 't', ?, ?)").run(c, user.id, at, at);
+  const ins = db.prepare("INSERT INTO messages (conversation_id, role, content, created_at) VALUES (?, 'user', 'x', ?)");
+  for (let i = 0; i < 50; i++) ins.run(c, at);
+  assert.throws(() => off.checkSend(user), (e) => e.status === 429 && e.code === 'trial_daily_limit');
 });
