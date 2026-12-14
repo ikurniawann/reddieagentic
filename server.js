@@ -480,7 +480,10 @@ function handleConsolePage(req, res, user, isTrial = false) {
 // with its own workspace: its own agents, folders and files, on a separate
 // Hermes container that sees trial files only. Off unless CHAT_TRIAL_SIGNUP=on.
 const auditEvent = (event, username, detail) => audit.record(db, { event, username, ip: 'web', detail });
-const trialAccounts = createTrialAccounts({ db, onEvent: auditEvent, teamEmailDomain: process.env.CHAT_TEAM_EMAIL_DOMAIN || '' });
+// The trial time limit is off until its settings page exists (owner decision,
+// 15 Dec 2026): trial accounts keep working past their end date. CHAT_TRIAL_EXPIRY=on restores it.
+const TRIAL_EXPIRY = (process.env.CHAT_TRIAL_EXPIRY || 'off').toLowerCase() === 'on';
+const trialAccounts = createTrialAccounts({ db, onEvent: auditEvent, teamEmailDomain: process.env.CHAT_TEAM_EMAIL_DOMAIN || '', expiry: TRIAL_EXPIRY });
 const TRIAL_SIGNUP = (process.env.CHAT_TRIAL_SIGNUP || 'off').toLowerCase() === 'on';
 const PUBLIC_URL = (process.env.CHAT_PUBLIC_URL || 'https://agenticreddie.reddie.id').replace(/\/+$/, '');
 // EPIC-035: with Resend set up, a form sign-up gets a verification email and
