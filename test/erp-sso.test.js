@@ -62,7 +62,7 @@ test('the secret is trimmed like the ERP trims it', () => {
   assert.strictEqual(sso.redeem(ticket()).reason, 'ok');
 });
 
-test('GET /auth/erp signs the linked user in and sends everyone else to the login page', async () => {
+test('GET /auth/erp signs the linked user in, sends an ERP user with no console account to sign up, and everyone else to the login page', async () => {
   const srv = await startServer([{ username: 'sari', displayName: 'Sari', password: 'sari-password-1', role: 'member' }], { CHAT_ERP_SSO_SECRET: SECRET });
   try {
     const db = openDb(srv.dbPath);
@@ -83,6 +83,10 @@ test('GET /auth/erp signs the linked user in and sends everyone else to the logi
     assert.strictEqual(again.headers.get('location'), '/login?erp=gagal');
     assert.strictEqual(again.headers.get('set-cookie'), null);
     assert.strictEqual((await srv.request('/auth/erp')).headers.get('location'), '/login?erp=gagal');
+    // A valid ticket from an ERP colleague who has no console account.
+    const stranger = await srv.request('/auth/erp?ticket=' + ticket({ email: 'kasir@contoh.id' }, { at: Date.now() }));
+    assert.strictEqual(stranger.headers.get('location'), '/login?erp=daftar');
+    assert.strictEqual(stranger.headers.get('set-cookie'), null);
 
     // Signed in as Sari already: her own ticket keeps the session as it is.
     const again2 = await srv.request('/auth/erp?ticket=' + ticket({}, { at: Date.now() }), { headers: { cookie } });
@@ -90,7 +94,7 @@ test('GET /auth/erp signs the linked user in and sends everyone else to the logi
     assert.strictEqual(again2.headers.get('set-cookie'), null);
 
     const log = openDb(srv.dbPath).prepare("SELECT event, username, detail FROM audit_log WHERE event LIKE 'erp_sso%' ORDER BY id").all();
-    assert.deepStrictEqual(log.map((r) => [r.event, r.username, r.detail]), [['erp_sso_ok', 'sari', 'ok'], ['erp_sso_failed', null, 'replayed'], ['erp_sso_failed', null, 'malformed'], ['erp_sso_ok', 'sari', 'ok']]);
+    assert.deepStrictEqual(log.map((r) => [r.event, r.username, r.detail]), [['erp_sso_ok', 'sari', 'ok'], ['erp_sso_failed', null, 'replayed'], ['erp_sso_failed', null, 'malformed'], ['erp_sso_failed', null, 'no_linked_account'], ['erp_sso_ok', 'sari', 'ok']]);
   } finally { await srv.stop(); }
 });
 
