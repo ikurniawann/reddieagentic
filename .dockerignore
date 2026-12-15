@@ -9,3 +9,5 @@ node_modules
 __pycache__
 docs
 test
+uploads
+tutorial-video

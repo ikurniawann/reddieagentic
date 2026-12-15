@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reddie OS Motion</title>
+<style>
+/* Gaya: playful OS merah-hitam-putih mengikuti UI Reddie. Kanvas abu terang + titik, garis tinta tebal, bayangan keras.
+   Tanpa nomor bab dan tanpa garis progres. Subtitle kecil dan tipis di pita bawah. */
+@font-face{font-family:"Bricolage Grotesque";font-weight:200 800;font-stretch:75% 100%;src:url("../_assets/fonts/BricolageGrotesque.ttf") format("truetype")}
+@font-face{font-family:"DM Sans";font-weight:100 1000;src:url("../_assets/fonts/DMSans.ttf") format("truetype")}
+:root{--red:#c62d22;--ink:#141414;--canvas:#F3F3F3;--blush:#FFE8E4;--coral:#FF7667}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--canvas)}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;font-family:"DM Sans",Arial,sans-serif;color:var(--ink);background-color:var(--canvas);background-image:radial-gradient(#DADADA 2.4px,transparent 2.6px);background-size:34px 34px;font-optical-sizing:auto}
+#scenes{position:absolute;inset:0}
+.layer{position:absolute;inset:0;overflow:hidden}
+.ic{width:100%;height:100%;display:block}
+.ch{display:inline-block;font-weight:inherit;will-change:transform}
+.sp{display:inline-block;width:.26em;font-style:normal}
+.stop{color:var(--red)}
+.deco{position:absolute;inset:0;pointer-events:none;z-index:0}
+.dc{position:absolute}
+.dc svg{width:100%;height:100%;display:block;overflow:visible}
+
+/* kolom kiri */
+.title{position:absolute;left:56px;top:62px;width:400px;font-family:"Bricolage Grotesque";font-weight:800;line-height:1;letter-spacing:-.015em;white-space:nowrap}
+.squig{position:absolute;left:58px;top:152px;width:300px;height:18px}
+.squig svg{overflow:visible;display:block}
+.phrases{position:absolute;left:56px;top:204px;width:392px;display:flex;flex-direction:column;gap:14px}
+.phrase{color:var(--on);display:flex;align-items:center;gap:12px;font-weight:600;font-size:25px;line-height:1.16;letter-spacing:-.015em;padding:13px 18px;border:3.5px solid var(--ink);border-radius:18px;background:var(--acc);box-shadow:5px 5px 0 var(--ink);transform-origin:0 50%}
+.phrase .tick{display:none;width:24px;height:24px;flex:none;color:var(--red)}
+.phrase .tick .ic{stroke-width:3.4}
+.phrase.done{background:#fff;box-shadow:3px 3px 0 #D0D0D0;border-color:#B5B5B5;color:#5F5F5F}
+.phrase.done .tick{display:block}
+
+/* jendela OS */
+.win{position:absolute;left:470px;top:34px;width:1400px;height:788px;border:6px solid var(--ink);border-radius:26px;background:#fff;box-shadow:13px 13px 0 var(--ink);overflow:hidden;will-change:transform}
+.bar{position:relative;height:52px;border-bottom:5px solid var(--ink);display:flex;align-items:center;gap:9px;padding-left:20px;overflow:hidden}
+.bar .d{width:17px;height:17px;border-radius:50%;border:2.5px solid currentColor;flex:none;background:transparent}
+.bar .d.on{background:currentColor}
+.crumb{position:absolute;left:112px;top:0;height:47px;line-height:47px;font-size:23px;font-weight:500;letter-spacing:-.01em;white-space:nowrap;will-change:transform}
+.crumb b{font-weight:800}
+.crumb i{font-style:normal;margin:0 10px;opacity:.45}
+.view{position:absolute;left:0;top:52px;width:1388px;height:724px;overflow:hidden;background:#fff}
+.cam{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;will-change:transform}
+.cam img{position:absolute;left:0;top:0;width:1920px;height:1080px;display:block}
+.phonebg{position:absolute;inset:0;will-change:transform}
+.phone{position:absolute;left:50%;top:50%;width:370px;height:774px;margin:-387px 0 0 -185px;border:9px solid var(--ink);border-radius:44px;overflow:hidden;background:#fff;box-shadow:12px 12px 0 var(--ink)}
+.phone img{width:100%;height:100%;display:block;object-fit:cover;object-position:top}
+.hl{position:absolute;left:0;top:0;border:4px solid var(--red);border-radius:13px;z-index:900;opacity:0;pointer-events:none}
+.sticker{position:absolute;left:0;top:0;z-index:60;padding:10px 18px 11px;border:4px solid var(--ink);border-radius:16px;box-shadow:6px 6px 0 var(--ink);font-family:"Bricolage Grotesque";font-weight:800;font-size:29px;line-height:1.05;letter-spacing:-.02em;white-space:nowrap;transform-origin:50% 50%;display:none}
+.cursor{position:absolute;left:0;top:0;width:0;height:0;z-index:50;will-change:transform}
+.ripple{position:absolute;left:-36px;top:-36px;width:72px;height:72px;border-radius:50%;border:5px solid var(--red);opacity:0}
+.arrow{position:absolute;left:-4px;top:-3px;width:44px;height:60px;transform-origin:4px 3px;filter:drop-shadow(3px 4px 0 rgba(23,18,15,.85))}
+.arrow path{fill:#fff;stroke:var(--ink);stroke-width:2.6;stroke-linejoin:round}
+.reddie{z-index:55;filter:drop-shadow(0 8px 10px rgba(23,18,15,.28))}
+
+/* tiket */
+.ticket{position:absolute;left:58px;top:712px;width:380px;height:232px;background:#fff;border:4.5px solid var(--ink);border-radius:20px;box-shadow:7px 7px 0 var(--ink);z-index:6;display:none;transform-origin:50% 100%;padding:14px 16px}
+.t-head{display:flex;gap:12px;align-items:center}
+.t-ic{width:46px;height:46px;border-radius:13px;background:var(--red);color:#fff;border:3.5px solid var(--ink);padding:6px;flex:none}
+.t-name{font-family:"Bricolage Grotesque";font-weight:800;font-size:24px;letter-spacing:-.02em;line-height:1.05}
+.t-sub{font-size:16px;font-weight:500;color:#5F5F5F;margin-top:2px}
+.t-cut{border-top:3.5px dashed #B5B5B5;margin:11px -16px 11px}
+.t-stamps{display:flex;flex-wrap:wrap;gap:7px 7px;align-content:flex-start}
+.stamp{display:none;padding:2px 8px 3px;border:3px solid;border-radius:8px;font-family:"Bricolage Grotesque";font-weight:800;font-size:15px;letter-spacing:.01em;white-space:nowrap;background:#fff}
+
+/* subtitle tutorial: besar, tebal, pita gelap di bawah, paling banyak dua baris */
+.subs{position:absolute;left:60px;right:60px;top:852px;height:212px;z-index:70;text-align:center;pointer-events:none}
+.sub{position:absolute;left:0;right:0;top:0;bottom:0;display:none;align-items:center;justify-content:center}
+.sub>span{display:inline-block;max-width:1640px;padding:16px 38px 19px;background:#141414;color:#fff;border-radius:26px;box-shadow:7px 7px 0 #c62d22;font-weight:700;font-size:56px;line-height:1.2;letter-spacing:-.012em;text-wrap:balance}
+.sub b{color:#FF7667;font-weight:800}
+.sub[style*="display: block"]{display:flex!important}
+
+/* garis pembuka */
+.wipe{position:absolute;inset:0;z-index:80;overflow:hidden;display:none}
+.stripe{position:absolute;left:0;width:1920px;height:181px;will-change:transform}
+.bigword{position:absolute;left:0;right:0;top:50%;margin-top:-.62em;text-align:center;font-family:"Bricolage Grotesque";font-weight:800;line-height:1.1;letter-spacing:-.02em;white-space:nowrap;will-change:transform}
+
+/* latar gelap ala wallpaper Reddie */
+.darkbg{background-color:#141414;background-image:radial-gradient(900px 620px at 8% 12%,rgba(198,45,34,.42),transparent 70%),radial-gradient(1000px 640px at 96% 96%,rgba(198,45,34,.34),transparent 70%),linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:auto,auto,80px 80px,80px 80px}
+
+/* pembuka */
+.hero-title{position:absolute;left:620px;top:208px;font-family:"Bricolage Grotesque";font-weight:800;font-size:290px;line-height:1;letter-spacing:-.025em;color:#fff}
+.hero-os{position:absolute;left:1590px;top:212px;padding:6px 30px 12px;background:var(--red);color:#fff;border:7px solid #fff;border-radius:30px;box-shadow:9px 9px 0 #fff;font-family:"Bricolage Grotesque";font-weight:800;font-size:110px;line-height:1}
+.hero-tag{position:absolute;left:634px;top:556px;font-family:"Bricolage Grotesque";font-weight:700;font-size:58px;letter-spacing:-.03em;line-height:1.1;color:#fff}
+.hero-tag span{display:block}
+.hero-row{position:absolute;left:634px;top:728px;display:flex;gap:15px}
+.tut .hero-os{left:640px;top:96px;font-size:76px;padding:4px 26px 10px;border-width:6px}
+.tut .hero-title{top:236px}
+.tut .hero-tag{top:560px}
+.portrait.tut .hero-os{left:110px;right:auto;top:470px}
+.hero-ic{width:112px;height:112px;border:5px solid #fff;border-radius:26px;box-shadow:6px 6px 0 rgba(255,255,255,.28);padding:24px}
+
+/* pivot: bukan cuma kopi */
+.piv-title{position:absolute;left:0;right:0;top:200px;text-align:center;font-family:"Bricolage Grotesque";font-weight:800;font-size:176px;line-height:1;letter-spacing:-.025em;color:#fff;white-space:nowrap}
+.piv-title .red{color:var(--coral)}
+.piv-row{position:absolute;left:0;right:0;top:530px;display:flex;justify-content:center;gap:44px}
+.piv-t{position:relative;width:216px;display:flex;flex-direction:column;align-items:center;gap:22px;will-change:transform}
+.piv-ic{width:176px;height:176px;border:6px solid #fff;border-radius:40px;box-shadow:8px 8px 0 rgba(255,255,255,.28);padding:42px;background:#fff;color:var(--ink)}
+.piv-t.alt .piv-ic{background:var(--red);color:#fff}
+.piv-lb{font-family:"Bricolage Grotesque";font-weight:800;font-size:34px;letter-spacing:-.02em;color:#fff;white-space:nowrap}
+
+/* tanya Reddie */
+.askbg{position:absolute;left:0;top:0;width:1920px;height:1080px;object-fit:cover}
+.askshade{position:absolute;inset:0;background:rgba(10,10,10,.5)}
+.askwin{position:absolute;left:560px;top:170px;width:1160px;height:650px;background:var(--canvas);border:6px solid var(--ink);border-radius:26px;box-shadow:13px 13px 0 var(--red);overflow:hidden;padding-bottom:20px}
+.askwin .crumb{left:112px}
+.bubble{margin:0 36px;font-size:34px;font-weight:600;letter-spacing:-.015em;line-height:1.22;border:4px solid var(--ink);border-radius:22px;padding:15px 24px 17px;transform-origin:0 0}
+.bubble.q{margin-top:28px;margin-left:auto;margin-right:36px;width:max-content;max-width:900px;background:var(--red);color:#fff;min-height:82px}
+.bubble.a{margin-top:22px;background:#fff;width:max-content;max-width:1060px;box-shadow:5px 5px 0 var(--ink)}
+.bubble.foot{font-size:27px;font-weight:500;background:var(--blush)}
+.typing{margin:22px 36px;gap:10px;display:none}
+.typing i{width:18px;height:18px;border-radius:50%;background:var(--ink);display:block}
+.arow{margin:14px 36px 0;display:flex;justify-content:space-between;align-items:center;background:#fff;border:4px solid var(--ink);border-radius:16px;padding:12px 22px;font-size:30px;font-weight:500;max-width:1060px}
+.arow b{font-family:"Bricolage Grotesque";font-weight:800}
+
+/* penutup */
+.flow{position:absolute;inset:0}
+.flow>svg{position:absolute;left:0;top:0}
+.fnode{position:absolute;width:104px;height:104px;will-change:transform}
+.fic{position:relative;width:104px;height:104px;border:5px solid var(--ink);border-radius:26px;box-shadow:6px 6px 0 var(--ink);padding:24px}
+.flb{font-family:"Bricolage Grotesque";font-weight:800;font-size:25px;letter-spacing:-.02em;white-space:nowrap;position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 14px)}
+.fnode.up .flb{top:auto;bottom:calc(100% + 10px)}
+.fcup{position:absolute;left:0;top:0;width:84px;height:84px;border-radius:50%;background:var(--red);color:#fff;border:5px solid var(--ink);padding:16px;z-index:20;will-change:transform}
+.flow-line{position:absolute;left:0;right:0;top:60px;text-align:center;font-family:"Bricolage Grotesque";font-weight:800;font-size:84px;letter-spacing:-.02em;line-height:1}
+.flow-line span{display:inline-block;margin:0 18px}
+.flow-line span:last-child{color:var(--red)}
+.endcard{position:absolute;inset:0;color:#fff;z-index:30;will-change:transform;overflow:hidden}
+.end-title{position:absolute;left:0;right:0;top:500px;text-align:center;font-family:"Bricolage Grotesque";font-weight:800;font-size:200px;line-height:1;letter-spacing:-.02em}
+.end-os{display:inline-block;margin-left:26px;padding:4px 24px 10px;background:var(--red);border-radius:26px;font-size:96px;vertical-align:middle;letter-spacing:-.03em}
+.end-sub{position:absolute;left:0;right:0;top:720px;text-align:center;font-size:36px;font-weight:300;color:#E5E5E5}
+.end-rule{position:absolute;left:92px;right:92px;top:882px;height:1px;background:#4A4A4A;transform-origin:0 50%}
+.end-logo{position:absolute;left:92px;top:914px;width:160px}
+.end-right{position:absolute;right:92px;top:924px;font-size:20px;font-weight:400;color:#E5E5E5}
+#fade{position:absolute;inset:0;background:var(--ink);opacity:0;pointer-events:none;z-index:99}
+
+/* portrait 9:16: yang penting di dalam area aman story (atas 270, bawah 420, samping 110) */
+html.portrait,html.portrait body,.portrait #stage{width:1080px;height:1920px}
+.portrait .title{left:110px;top:272px;width:860px}
+.portrait .squig{left:112px;top:368px}
+.portrait .win{left:110px;top:395px;width:860px;height:740px}
+.portrait .view{width:848px;height:676px}
+.portrait .phone{width:310px;height:648px;margin:-324px 0 0 -155px}
+.portrait .phrases{left:110px;top:1160px;width:860px}
+.portrait .phrase{font-size:30px;width:max-content;max-width:860px}
+.portrait .ticket{left:110px;top:1250px;width:860px;height:130px;padding:0;transform-origin:50% 50%}
+.portrait .t-head{position:absolute;left:16px;top:0;bottom:0;width:372px}
+.portrait .t-cut{position:absolute;left:400px;top:0;bottom:0;margin:0;border-top:0;border-left:3.5px dashed #B5B5B5}
+.portrait .t-stamps{position:absolute;left:420px;right:12px;top:12px;gap:6px}
+.portrait .stamp{font-size:16px}
+.portrait .subs{left:70px;right:70px;top:1395px;height:260px}
+.portrait .sub>span{font-size:54px;max-width:940px;padding:16px 30px 19px}
+.portrait .stripe{width:1080px}
+.portrait .bigword{top:885px}
+.portrait .hero-title{left:0;right:0;top:690px;text-align:center;font-size:230px}
+.portrait .hero-os{left:716px;top:360px;font-size:92px}
+.portrait .hero-tag{left:110px;right:110px;top:932px;text-align:center}
+.portrait .hero-row{left:240px;top:1086px;width:600px;flex-wrap:wrap;justify-content:center;gap:14px}
+.portrait .hero-ic{width:100px;height:100px;padding:21px}
+.portrait .piv-title{top:486px;font-size:170px;white-space:normal}
+.portrait .piv-title .red{display:block}
+.portrait .piv-row{left:110px;right:110px;top:872px;flex-wrap:wrap;gap:22px 30px}
+.portrait .piv-t{width:250px;gap:16px}
+.portrait .askbg{width:1080px;height:1920px}
+.portrait .askwin{left:110px;top:650px;width:860px;height:720px}
+.portrait .flow-line{top:270px;font-size:78px}
+.portrait .flow-line span{display:block;margin:0}
+.portrait .fnode .flb{top:50%;bottom:auto;transform:translateY(-50%)}
+.portrait .fnode.lft .flb{left:auto;right:calc(100% + 18px)}
+.portrait .fnode.rgt .flb{left:calc(100% + 22px)}
+.portrait .end-title{top:700px;font-size:170px}
+.portrait .end-os{font-size:84px;margin-left:20px}
+.portrait .end-sub{top:900px}
+.portrait .end-rule{left:110px;right:110px;top:1250px}
+.portrait .end-logo{left:110px;top:1282px}
+.portrait .end-right{right:110px;top:1292px;font-size:22px}
+
+/* ===== Tema dashboard Reddie Agent (trial/reddie-agent-dashboard.src.html, light theme) =====
+   Kanvas abu muda, kartu putih radius 24 dengan bayangan lembut, panel gelap #141414 dengan cahaya merah,
+   aksen #c62d22, font Plus Jakarta Sans. Menimpa gaya neo-brutalist Motion v2 di atas. */
+@font-face{font-family:"Plus Jakarta Sans";font-weight:200 800;src:url("../_assets/fonts/PlusJakartaSans.ttf") format("truetype")}
+:root{--red:#c62d22;--red-glow:rgba(198,45,34,.35);--red-soft:#fdecea;--ink:#121214;--sb:#141414;--canvas:#f6f6f7;--surface:#fff;--muted:#6b6b74;--line:#ececef;
+  --shadow:0 1px 2px rgba(16,16,20,.04),0 8px 24px rgba(16,16,20,.06);--shadow-lg:0 20px 60px rgba(16,16,20,.18);--coral:#ff7a6e}
+#stage,.title,.sticker,.bigword,.hero-title,.hero-os,.hero-tag,.flb,.flow-line,.end-title,.end-os,.end-sub,.t-name,.stamp,.piv-title,.piv-lb,.arow b{font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+#stage{background-image:none;background-color:var(--canvas)}
+.deco{display:none!important}
+.title{font-weight:800;letter-spacing:-.03em;color:var(--ink)}
+.squig svg{display:none}
+.squig{width:64px;height:6px;border-radius:99px;background:var(--red);top:150px}
+.phrase{border:0;border-radius:16px;font-weight:700;font-size:24px;letter-spacing:-.01em;padding:14px 18px;background:var(--red)!important;color:#fff!important;box-shadow:0 8px 22px var(--red-glow)}
+.phrase.done{background:var(--surface)!important;color:var(--ink)!important;box-shadow:var(--shadow);border:0}
+.phrase .tick{width:26px;height:26px;border-radius:50%;background:#e7f6ec;color:#16a34a;padding:5px}
+.win{border:0;border-radius:24px;box-shadow:var(--shadow-lg);background:var(--surface)}
+.bar{background:var(--sb)!important;color:#e9e9ea!important;border-bottom:0}
+.bar .d{border:0;width:13px;height:13px;background:#3a3a3d}
+.bar .d.on{background:var(--red)}
+.crumb{font-weight:500;color:#9b9ba0}
+.crumb b{font-weight:700;color:#fff}
+.hl{border:3px solid var(--red);border-radius:14px}
+.sticker{border:0;border-radius:999px;padding:11px 22px 12px;box-shadow:0 10px 28px rgba(16,16,20,.18);font-weight:800;font-size:27px;letter-spacing:-.01em}
+.arrow{filter:drop-shadow(0 4px 6px rgba(16,16,20,.35))}
+.arrow path{stroke:var(--ink)}
+.ripple{border-width:4px}
+.reddie{filter:drop-shadow(0 10px 14px rgba(16,16,20,.22))}
+/* subtitle: kartu gelap seperti hero dashboard, cahaya merah di pojok */
+.sub>span{background-color:var(--sb);background-image:radial-gradient(420px 260px at 100% 0%,rgba(198,45,34,.55),transparent 70%);box-shadow:var(--shadow-lg);border-radius:24px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:700;font-size:54px;letter-spacing:-.02em;padding:18px 40px 20px}
+.sub b{color:var(--coral);font-weight:800}
+/* pergantian bab */
+.bigword{font-weight:800;letter-spacing:-.035em}
+/* latar gelap intro/outro: panel sidebar dashboard dengan cahaya merah radial */
+.darkbg{background-color:var(--sb)!important;background-image:radial-gradient(760px 620px at 100% 0%,rgba(198,45,34,.55),transparent 65%),radial-gradient(700px 600px at 0% 100%,rgba(198,45,34,.45),transparent 65%)!important}
+.hero-title{font-weight:800;letter-spacing:-.04em}
+.hero-os,.tut .hero-os{border:0;border-radius:999px;box-shadow:0 10px 30px var(--red-glow);padding:8px 34px 12px;font-weight:800}
+.hero-tag{font-weight:700;letter-spacing:-.03em;color:#e9e9ea}
+.hero-ic{border:0;border-radius:20px;box-shadow:0 10px 26px rgba(0,0,0,.35)}
+.fic{border:0;border-radius:22px;box-shadow:var(--shadow-lg)}
+.fcup{border:0;box-shadow:0 10px 26px var(--red-glow)}
+.flb{font-weight:700;color:var(--ink)}
+.flow-line{font-weight:800;letter-spacing:-.035em;color:var(--ink)}
+.end-title{font-weight:800;letter-spacing:-.04em}
+.end-os{border-radius:999px;box-shadow:0 10px 30px var(--red-glow)}
+</style>
+</head>
+<body>
+<div id="stage"><div id="scenes"></div><div id="fade"></div></div>
+<script src="icons.js"></script>
+<script src="mascot.js"></script>
+<script>document.write('<script src="../videos/' + (window.__VIDEO || 'onboarding') + '.js"><\/script>')</script>
+<script src="rects.js"></script>
+<script src="engine.js"></script>
+</body>
+</html>
