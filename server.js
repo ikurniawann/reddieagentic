@@ -52,6 +52,7 @@ const { createOwnerDigest } = require('./lib/owner-digest');
 const { createDelegationSchedules } = require('./lib/delegation-schedules');
 const { createErpSetup } = require('./lib/erp-setup');
 const { createErpProvision } = require('./lib/erp-provision');
+const { createErpSso } = require('./lib/erp-sso');
 const { createAgentDelegations } = require('./lib/agent-delegations');
 const { createTelegram } = require('./lib/telegram');
 const { createWhatsAppBot } = require('./lib/whatsapp-bot');
@@ -586,6 +587,8 @@ const erpSetup = createErpSetup({ db, onEvent: auditEvent, maxTurnsPerHour: intE
 // EPIC-074: the ERP makes the tenant; the console only holds a machine token for it.
 const erpProvision = createErpProvision({ db, onEvent: auditEvent, url: process.env.CHAT_ERP_URL || '', token: process.env.CHAT_ERP_PROVISION_TOKEN || '',
   initialPassword: process.env.CHAT_ERP_INITIAL_PASSWORD || '' });
+// EPIC-075: the ERP's "Reddie ID" button signs its tenant owner in here.
+const erpSso = createErpSso({ db, secret: process.env.CHAT_ERP_SSO_SECRET || '' });
 if (telegram) ownerNotices.addSender('telegram', telegram.notifyOwner, (id) => !!(db.prepare('SELECT owner_tg_id AS o FROM telegram_bots WHERE user_id = ?').get(id) || {}).o);
 if (waBot) ownerNotices.addSender('whatsapp', waBot.notifyOwner, (id) => !!(db.prepare('SELECT owner_phone AS o FROM wa_bots WHERE user_id = ?').get(id) || {}).o);
 // Sign-ups and Google sign-ins per address: enough for a person, not for a script.
@@ -606,6 +609,22 @@ function signupThrottled(req, res) {
 function startSession(req, res, user, location) {
   setSessionCookie(req, res, auth.createSession(db, user.id, req.headers['user-agent']));
   redirect(res, location);
+}
+
+// GET /auth/erp?ticket=… — EPIC-075: the "Reddie ID" button in Reddie ERP.
+// A good ticket signs its linked account in; anything else lands on the login
+// page, where the user signs in as usual. A browser already signed in as another
+// account keeps that session: otherwise anyone could send a victim their own
+// ticket and swap the victim into the sender's account.
+function handleErpSso(req, res, reqUrl, current) {
+  req.resume();
+  const { user, reason } = erpSso.redeem(reqUrl.searchParams.get('ticket'));
+  const other = user && current && current.id !== user.id;
+  audit.record(db, { event: user && !other ? 'erp_sso_ok' : 'erp_sso_failed', username: user ? user.username : null, ip: clientIp(req),
+    detail: other ? `other_session:${current.username}` : reason });
+  if (!user) return redirect(res, erpSso.available ? '/login?erp=gagal' : '/login');
+  if (current) return redirect(res, '/console#home');
+  startSession(req, res, user, '/console#home');
 }
 
 // POST /signup — the reddie.id form (name, phone, email), after the landing
@@ -1440,6 +1459,7 @@ const server = http.createServer((req, res) => {
     res.end(JSON.stringify({ enabled: TRIAL_SIGNUP && googleSso.enabled(), url: PUBLIC_URL + '/auth/google/start' }));
     return;
   }
+  if (urlNoQuery === '/auth/erp' && req.method === 'GET') { handleErpSso(req, res, reqUrl, user); return; }
   if (TRIAL_SIGNUP && urlNoQuery === '/auth/google/start' && req.method === 'GET') { handleGoogleStart(req, res); return; }
   if (TRIAL_SIGNUP && urlNoQuery === '/auth/google/callback' && req.method === 'GET') { handleGoogleCallback(req, res, reqUrl); return; }
 
