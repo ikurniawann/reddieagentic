@@ -627,6 +627,20 @@ function handleErpSso(req, res, reqUrl, current) {
   startSession(req, res, user, '/console#home');
 }
 
+// GET /erp/buka — EPIC-076: the sidebar's ERP button. The owner of an ERP tenant
+// made from the wizard goes to the ERP with a sign-in ticket; everyone else, and
+// every failure, gets the ERP's front page as before. The ERP decides whom it
+// signs in. CHAT_ERP_URL is the server-to-server address, so the browser's
+// address has its own variable.
+const ERP_BASE = (process.env.CHAT_ERP_PUBLIC_URL || 'https://rederp.reddie.id').replace(/\/+$/, '');
+function handleErpOpen(req, res, user) {
+  req.resume();
+  const ticket = erpSso.issue(user);
+  res.writeHead(302, { Location: ticket ? `${ERP_BASE}/api/reddie-id/sso?ticket=${ticket}` : `${ERP_BASE}/`,
+    'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+  res.end();
+}
+
 // POST /signup — the reddie.id form (name, phone, email), after the landing
 // page has stored the lead. A taken email goes to the login page instead.
 // No session is made here: the visitor creates a password on /verify (opened
@@ -1460,6 +1474,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (urlNoQuery === '/auth/erp' && req.method === 'GET') { handleErpSso(req, res, reqUrl, user); return; }
+  if (urlNoQuery === '/erp/buka' && req.method === 'GET') { handleErpOpen(req, res, user); return; }
   if (TRIAL_SIGNUP && urlNoQuery === '/auth/google/start' && req.method === 'GET') { handleGoogleStart(req, res); return; }
   if (TRIAL_SIGNUP && urlNoQuery === '/auth/google/callback' && req.method === 'GET') { handleGoogleCallback(req, res, reqUrl); return; }
 
