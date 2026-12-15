@@ -177,3 +177,7 @@ Integrations.
   tertaut memakai satu proses Node, sekitar 100 MB.
 - Memakai library tidak resmi (Baileys). Pakai nomor khusus bot, karena WhatsApp
   bisa memblokir nomor yang terlihat seperti bot.
+
+## Video tutorial
+
+Pipeline video tutorial (subtitle saja, tanpa VO) ada di [`tutorial-video/`](tutorial-video/README.md). Render di server ini selalu lewat `tutorial-video/render.sh` (CPU dan memori dibatasi).

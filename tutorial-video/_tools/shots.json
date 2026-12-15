@@ -1,0 +1,144 @@
+[
+ {
+  "name": "home",
+  "path": "/console#home",
+  "wait": 1200,
+  "targets": [
+   "Tour",
+   "Tutorial",
+   "Chat Agent"
+  ]
+ },
+ {
+  "name": "wz-agent",
+  "path": "/console#home",
+  "do": "(async()=>{const s=m=>new Promise(r=>setTimeout(r,m));for(let i=0;i<40&&typeof liveWizard!=='function';i++)await s(150);liveWizard();await s(300);LWZ.step=LWZ.steps.indexOf('agent');lwzRender();clearInterval(LWZ.waTimer);await s(600);})()",
+  "wait": 900,
+  "targets": [
+   "Nama agent",
+   "Reddie Setup"
+  ]
+ },
+ {
+  "name": "wz-agent-filled",
+  "path": "/console#home",
+  "do": "(async()=>{const s=m=>new Promise(r=>setTimeout(r,m));for(let i=0;i<40&&typeof liveWizard!=='function';i++)await s(150);liveWizard();await s(300);LWZ.agent.name='Rina';LWZ.agent.role='Sales Assistant';LWZ.agent.style='casual';LWZ.agent.color='#c62d22';LWZ.agent.persona='Bantu tim sales menyiapkan penawaran dan follow-up klien.';LWZ.step=LWZ.steps.indexOf('agent');lwzRender();clearInterval(LWZ.waTimer);await s(600);})()",
+  "wait": 900,
+  "targets": [
+   "Rina",
+   "Sales Assistant",
+   "Lanjut"
+  ]
+ },
+ {
+  "name": "wz-brain",
+  "path": "/console#home",
+  "do": "(async()=>{const s=m=>new Promise(r=>setTimeout(r,m));for(let i=0;i<40&&typeof liveWizard!=='function';i++)await s(150);liveWizard();await s(300);LWZ.agent.name='Rina';LWZ.agent.role='Sales Assistant';LWZ.agent.style='casual';LWZ.agent.color='#c62d22';LWZ.agent.persona='Bantu tim sales menyiapkan penawaran dan follow-up klien.';LWZ.step=LWZ.steps.indexOf('brain');lwzRender();clearInterval(LWZ.waTimer);await s(600);})()",
+  "wait": 900,
+  "targets": [
+   "Reddie AI",
+   "Lanjut"
+  ]
+ },
+ {
+  "name": "wz-channel",
+  "path": "/console#home",
+  "do": "(async()=>{const s=m=>new Promise(r=>setTimeout(r,m));for(let i=0;i<40&&typeof liveWizard!=='function';i++)await s(150);liveWizard();await s(300);LWZ.agent.name='Rina';LWZ.agent.role='Sales Assistant';LWZ.agent.style='casual';LWZ.agent.color='#c62d22';LWZ.agent.persona='Bantu tim sales menyiapkan penawaran dan follow-up klien.';LWZ.step=LWZ.steps.indexOf('channel');lwzRender();clearInterval(LWZ.waTimer);await s(600);})()",
+  "wait": 900,
+  "targets": [
+   "Console",
+   "WhatsApp",
+   "Lanjut"
+  ]
+ },
+ {
+  "name": "wz-review",
+  "path": "/console#home",
+  "do": "(async()=>{const s=m=>new Promise(r=>setTimeout(r,m));for(let i=0;i<40&&typeof liveWizard!=='function';i++)await s(150);liveWizard();await s(300);LWZ.agent.name='Rina';LWZ.agent.role='Sales Assistant';LWZ.agent.style='casual';LWZ.agent.color='#c62d22';LWZ.agent.persona='Bantu tim sales menyiapkan penawaran dan follow-up klien.';LWZ.step=LWZ.steps.indexOf('done');lwzRender();clearInterval(LWZ.waTimer);await s(600);})()",
+  "wait": 900,
+  "targets": [
+   "Aktifkan Agent",
+   "Folder Data Room"
+  ]
+ },
+ {
+  "name": "wz-active",
+  "path": "/console#home",
+  "do": "(async()=>{const s=m=>new Promise(r=>setTimeout(r,m));for(let i=0;i<40&&typeof liveWizard!=='function';i++)await s(150);liveWizard();await s(300);LWZ.agent.name='Rina';LWZ.agent.role='Sales Assistant';LWZ.agent.style='casual';LWZ.agent.color='#c62d22';LWZ.agent.persona='Bantu tim sales menyiapkan penawaran dan follow-up klien.';LWZ.created={id:'rina',name:'Rina'};LWZ.step=LWZ.steps.indexOf('done');lwzRender();clearInterval(LWZ.waTimer);await s(600);})()",
+  "wait": 900,
+  "targets": [
+   "sudah aktif",
+   "Lanjut"
+  ]
+ },
+ {
+  "name": "wz-wa",
+  "path": "/console#home",
+  "do": "(async()=>{const s=m=>new Promise(r=>setTimeout(r,m));for(let i=0;i<40&&typeof liveWizard!=='function';i++)await s(150);liveWizard();await s(300);LWZ.agent.name='Rina';LWZ.agent.role='Sales Assistant';LWZ.agent.style='casual';LWZ.agent.color='#c62d22';LWZ.agent.persona='Bantu tim sales menyiapkan penawaran dan follow-up klien.';LWZ.created={id:'rina',name:'Rina'};LWZ.wa={available:true,state:'idle',linked:false};LWZ.step=LWZ.steps.indexOf('wa');lwzRender();clearInterval(LWZ.waTimer);await s(600);})()",
+  "wait": 900,
+  "targets": [
+   "Tampilkan QR",
+   "Lewati, nanti saja"
+  ]
+ },
+ {
+  "name": "wz-wa-qr",
+  "path": "/console#home",
+  "do": "(async()=>{const s=m=>new Promise(r=>setTimeout(r,m));for(let i=0;i<40&&typeof liveWizard!=='function';i++)await s(150);liveWizard();await s(300);LWZ.agent.name='Rina';LWZ.agent.role='Sales Assistant';LWZ.agent.style='casual';LWZ.agent.color='#c62d22';LWZ.agent.persona='Bantu tim sales menyiapkan penawaran dan follow-up klien.';const qr=(()=>{const n=29,c=10,q=[];let x=7;const r=()=>(x=(x*1103515245+12345)%2147483648)/2147483648;const fin=(i,j)=>{for(const[a,b]of[[0,0],[0,n-7],[n-7,0]]){const u=i-a,v=j-b;if(u>=0&&u<7&&v>=0&&v<7)return (u==0||u==6||v==0||v==6||(u>1&&u<5&&v>1&&v<5))?1:0}return -1};for(let i=0;i<n;i++)for(let j=0;j<n;j++){const f=fin(i,j);if(f===1||(f===-1&&r()<0.48))q.push(`<rect x='${j*c}' y='${i*c}' width='${c}' height='${c}'/>`)}return 'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 330 330'><rect x='-20' y='-20' width='330' height='330' fill='white'/><g fill='black'>${q.join('')}</g></svg>`)})();LWZ.created={id:'rina',name:'Rina'};LWZ.wa={available:true,state:'pairing',linked:false,qr:qr};LWZ.step=LWZ.steps.indexOf('wa');lwzRender();clearInterval(LWZ.waTimer);await s(600);})()",
+  "wait": 900,
+  "targets": [
+   "Perangkat tertaut",
+   "QR berganti"
+  ]
+ },
+ {
+  "name": "wz-wa-linked",
+  "path": "/console#home",
+  "do": "(async()=>{const s=m=>new Promise(r=>setTimeout(r,m));for(let i=0;i<40&&typeof liveWizard!=='function';i++)await s(150);liveWizard();await s(300);LWZ.agent.name='Rina';LWZ.agent.role='Sales Assistant';LWZ.agent.style='casual';LWZ.agent.color='#c62d22';LWZ.agent.persona='Bantu tim sales menyiapkan penawaran dan follow-up klien.';LWZ.created={id:'rina',name:'Rina'};LWZ.wa={available:true,linked:true,bot:{phone:'6281200001234'}};LWZ.step=LWZ.steps.indexOf('wa');lwzRender();clearInterval(LWZ.waTimer);await s(600);})()",
+  "wait": 900,
+  "targets": [
+   "sudah tertaut",
+   "Lanjut"
+  ]
+ },
+ {
+  "name": "wz-tour",
+  "path": "/console#home",
+  "do": "(async()=>{const s=m=>new Promise(r=>setTimeout(r,m));for(let i=0;i<40&&typeof liveWizard!=='function';i++)await s(150);liveWizard();await s(300);LWZ.agent.name='Rina';LWZ.agent.role='Sales Assistant';LWZ.agent.style='casual';LWZ.agent.color='#c62d22';LWZ.agent.persona='Bantu tim sales menyiapkan penawaran dan follow-up klien.';LWZ.created={id:'rina',name:'Rina'};LWZ.step=LWZ.steps.indexOf('tour');lwzRender();clearInterval(LWZ.waTimer);await s(600);})()",
+  "wait": 900,
+  "targets": [
+   "Mulai tour",
+   "Lewati tour"
+  ]
+ },
+ {
+  "name": "tour-1",
+  "path": "/console#home",
+  "do": "(async()=>{const s=m=>new Promise(r=>setTimeout(r,m));for(let i=0;i<40&&typeof ltourStart!=='function';i++)await s(150);if(typeof lwzClose==='function')lwzClose();await s(200);ltourStart();await s(700)})()",
+  "wait": 900,
+  "targets": [
+   "Lanjut",
+   "1 / 8"
+  ]
+ },
+ {
+  "name": "tour-2",
+  "path": "/console#home",
+  "do": "(async()=>{const s=m=>new Promise(r=>setTimeout(r,m));for(let i=0;i<40&&typeof ltourStart!=='function';i++)await s(150);if(typeof lwzClose==='function')lwzClose();await s(200);ltourStart();await s(400);ltourGo(1);await s(700)})()",
+  "wait": 900,
+  "targets": [
+   "Lanjut",
+   "2 / 8"
+  ]
+ },
+ {
+  "name": "tour-end",
+  "path": "/console#home",
+  "do": "(async()=>{const s=m=>new Promise(r=>setTimeout(r,m));for(let i=0;i<40&&typeof ltourStart!=='function';i++)await s(150);if(typeof lwzClose==='function')lwzClose();await s(200);ltourStart();await s(400);ltourGo(7);await s(700)})()",
+  "wait": 900,
+  "targets": [
+   "Tour",
+   "8 / 8"
+  ]
+ }
+]

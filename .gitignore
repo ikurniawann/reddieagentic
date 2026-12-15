@@ -37,3 +37,8 @@ __pycache__/
 .venv/
 *.lock.tmp
 __pycache__/
+
+# Video tutorial: hasil build, video jadi, dan screenshot demo (dibuat ulang dengan capture.mjs)
+tutorial-video/_build/
+tutorial-video/out/
+tutorial-video/_assets/screens/
