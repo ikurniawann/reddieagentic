@@ -62,7 +62,7 @@ test('the secret is trimmed like the ERP trims it', () => {
   assert.strictEqual(sso.redeem(ticket()).reason, 'ok');
 });
 
-test('GET /auth/erp signs the linked user in and sends everyone else to the login page', async () => {
+test('GET /auth/erp signs the linked user in, sends an ERP user with no console account to sign up, and everyone else to the login page', async () => {
   const srv = await startServer([{ username: 'sari', displayName: 'Sari', password: 'sari-password-1', role: 'member' }], { CHAT_ERP_SSO_SECRET: SECRET });
   try {
     const db = openDb(srv.dbPath);
@@ -83,6 +83,10 @@ test('GET /auth/erp signs the linked user in and sends everyone else to the logi
     assert.strictEqual(again.headers.get('location'), '/login?erp=gagal');
     assert.strictEqual(again.headers.get('set-cookie'), null);
     assert.strictEqual((await srv.request('/auth/erp')).headers.get('location'), '/login?erp=gagal');
+    // A valid ticket from an ERP colleague who has no console account.
+    const stranger = await srv.request('/auth/erp?ticket=' + ticket({ email: 'kasir@contoh.id' }, { at: Date.now() }));
+    assert.strictEqual(stranger.headers.get('location'), '/login?erp=daftar');
+    assert.strictEqual(stranger.headers.get('set-cookie'), null);
 
     // Signed in as Sari already: her own ticket keeps the session as it is.
     const again2 = await srv.request('/auth/erp?ticket=' + ticket({}, { at: Date.now() }), { headers: { cookie } });
@@ -90,7 +94,7 @@ test('GET /auth/erp signs the linked user in and sends everyone else to the logi
     assert.strictEqual(again2.headers.get('set-cookie'), null);
 
     const log = openDb(srv.dbPath).prepare("SELECT event, username, detail FROM audit_log WHERE event LIKE 'erp_sso%' ORDER BY id").all();
-    assert.deepStrictEqual(log.map((r) => [r.event, r.username, r.detail]), [['erp_sso_ok', 'sari', 'ok'], ['erp_sso_failed', null, 'replayed'], ['erp_sso_failed', null, 'malformed'], ['erp_sso_ok', 'sari', 'ok']]);
+    assert.deepStrictEqual(log.map((r) => [r.event, r.username, r.detail]), [['erp_sso_ok', 'sari', 'ok'], ['erp_sso_failed', null, 'replayed'], ['erp_sso_failed', null, 'malformed'], ['erp_sso_failed', null, 'no_linked_account'], ['erp_sso_ok', 'sari', 'ok']]);
   } finally { await srv.stop(); }
 });
 
@@ -161,11 +165,12 @@ test('GET /erp/open sends a tenant owner to the ERP with a ticket and everyone e
     assert.strictEqual(readTicket(loc.searchParams.get('ticket')).company_id, 'c-1');
     assert.strictEqual(res.headers.get('referrer-policy'), 'no-referrer');
 
-    assert.strictEqual((await srv.request('/erp/open', { headers: { cookie: budi } })).headers.get('location'), 'https://erp.contoh.id');
+    // Budi has no tenant yet: the console opens its ERP wizard instead.
+    assert.strictEqual((await srv.request('/erp/open', { headers: { cookie: budi } })).headers.get('location'), '/console?erp=setup');
     assert.strictEqual((await srv.request('/erp/open')).headers.get('location'), 'https://erp.contoh.id');
 
     const log = openDb(srv.dbPath).prepare("SELECT event, username FROM audit_log WHERE event LIKE 'erp_open%' ORDER BY id").all();
-    assert.deepStrictEqual(log.map((r) => [r.event, r.username]), [['erp_open_ticket', 'sari'], ['erp_open_plain', 'budi']]);
+    assert.deepStrictEqual(log.map((r) => [r.event, r.username]), [['erp_open_ticket', 'sari'], ['erp_open_setup', 'budi']]);
   } finally { await srv.stop(); }
 });
 
@@ -183,4 +188,5 @@ test('the console header and the ERP wizard open the ERP through /erp/open', () 
   const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   assert.match(read('trial/console.html'), /<a data-app="erp" href="\/erp\/open"/);
   assert.doesNotMatch(read('trial/erp-wizard.html'), /t\.loginUrl\)\}" target/);
+  assert.match(read('trial/console.html'), /q\.get\('erp'\)!=='setup'[\s\S]{0,200}erpWizardOpen\(\)/);
 });

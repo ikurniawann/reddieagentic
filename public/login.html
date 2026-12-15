@@ -173,6 +173,9 @@ document.getElementById('pwToggle').onclick = (e) => {
   } else if (q.get('erp') === 'gagal') {
     status.textContent = 'Tidak bisa masuk otomatis dari Reddie ERP. Masuk dengan akun console-mu.';
     status.className = 'status error';
+  } else if (q.get('erp') === 'daftar') {
+    status.textContent = 'Akun Reddie ERP ini belum punya akun Reddie Agentic. Daftar dulu lewat "Coba gratis 7 hari" di bawah, lalu ikuti wizard untuk menyiapkan agent pertamamu.';
+    document.querySelector('.foot a').focus();
   } else if (q.get('google') === 'gagal') {
     status.textContent = 'Masuk dengan Google gagal. Coba lagi.';
     status.className = 'status error';

@@ -28,3 +28,7 @@ window.addEventListener('message',e=>{
   if(e.data.action==='done')toast('Konfigurasi Reddie ERP tersimpan. ERP segera hadir.');
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#erpWz'))erpWizardClose()});
+// From /erp/open: this account has no Reddie ERP yet, so its wizard opens first.
+(function(){try{const q=new URLSearchParams(location.search);if(q.get('erp')!=='setup')return;
+  history.replaceState(null,'',location.pathname+location.hash);
+  setTimeout(()=>{erpWizardOpen();toast('Akun ini belum punya Reddie ERP. Buat dulu lewat wizard ini.')},400)}catch(e){}})();
