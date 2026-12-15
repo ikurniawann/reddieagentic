@@ -589,6 +589,8 @@ const erpProvision = createErpProvision({ db, onEvent: auditEvent, url: process.
   initialPassword: process.env.CHAT_ERP_INITIAL_PASSWORD || '' });
 // EPIC-075: the ERP's "Reddie ID" button signs its tenant owner in here.
 const erpSso = createErpSso({ db, secret: process.env.CHAT_ERP_SSO_SECRET || '' });
+// EPIC-076: where the console's "ERP" link lands. Same ERP the wizard provisions on.
+const ERP_PUBLIC_URL = (/^https?:\/\//.test(process.env.CHAT_ERP_URL || '') ? process.env.CHAT_ERP_URL : 'https://rederp.reddie.id').replace(/\/+$/, '');
 if (telegram) ownerNotices.addSender('telegram', telegram.notifyOwner, (id) => !!(db.prepare('SELECT owner_tg_id AS o FROM telegram_bots WHERE user_id = ?').get(id) || {}).o);
 if (waBot) ownerNotices.addSender('whatsapp', waBot.notifyOwner, (id) => !!(db.prepare('SELECT owner_phone AS o FROM wa_bots WHERE user_id = ?').get(id) || {}).o);
 // Sign-ups and Google sign-ins per address: enough for a person, not for a script.
@@ -625,6 +627,16 @@ function handleErpSso(req, res, reqUrl, current) {
   if (!user) return redirect(res, erpSso.available ? '/login?erp=gagal' : '/login');
   if (current) return redirect(res, '/console#home');
   startSession(req, res, user, '/console#home');
+}
+
+// GET /erp/open — EPIC-076: the console's "ERP" link. An account that made an ERP
+// tenant goes there with a one-time ticket and lands signed in; anyone else (no
+// session, no tenant, SSO off) just gets the ERP's own front door.
+function handleErpOpen(req, res, user) {
+  req.resume();
+  const t = user ? erpSso.issue(user) : null;
+  if (user) audit.record(db, { event: t ? 'erp_open_ticket' : 'erp_open_plain', username: user.username, ip: clientIp(req), detail: t ? 'ok' : 'no_tenant_or_off' });
+  redirect(res, t ? `${ERP_PUBLIC_URL}/api/auth/sso/reddie-id?ticket=${t}` : ERP_PUBLIC_URL, { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
 }
 
 // POST /signup — the reddie.id form (name, phone, email), after the landing
@@ -1460,6 +1472,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (urlNoQuery === '/auth/erp' && req.method === 'GET') { handleErpSso(req, res, reqUrl, user); return; }
+  if (urlNoQuery === '/erp/open' && req.method === 'GET') { handleErpOpen(req, res, user); return; }
   if (TRIAL_SIGNUP && urlNoQuery === '/auth/google/start' && req.method === 'GET') { handleGoogleStart(req, res); return; }
   if (TRIAL_SIGNUP && urlNoQuery === '/auth/google/callback' && req.method === 'GET') { handleGoogleCallback(req, res, reqUrl); return; }
 

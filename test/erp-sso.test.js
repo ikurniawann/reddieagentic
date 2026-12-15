@@ -117,3 +117,62 @@ test('a ticket never replaces the session of another signed-in account', async (
     assert.deepStrictEqual(log.map((r) => [r.event, r.username, r.detail]), [['erp_sso_failed', 'sari', 'other_session:budi']]);
   } finally { await srv.stop(); }
 });
+
+// EPIC-076: the console's "ERP" link, the other way round.
+function readTicket(t) {
+  const [payload, sig] = t.split('.');
+  assert.strictEqual(sig, crypto.createHmac('sha256', SECRET).update(payload).digest('base64url'));
+  return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+}
+
+test('issue signs a v2 ERP ticket only for an account that made a tenant', () => {
+  const db = openDb(':memory:');
+  const sari = linked(db, 'sari', 'c-1', 'Sari@Contoh.ID');
+  db.prepare("INSERT INTO users (username, display_name, password_hash, role, created_at) VALUES ('tono', 'tono', 'x', 'member', 1)").run();
+  const tono = db.prepare("SELECT id FROM users WHERE username = 'tono'").get().id;
+  const sso = createErpSso({ db, secret: SECRET, now: () => NOW });
+
+  const c = readTicket(sso.issue({ id: sari, username: 'sari' }));
+  assert.deepStrictEqual({ ...c, jti: undefined }, { v: 2, aud: 'erp', email: 'sari@contoh.id', company_id: 'c-1', iat: NOW / 1000, exp: NOW / 1000 + 60, jti: undefined });
+  assert.notStrictEqual(sso.issue({ id: sari, username: 'sari' }), sso.issue({ id: sari, username: 'sari' }));
+  assert.strictEqual(sso.issue({ id: tono, username: 'tono' }), null);
+  assert.strictEqual(createErpSso({ db, secret: 'pendek', now: () => NOW }).issue({ id: sari, username: 'sari' }), null);
+  // The console never takes its own ERP ticket as a sign-in ticket.
+  assert.strictEqual(sso.redeem(sso.issue({ id: sari, username: 'sari' })).reason, 'malformed');
+});
+
+test('GET /erp/open sends a tenant owner to the ERP with a ticket and everyone else to its front door', async () => {
+  const srv = await startServer([
+    { username: 'sari', displayName: 'Sari', password: 'sari-password-1', role: 'member' },
+    { username: 'budi', displayName: 'Budi', password: 'budi-password-1', role: 'member' }
+  ], { CHAT_ERP_SSO_SECRET: SECRET, CHAT_ERP_URL: 'https://erp.contoh.id/' });
+  try {
+    const db = openDb(srv.dbPath);
+    const id = db.prepare("SELECT id FROM users WHERE username = 'sari'").get().id;
+    db.prepare("INSERT INTO erp_setups (user_id, industry, size, created_at, updated_at, erp_company_id, erp_email) VALUES (?, 'fnb', 'small', 1, 1, 'c-1', 'sari@contoh.id')").run(id);
+    db.close();
+    const sari = (await srv.login('sari', 'sari-password-1')).cookie;
+    const budi = (await srv.login('budi', 'budi-password-1')).cookie;
+
+    const res = await srv.request('/erp/open', { headers: { cookie: sari } });
+    assert.strictEqual(res.status, 303);
+    const loc = new URL(res.headers.get('location'));
+    assert.strictEqual(loc.origin + loc.pathname, 'https://erp.contoh.id/api/auth/sso/reddie-id');
+    assert.strictEqual(readTicket(loc.searchParams.get('ticket')).company_id, 'c-1');
+    assert.strictEqual(res.headers.get('referrer-policy'), 'no-referrer');
+
+    assert.strictEqual((await srv.request('/erp/open', { headers: { cookie: budi } })).headers.get('location'), 'https://erp.contoh.id');
+    assert.strictEqual((await srv.request('/erp/open')).headers.get('location'), 'https://erp.contoh.id');
+
+    const log = openDb(srv.dbPath).prepare("SELECT event, username FROM audit_log WHERE event LIKE 'erp_open%' ORDER BY id").all();
+    assert.deepStrictEqual(log.map((r) => [r.event, r.username]), [['erp_open_ticket', 'sari'], ['erp_open_plain', 'budi']]);
+  } finally { await srv.stop(); }
+});
+
+test('the console header and the ERP wizard open the ERP through /erp/open', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  assert.match(read('trial/console.html'), /<a data-app="erp" href="\/erp\/open"/);
+  assert.doesNotMatch(read('trial/erp-wizard.html'), /t\.loginUrl\)\}" target/);
+});
