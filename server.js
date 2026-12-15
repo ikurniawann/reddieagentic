@@ -627,7 +627,9 @@ function handleErpSso(req, res, reqUrl, current) {
   const other = user && current && current.id !== user.id;
   audit.record(db, { event: user && !other ? 'erp_sso_ok' : 'erp_sso_failed', username: user ? user.username : null, ip: clientIp(req),
     detail: other ? `other_session:${current.username}` : reason });
-  if (!user) return redirect(res, erpSso.available ? '/login?erp=gagal' : '/login');
+  // A valid ticket from an ERP user with no console account yet: the login page
+  // points them to sign-up, which ends in the Setup Wizard.
+  if (!user) return redirect(res, !erpSso.available ? '/login' : reason === 'no_linked_account' ? '/login?erp=daftar' : '/login?erp=gagal');
   if (current) return redirect(res, '/console#home');
   startSession(req, res, user, '/console#home');
 }
