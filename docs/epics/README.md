@@ -87,6 +87,7 @@ riwayat tersimpan di server, dan agent yang benar-benar membantu kerja tim.
 | [EPIC-073](EPIC-073-wizard-erp-rekomendasi-modul.md) | Phase 4 | Wizard Setup Reddie ERP yang nyata, tahap 1 (rekomendasi modul) | P1 | ready-for-qa |
 | [EPIC-074](EPIC-074-wizard-erp-buat-tenant.md) | Phase 4 | Wizard Setup Reddie ERP, tahap 2 (membuat tenant ERP) | P1 | ready-for-qa |
 | [EPIC-075](EPIC-075-masuk-dari-reddie-erp.md) | Phase 4 | Masuk otomatis dari tombol "Reddie ID" di Reddie ERP | P1 | ready-for-qa |
+| [EPIC-076](EPIC-076-buka-erp-dari-console.md) | Phase 4 | Buka Reddie ERP dari console tanpa login ulang | P1 | review |
 
 **Definition of MVP:** selesainya EPIC-000 → EPIC-002.
 

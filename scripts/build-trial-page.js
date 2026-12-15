@@ -41,6 +41,9 @@ const LIVE_CHAT = fs.readFileSync(path.join(__dirname, '..', 'trial', 'live-chat
 const REGISTER_URL = 'https://rederp.reddie.id/register?utm_source=agenticreddie.reddie.id&utm_medium=trial-console&utm_campaign=free-trial';
 
 const swaps = [
+  // EPIC-076: the header's ERP link goes through the console, which signs a tenant owner in.
+  ['<a data-app="erp" href="https://rederp.reddie.id" target="_blank" rel="noopener"',
+    '<a data-app="erp" href="/erp/open" target="_blank" rel="noopener"'],
   // The visitor's name, read once before any page code runs.
   ['/* ================= ICONS ================= */',
     "/* ================= TRIAL VISITOR (filled by the server) ================= */\n" +
