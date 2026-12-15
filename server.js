@@ -612,13 +612,18 @@ function startSession(req, res, user, location) {
 }
 
 // GET /auth/erp?ticket=… — EPIC-075: the "Reddie ID" button in Reddie ERP.
-// A good ticket replaces any current session with its linked account; anything
-// else lands on the login page, where the user signs in as usual.
-function handleErpSso(req, res, reqUrl) {
+// A good ticket signs its linked account in; anything else lands on the login
+// page, where the user signs in as usual. A browser already signed in as another
+// account keeps that session: otherwise anyone could send a victim their own
+// ticket and swap the victim into the sender's account.
+function handleErpSso(req, res, reqUrl, current) {
   req.resume();
   const { user, reason } = erpSso.redeem(reqUrl.searchParams.get('ticket'));
-  audit.record(db, { event: user ? 'erp_sso_ok' : 'erp_sso_failed', username: user ? user.username : null, ip: clientIp(req), detail: reason });
+  const other = user && current && current.id !== user.id;
+  audit.record(db, { event: user && !other ? 'erp_sso_ok' : 'erp_sso_failed', username: user ? user.username : null, ip: clientIp(req),
+    detail: other ? `other_session:${current.username}` : reason });
   if (!user) return redirect(res, erpSso.available ? '/login?erp=gagal' : '/login');
+  if (current) return redirect(res, '/console#home');
   startSession(req, res, user, '/console#home');
 }
 
@@ -1454,7 +1459,7 @@ const server = http.createServer((req, res) => {
     res.end(JSON.stringify({ enabled: TRIAL_SIGNUP && googleSso.enabled(), url: PUBLIC_URL + '/auth/google/start' }));
     return;
   }
-  if (urlNoQuery === '/auth/erp' && req.method === 'GET') { handleErpSso(req, res, reqUrl); return; }
+  if (urlNoQuery === '/auth/erp' && req.method === 'GET') { handleErpSso(req, res, reqUrl, user); return; }
   if (TRIAL_SIGNUP && urlNoQuery === '/auth/google/start' && req.method === 'GET') { handleGoogleStart(req, res); return; }
   if (TRIAL_SIGNUP && urlNoQuery === '/auth/google/callback' && req.method === 'GET') { handleGoogleCallback(req, res, reqUrl); return; }
 

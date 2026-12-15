@@ -25,7 +25,12 @@ masuk ke console di tab baru, tanpa mengetik password lagi.
   mendapat halaman login biasa.
 - Tiket tidak pernah membuat akun. `jti` disimpan sampai tiket kedaluwarsa, jadi
   pemakaian kedua ditolak.
-- Tiket yang sah mengganti sesi console yang sedang aktif di browser itu.
+- Tiket yang sah tidak mengganti sesi akun console lain yang sedang aktif di
+  browser itu. Browser itu tetap di akunnya sendiri dan audit mencatat
+  `erp_sso_failed` dengan detail `other_session:<akun>`. Tanpa aturan ini, pemilik
+  tenant bisa mengirim tiket miliknya ke orang lain dan menukar sesi orang itu ke
+  akun pengirim.
+- Rahasia dipangkas spasinya di kedua sisi, sama seperti ERP.
 - Tanpa rahasia di salah satu sisi, tombol membuka console seperti biasa.
 
 ## Tasks

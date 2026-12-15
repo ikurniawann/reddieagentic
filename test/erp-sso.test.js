@@ -52,6 +52,14 @@ test('without a long enough secret the feature is off', () => {
   const db = openDb(':memory:');
   assert.strictEqual(createErpSso({ db, secret: 'pendek' }).available, false);
   assert.strictEqual(createErpSso({ db, secret: 'pendek' }).redeem(ticket()).reason, 'off');
+  assert.strictEqual(createErpSso({ db, secret: ' '.repeat(40) }).available, false);
+});
+
+test('the secret is trimmed like the ERP trims it', () => {
+  const db = openDb(':memory:');
+  linked(db, 'sari', 'c-1', 'sari@contoh.id');
+  const sso = createErpSso({ db, secret: `  ${SECRET} \n`, now: () => NOW });
+  assert.strictEqual(sso.redeem(ticket()).reason, 'ok');
 });
 
 test('GET /auth/erp signs the linked user in and sends everyone else to the login page', async () => {
@@ -76,7 +84,36 @@ test('GET /auth/erp signs the linked user in and sends everyone else to the logi
     assert.strictEqual(again.headers.get('set-cookie'), null);
     assert.strictEqual((await srv.request('/auth/erp')).headers.get('location'), '/login?erp=gagal');
 
+    // Signed in as Sari already: her own ticket keeps the session as it is.
+    const again2 = await srv.request('/auth/erp?ticket=' + ticket({}, { at: Date.now() }), { headers: { cookie } });
+    assert.strictEqual(again2.headers.get('location'), '/console#home');
+    assert.strictEqual(again2.headers.get('set-cookie'), null);
+
     const log = openDb(srv.dbPath).prepare("SELECT event, username, detail FROM audit_log WHERE event LIKE 'erp_sso%' ORDER BY id").all();
-    assert.deepStrictEqual(log.map((r) => [r.event, r.username, r.detail]), [['erp_sso_ok', 'sari', 'ok'], ['erp_sso_failed', null, 'replayed'], ['erp_sso_failed', null, 'malformed']]);
+    assert.deepStrictEqual(log.map((r) => [r.event, r.username, r.detail]), [['erp_sso_ok', 'sari', 'ok'], ['erp_sso_failed', null, 'replayed'], ['erp_sso_failed', null, 'malformed'], ['erp_sso_ok', 'sari', 'ok']]);
+  } finally { await srv.stop(); }
+});
+
+test('a ticket never replaces the session of another signed-in account', async () => {
+  const srv = await startServer([
+    { username: 'sari', displayName: 'Sari', password: 'sari-password-1', role: 'member' },
+    { username: 'budi', displayName: 'Budi', password: 'budi-password-1', role: 'member' }
+  ], { CHAT_ERP_SSO_SECRET: SECRET });
+  try {
+    const db = openDb(srv.dbPath);
+    const id = db.prepare("SELECT id FROM users WHERE username = 'sari'").get().id;
+    db.prepare("INSERT INTO erp_setups (user_id, industry, size, created_at, updated_at, erp_company_id, erp_email) VALUES (?, 'fnb', 'small', 1, 1, 'c-1', 'sari@contoh.id')").run(id);
+    db.close();
+    const budi = (await srv.login('budi', 'budi-password-1')).cookie;
+
+    // Sari's ticket opened in Budi's browser: Budi stays Budi.
+    const res = await srv.request('/auth/erp?ticket=' + ticket({}, { at: Date.now() }), { headers: { cookie: budi } });
+    assert.strictEqual(res.status, 303);
+    assert.strictEqual(res.headers.get('location'), '/console#home');
+    assert.strictEqual(res.headers.get('set-cookie'), null);
+    assert.strictEqual((await srv.json(budi, 'GET', '/api/me')).body.username, 'budi');
+
+    const log = openDb(srv.dbPath).prepare("SELECT event, username, detail FROM audit_log WHERE event LIKE 'erp_sso%'").all();
+    assert.deepStrictEqual(log.map((r) => [r.event, r.username, r.detail]), [['erp_sso_failed', 'sari', 'other_session:budi']]);
   } finally { await srv.stop(); }
 });
