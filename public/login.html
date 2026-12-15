@@ -170,6 +170,9 @@ document.getElementById('pwToggle').onclick = (e) => {
   } else if (q.get('verifikasi') === 'gagal') {
     status.textContent = 'Tautan verifikasi sudah dipakai atau kedaluwarsa. Daftar lagi di reddie.id dengan email yang sama untuk mendapat tautan baru.';
     status.className = 'status error';
+  } else if (q.get('erp') === 'gagal') {
+    status.textContent = 'Tidak bisa masuk otomatis dari Reddie ERP. Masuk dengan akun console-mu.';
+    status.className = 'status error';
   } else if (q.get('google') === 'gagal') {
     status.textContent = 'Masuk dengan Google gagal. Coba lagi.';
     status.className = 'status error';
