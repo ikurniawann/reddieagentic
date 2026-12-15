@@ -48,3 +48,5 @@ Ini kebalikan dari EPIC-075.
 ## Automation Log
 
 - 2026-12-15: tes console 436 lolos, 0 gagal.
+- 2026-12-15: `CHAT_ERP_PUBLIC_URL` (PR #47) menentukan alamat ERP untuk browser bila
+  `CHAT_ERP_URL` hanya bisa dijangkau server. Kosong = perilaku sebelumnya.

@@ -589,8 +589,11 @@ const erpProvision = createErpProvision({ db, onEvent: auditEvent, url: process.
   initialPassword: process.env.CHAT_ERP_INITIAL_PASSWORD || '' });
 // EPIC-075: the ERP's "Reddie ID" button signs its tenant owner in here.
 const erpSso = createErpSso({ db, secret: process.env.CHAT_ERP_SSO_SECRET || '' });
-// EPIC-076: where the console's "ERP" link lands. Same ERP the wizard provisions on.
-const ERP_PUBLIC_URL = (/^https?:\/\//.test(process.env.CHAT_ERP_URL || '') ? process.env.CHAT_ERP_URL : 'https://rederp.reddie.id').replace(/\/+$/, '');
+// EPIC-076: where the console's "ERP" link lands. Same ERP the wizard provisions on,
+// unless CHAT_ERP_URL is an address only this server can reach (a Docker service
+// name): then CHAT_ERP_PUBLIC_URL names the one the browser opens.
+const ERP_PUBLIC_URL = [process.env.CHAT_ERP_PUBLIC_URL, process.env.CHAT_ERP_URL, 'https://rederp.reddie.id']
+  .find((u) => /^https?:\/\//.test(u || '')).replace(/\/+$/, '');
 if (telegram) ownerNotices.addSender('telegram', telegram.notifyOwner, (id) => !!(db.prepare('SELECT owner_tg_id AS o FROM telegram_bots WHERE user_id = ?').get(id) || {}).o);
 if (waBot) ownerNotices.addSender('whatsapp', waBot.notifyOwner, (id) => !!(db.prepare('SELECT owner_phone AS o FROM wa_bots WHERE user_id = ?').get(id) || {}).o);
 // Sign-ups and Google sign-ins per address: enough for a person, not for a script.

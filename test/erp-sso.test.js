@@ -169,6 +169,14 @@ test('GET /erp/open sends a tenant owner to the ERP with a ticket and everyone e
   } finally { await srv.stop(); }
 });
 
+test('GET /erp/open sends the browser to CHAT_ERP_PUBLIC_URL when CHAT_ERP_URL is a server-only address', async () => {
+  const srv = await startServer([{ username: 'sari', displayName: 'Sari', password: 'sari-password-1', role: 'member' }],
+    { CHAT_ERP_SSO_SECRET: SECRET, CHAT_ERP_URL: 'http://erpos:3000', CHAT_ERP_PUBLIC_URL: 'https://erp.contoh.id/' });
+  try {
+    assert.strictEqual((await srv.request('/erp/open')).headers.get('location'), 'https://erp.contoh.id');
+  } finally { await srv.stop(); }
+});
+
 test('the console header and the ERP wizard open the ERP through /erp/open', () => {
   const fs = require('node:fs');
   const path = require('node:path');
