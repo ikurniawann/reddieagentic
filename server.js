@@ -1346,6 +1346,21 @@ function serveErpWizard(res) {
     res.end(data);
   });
 }
+// Console v2 (/v2): the chat-centred console, beside the old /console. One
+// file, the same API. The account's name, role and agent id go in a script
+// block; "<" is escaped so a name cannot close that block.
+const V2_PAGE = path.join(ROOT, 'trial', 'v2.html');
+const V2_CSP = ["default-src 'none'", "script-src 'unsafe-inline'", "style-src 'unsafe-inline' https://fonts.googleapis.com",
+  'font-src https://fonts.gstatic.com', "img-src 'self' data:", "connect-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'"].join('; ');
+function serveV2(res, user, isTrial = false) {
+  fs.readFile(V2_PAGE, 'utf8', (err, html) => {
+    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Not found'); return; }
+    const boot = JSON.stringify({ name: String(user.displayName || user.username || '').slice(0, 80), role: isTrial ? 'trial' : user.role, agentId: CONSOLE_AGENT }).replace(/</g, '\\u003c');
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': V2_CSP,
+      'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'private, no-store' });
+    res.end(html.replace('/*BOOT*/{}', () => boot));
+  });
+}
 const PUBLIC_PATHS = new Set(['/assets/hg-logo.png', '/assets/login/reddie-logotype.webp', '/assets/login/reddie-character.webp']);
 const HOST_RE = /^[A-Za-z0-9.-]+(:\d{1,5})?$/;
 
@@ -1518,6 +1533,7 @@ const server = http.createServer((req, res) => {
       return;
     }
     if (urlNoQuery === '/console' && req.method === 'GET') { handleConsolePage(req, res, user, true); return; }
+    if (urlNoQuery === '/v2' && req.method === 'GET') { req.resume(); serveV2(res, user, true); return; }
     // EPIC-052: the preset avatars of the agent form (static files).
     if (req.method === 'GET' && AVATAR_PRESET_RE.test(urlNoQuery)) { req.resume(); servePreset(res, urlNoQuery); return; }
     if (req.method === 'GET' && urlNoQuery === '/erp-wizard') { req.resume(); serveErpWizard(res); return; }
@@ -1608,6 +1624,7 @@ const server = http.createServer((req, res) => {
 
   // Console (EPIC-027). Below the login gate: `user` is set here.
   if (CONSOLE_ON && urlNoQuery === '/console' && req.method === 'GET') { handleConsolePage(req, res, user); return; }
+  if (CONSOLE_ON && urlNoQuery === '/v2' && req.method === 'GET') { req.resume(); serveV2(res, user); return; }
   // With the console on, it replaces the old HG chat page for everyone: every
   // address of that page leads to /console (owner's decision, 2026-11-30).
   if (CONSOLE_ON && req.method === 'GET' && (urlNoQuery === '/' || urlNoQuery === '/index.html' || urlNoQuery === '/hg-chat-ai-agent.html')) {
