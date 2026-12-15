@@ -32,6 +32,14 @@ test('the console may frame its own pages, and the upgrade button opens the wiza
   assert.match(js, /e\.origin!==location\.origin/, 'only messages from this site close it');
 });
 
+test('the sidebar upgrade card hides for an account that already has a Reddie ERP tenant', () => {
+  const js = read('trial/live-erp-wizard.js');
+  assert.match(js, /fetch\('\/api\/erp-setup'[\s\S]{0,160}d\.erp&&d\.erp\.tenant[\s\S]{0,120}querySelectorAll\('\.sb-up'\)/);
+  assert.match(js, /\nerpUpgradeSync\(\);\n/, 'checked on load');
+  assert.match(js, /erpWizardClose\(\);erpUpgradeSync\(\);/, 'and again when the wizard closes');
+  assert.match(read('trial/console.html'), /function erpUpgradeSync\(\)/);
+});
+
 test('the wizard has one embed block that closes the dialog', () => {
   const W = read('trial/erp-wizard.html');
   assert.strictEqual((W.match(/Reddie console embed \(EPIC-056\)/g) || []).length, 1);
