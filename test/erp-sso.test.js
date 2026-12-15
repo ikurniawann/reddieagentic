@@ -118,53 +118,69 @@ test('a ticket never replaces the session of another signed-in account', async (
   } finally { await srv.stop(); }
 });
 
-// EPIC-076: the console's ERP button signs a ticket the ERP redeems.
-function claimsOf(t, secret = SECRET) {
+// EPIC-076: the console's "ERP" link, the other way round.
+function readTicket(t) {
   const [payload, sig] = t.split('.');
-  assert.strictEqual(sig, crypto.createHmac('sha256', secret).update(payload).digest('base64url'));
+  assert.strictEqual(sig, crypto.createHmac('sha256', SECRET).update(payload).digest('base64url'));
   return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
 }
 
-test('the ERP button signs a one-minute ticket for the tenant this account made, and only that', () => {
+test('issue signs a v2 ERP ticket only for an account that made a tenant', () => {
   const db = openDb(':memory:');
   const sari = linked(db, 'sari', 'c-1', 'Sari@Contoh.ID');
-  db.prepare("INSERT INTO users (username, display_name, password_hash, role, created_at) VALUES ('budi', 'Budi', 'x', 'member', 1)").run();
-  const budi = db.prepare("SELECT id FROM users WHERE username = 'budi'").get().id;
+  db.prepare("INSERT INTO users (username, display_name, password_hash, role, created_at) VALUES ('tono', 'tono', 'x', 'member', 1)").run();
+  const tono = db.prepare("SELECT id FROM users WHERE username = 'tono'").get().id;
   const sso = createErpSso({ db, secret: SECRET, now: () => NOW });
 
-  const c = claimsOf(sso.issue({ id: sari, username: 'sari' }));
-  assert.deepStrictEqual({ ...c, jti: typeof c.jti }, { v: 1, aud: 'rederp', sub: String(sari), email: 'sari@contoh.id', company_id: 'c-1', iat: NOW / 1000, exp: NOW / 1000 + 60, jti: 'string' });
-  assert.notStrictEqual(sso.issue({ id: sari }), sso.issue({ id: sari }), 'a fresh jti every time');
-  assert.strictEqual(sso.issue({ id: budi, username: 'budi' }), null, 'no tenant, no ticket');
-  assert.strictEqual(sso.issue(null), null);
-  assert.strictEqual(createErpSso({ db, secret: 'pendek' }).issue({ id: sari }), null, 'feature off');
-
-  // A ticket meant for the ERP cannot be replayed here; the ERP's own tickets still work.
-  assert.strictEqual(sso.redeem(sso.issue({ id: sari })).reason, 'audience');
-  assert.strictEqual(sso.redeem(ticket({ aud: 'console' })).reason, 'ok');
+  const c = readTicket(sso.issue({ id: sari, username: 'sari' }));
+  assert.deepStrictEqual({ ...c, jti: undefined }, { v: 2, aud: 'erp', email: 'sari@contoh.id', company_id: 'c-1', iat: NOW / 1000, exp: NOW / 1000 + 60, jti: undefined });
+  assert.notStrictEqual(sso.issue({ id: sari, username: 'sari' }), sso.issue({ id: sari, username: 'sari' }));
+  assert.strictEqual(sso.issue({ id: tono, username: 'tono' }), null);
+  assert.strictEqual(createErpSso({ db, secret: 'pendek', now: () => NOW }).issue({ id: sari, username: 'sari' }), null);
+  // The console never takes its own ERP ticket as a sign-in ticket.
+  assert.strictEqual(sso.redeem(sso.issue({ id: sari, username: 'sari' })).reason, 'malformed');
 });
 
-test('GET /erp/buka sends the tenant owner to the ERP with a ticket and everyone else to its front page', async () => {
+test('GET /erp/open sends a tenant owner to the ERP with a ticket and everyone else to its front door', async () => {
   const srv = await startServer([
     { username: 'sari', displayName: 'Sari', password: 'sari-password-1', role: 'member' },
     { username: 'budi', displayName: 'Budi', password: 'budi-password-1', role: 'member' }
-  ], { CHAT_ERP_SSO_SECRET: SECRET, CHAT_ERP_PUBLIC_URL: 'https://erp.contoh.id/' });
+  ], { CHAT_ERP_SSO_SECRET: SECRET, CHAT_ERP_URL: 'https://erp.contoh.id/' });
   try {
     const db = openDb(srv.dbPath);
     const id = db.prepare("SELECT id FROM users WHERE username = 'sari'").get().id;
     db.prepare("INSERT INTO erp_setups (user_id, industry, size, created_at, updated_at, erp_company_id, erp_email) VALUES (?, 'fnb', 'small', 1, 1, 'c-1', 'sari@contoh.id')").run(id);
     db.close();
-
     const sari = (await srv.login('sari', 'sari-password-1')).cookie;
-    const res = await srv.request('/erp/buka', { headers: { cookie: sari } });
-    assert.strictEqual(res.status, 302);
-    assert.strictEqual(res.headers.get('referrer-policy'), 'no-referrer');
-    const loc = new URL(res.headers.get('location'));
-    assert.strictEqual(loc.origin + loc.pathname, 'https://erp.contoh.id/api/reddie-id/sso');
-    assert.strictEqual(claimsOf(loc.searchParams.get('ticket')).company_id, 'c-1');
-
     const budi = (await srv.login('budi', 'budi-password-1')).cookie;
-    assert.strictEqual((await srv.request('/erp/buka', { headers: { cookie: budi } })).headers.get('location'), 'https://erp.contoh.id/');
-    assert.strictEqual((await srv.request('/erp/buka')).headers.get('location'), 'https://erp.contoh.id/');
+
+    const res = await srv.request('/erp/open', { headers: { cookie: sari } });
+    assert.strictEqual(res.status, 303);
+    const loc = new URL(res.headers.get('location'));
+    assert.strictEqual(loc.origin + loc.pathname, 'https://erp.contoh.id/api/auth/sso/reddie-id');
+    assert.strictEqual(readTicket(loc.searchParams.get('ticket')).company_id, 'c-1');
+    assert.strictEqual(res.headers.get('referrer-policy'), 'no-referrer');
+
+    assert.strictEqual((await srv.request('/erp/open', { headers: { cookie: budi } })).headers.get('location'), 'https://erp.contoh.id');
+    assert.strictEqual((await srv.request('/erp/open')).headers.get('location'), 'https://erp.contoh.id');
+
+    const log = openDb(srv.dbPath).prepare("SELECT event, username FROM audit_log WHERE event LIKE 'erp_open%' ORDER BY id").all();
+    assert.deepStrictEqual(log.map((r) => [r.event, r.username]), [['erp_open_ticket', 'sari'], ['erp_open_plain', 'budi']]);
   } finally { await srv.stop(); }
+});
+
+test('GET /erp/open sends the browser to CHAT_ERP_PUBLIC_URL when CHAT_ERP_URL is a server-only address', async () => {
+  const srv = await startServer([{ username: 'sari', displayName: 'Sari', password: 'sari-password-1', role: 'member' }],
+    { CHAT_ERP_SSO_SECRET: SECRET, CHAT_ERP_URL: 'http://erpos:3000', CHAT_ERP_PUBLIC_URL: 'https://erp.contoh.id/' });
+  try {
+    assert.strictEqual((await srv.request('/erp/open')).headers.get('location'), 'https://erp.contoh.id');
+  } finally { await srv.stop(); }
+});
+
+test('the console header and the ERP wizard open the ERP through /erp/open', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  assert.match(read('trial/console.html'), /<a data-app="erp" href="\/erp\/open"/);
+  assert.doesNotMatch(read('trial/erp-wizard.html'), /t\.loginUrl\)\}" target/);
 });

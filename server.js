@@ -589,6 +589,11 @@ const erpProvision = createErpProvision({ db, onEvent: auditEvent, url: process.
   initialPassword: process.env.CHAT_ERP_INITIAL_PASSWORD || '' });
 // EPIC-075: the ERP's "Reddie ID" button signs its tenant owner in here.
 const erpSso = createErpSso({ db, secret: process.env.CHAT_ERP_SSO_SECRET || '' });
+// EPIC-076: where the console's "ERP" link lands. Same ERP the wizard provisions on,
+// unless CHAT_ERP_URL is an address only this server can reach (a Docker service
+// name): then CHAT_ERP_PUBLIC_URL names the one the browser opens.
+const ERP_PUBLIC_URL = [process.env.CHAT_ERP_PUBLIC_URL, process.env.CHAT_ERP_URL, 'https://rederp.reddie.id']
+  .find((u) => /^https?:\/\//.test(u || '')).replace(/\/+$/, '');
 if (telegram) ownerNotices.addSender('telegram', telegram.notifyOwner, (id) => !!(db.prepare('SELECT owner_tg_id AS o FROM telegram_bots WHERE user_id = ?').get(id) || {}).o);
 if (waBot) ownerNotices.addSender('whatsapp', waBot.notifyOwner, (id) => !!(db.prepare('SELECT owner_phone AS o FROM wa_bots WHERE user_id = ?').get(id) || {}).o);
 // Sign-ups and Google sign-ins per address: enough for a person, not for a script.
@@ -627,18 +632,14 @@ function handleErpSso(req, res, reqUrl, current) {
   startSession(req, res, user, '/console#home');
 }
 
-// GET /erp/buka — EPIC-076: the sidebar's ERP button. The owner of an ERP tenant
-// made from the wizard goes to the ERP with a sign-in ticket; everyone else, and
-// every failure, gets the ERP's front page as before. The ERP decides whom it
-// signs in. CHAT_ERP_URL is the server-to-server address, so the browser's
-// address has its own variable.
-const ERP_BASE = (process.env.CHAT_ERP_PUBLIC_URL || 'https://rederp.reddie.id').replace(/\/+$/, '');
+// GET /erp/open — EPIC-076: the console's "ERP" link. An account that made an ERP
+// tenant goes there with a one-time ticket and lands signed in; anyone else (no
+// session, no tenant, SSO off) just gets the ERP's own front door.
 function handleErpOpen(req, res, user) {
   req.resume();
-  const ticket = erpSso.issue(user);
-  res.writeHead(302, { Location: ticket ? `${ERP_BASE}/api/reddie-id/sso?ticket=${ticket}` : `${ERP_BASE}/`,
-    'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
-  res.end();
+  const t = user ? erpSso.issue(user) : null;
+  if (user) audit.record(db, { event: t ? 'erp_open_ticket' : 'erp_open_plain', username: user.username, ip: clientIp(req), detail: t ? 'ok' : 'no_tenant_or_off' });
+  redirect(res, t ? `${ERP_PUBLIC_URL}/api/auth/sso/reddie-id?ticket=${t}` : ERP_PUBLIC_URL, { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
 }
 
 // POST /signup — the reddie.id form (name, phone, email), after the landing
@@ -1474,7 +1475,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (urlNoQuery === '/auth/erp' && req.method === 'GET') { handleErpSso(req, res, reqUrl, user); return; }
-  if (urlNoQuery === '/erp/buka' && req.method === 'GET') { handleErpOpen(req, res, user); return; }
+  if (urlNoQuery === '/erp/open' && req.method === 'GET') { handleErpOpen(req, res, user); return; }
   if (TRIAL_SIGNUP && urlNoQuery === '/auth/google/start' && req.method === 'GET') { handleGoogleStart(req, res); return; }
   if (TRIAL_SIGNUP && urlNoQuery === '/auth/google/callback' && req.method === 'GET') { handleGoogleCallback(req, res, reqUrl); return; }
 
