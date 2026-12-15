@@ -638,8 +638,13 @@ function handleErpSso(req, res, reqUrl, current) {
 function handleErpOpen(req, res, user) {
   req.resume();
   const t = user ? erpSso.issue(user) : null;
-  if (user) audit.record(db, { event: t ? 'erp_open_ticket' : 'erp_open_plain', username: user.username, ip: clientIp(req), detail: t ? 'ok' : 'no_tenant_or_off' });
-  redirect(res, t ? `${ERP_PUBLIC_URL}/api/auth/sso/reddie-id?ticket=${t}` : ERP_PUBLIC_URL, { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+  // A signed-in account with no tenant yet makes one first: the console opens
+  // its ERP wizard instead of the ERP's front door (where another account's
+  // session in this browser would open instead).
+  const setup = user && !t && erpSso.available;
+  if (user) audit.record(db, { event: t ? 'erp_open_ticket' : setup ? 'erp_open_setup' : 'erp_open_plain', username: user.username, ip: clientIp(req), detail: t ? 'ok' : setup ? 'no_tenant' : 'off' });
+  const to = t ? `${ERP_PUBLIC_URL}/api/auth/sso/reddie-id?ticket=${t}` : setup ? '/console?erp=setup' : ERP_PUBLIC_URL;
+  redirect(res, to, { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
 }
 
 // POST /signup — the reddie.id form (name, phone, email), after the landing
