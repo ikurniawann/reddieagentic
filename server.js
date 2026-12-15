@@ -1355,7 +1355,7 @@ const V2_CSP = ["default-src 'none'", "script-src 'unsafe-inline'", "style-src '
 function serveV2(res, user, isTrial = false) {
   fs.readFile(V2_PAGE, 'utf8', (err, html) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Not found'); return; }
-    const boot = JSON.stringify({ name: String(user.displayName || user.username || '').slice(0, 80), role: isTrial ? 'trial' : user.role, agentId: CONSOLE_AGENT }).replace(/</g, '\\u003c');
+    const boot = JSON.stringify({ name: String(user.displayName || user.username || '').slice(0, 80), role: isTrial ? 'trial' : user.role, agentId: CONSOLE_AGENT, maxUpload: MAX_UPLOAD_BYTES }).replace(/</g, '\\u003c');
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': V2_CSP,
       'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'private, no-store' });
     res.end(html.replace('/*BOOT*/{}', () => boot));
