@@ -22,9 +22,15 @@ function erpWizardOpen(){
   const f=box.querySelector('iframe');f.onload=()=>{try{f.contentWindow.focus()}catch(e){}};
 }
 function erpWizardClose(){const b=$('#erpWz');if(b)b.remove()}
+// An account that already made its Reddie ERP has nothing to upgrade to: the
+// sidebar's "Upgrade ke Reddie ERP" card hides. Checked on load and after the wizard.
+function erpUpgradeSync(){if(!TRIAL.live)return;
+  fetch('/api/erp-setup',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{
+    const has=!!(d&&d.erp&&d.erp.tenant);document.querySelectorAll('.sb-up').forEach(el=>{el.style.display=has?'none':''})}).catch(()=>{})}
+erpUpgradeSync();
 window.addEventListener('message',e=>{
   if(e.origin!==location.origin||!e.data||e.data.type!=='reddie-erp-wizard'||!$('#erpWz'))return;
-  erpWizardClose();
+  erpWizardClose();erpUpgradeSync();
   if(e.data.action==='done')toast('Konfigurasi Reddie ERP tersimpan. ERP segera hadir.');
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#erpWz'))erpWizardClose()});
