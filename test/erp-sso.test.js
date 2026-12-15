@@ -161,11 +161,12 @@ test('GET /erp/open sends a tenant owner to the ERP with a ticket and everyone e
     assert.strictEqual(readTicket(loc.searchParams.get('ticket')).company_id, 'c-1');
     assert.strictEqual(res.headers.get('referrer-policy'), 'no-referrer');
 
-    assert.strictEqual((await srv.request('/erp/open', { headers: { cookie: budi } })).headers.get('location'), 'https://erp.contoh.id');
+    // Budi has no tenant yet: the console opens its ERP wizard instead.
+    assert.strictEqual((await srv.request('/erp/open', { headers: { cookie: budi } })).headers.get('location'), '/console?erp=setup');
     assert.strictEqual((await srv.request('/erp/open')).headers.get('location'), 'https://erp.contoh.id');
 
     const log = openDb(srv.dbPath).prepare("SELECT event, username FROM audit_log WHERE event LIKE 'erp_open%' ORDER BY id").all();
-    assert.deepStrictEqual(log.map((r) => [r.event, r.username]), [['erp_open_ticket', 'sari'], ['erp_open_plain', 'budi']]);
+    assert.deepStrictEqual(log.map((r) => [r.event, r.username]), [['erp_open_ticket', 'sari'], ['erp_open_setup', 'budi']]);
   } finally { await srv.stop(); }
 });
 
@@ -183,4 +184,5 @@ test('the console header and the ERP wizard open the ERP through /erp/open', () 
   const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   assert.match(read('trial/console.html'), /<a data-app="erp" href="\/erp\/open"/);
   assert.doesNotMatch(read('trial/erp-wizard.html'), /t\.loginUrl\)\}" target/);
+  assert.match(read('trial/console.html'), /q\.get\('erp'\)!=='setup'[\s\S]{0,200}erpWizardOpen\(\)/);
 });
