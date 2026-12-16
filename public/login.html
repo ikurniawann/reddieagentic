@@ -7,10 +7,11 @@
 <link rel="icon" href="/assets/login/reddie-logotype.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="/assets/login/agentic-hub.webp">
+<link rel="preload" as="image" href="/assets/login/agentic/light/hub.webp">
 <style>
-/* Same layout as the RedERP login: the Agentic AI scene on a dark card, the form on frosted glass.
-   Always light, whatever the system theme. Tokens follow the console (trial/console.html). */
+/* Same layout as the RedERP login: the Agentic AI scene on the left card, the form on frosted glass.
+   Light by default; <html data-theme="dark"> switches the left card and its pictures to the dark set.
+   Tokens follow the console (trial/console.html). */
 :root{color-scheme:light;
   --text:#121214;--muted:#6b6b74;--muted-2:#9a9aa3;--line-2:#e2e2e6;--field:#fff;--field-2:#f3f3f5;
   --red:#d10f10;--red-2:#e0443a;--red-soft:#fdecea;--red-glow:rgba(209,15,16,.45);
@@ -22,7 +23,10 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--text);font
   min-height:100dvh;display:grid;place-items:center;padding:32px;overflow-x:hidden;background:var(--page)}
 
 .card{position:relative;isolation:isolate;width:min(1200px,100%);min-height:min(760px,calc(100dvh - 64px));display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
-  border-radius:36px;overflow:hidden;background:radial-gradient(30% 40% at 100% 100%,#ed1c241f,transparent),#000;
+  border-radius:36px;overflow:hidden;background:var(--scene-bg);
+  /* The left card's colours; the dark theme overrides them below. */
+  --scene-ink:#16191d;--scene-muted:#686868;--scene-glass:linear-gradient(135deg,#ffffffd9,#ffffffa6);--scene-edge:#0000000f;--scene-lift:0 18px 40px -20px #3a0d0e47;
+  --scene-bg:radial-gradient(45% 55% at 28% 50%,#fff,transparent),radial-gradient(30% 40% at 100% 100%,#ed1c2414,transparent),linear-gradient(160deg,#f8f4f2,#ebe4e1);
   box-shadow:0 50px 100px -30px #3a0d0e73,0 12px 30px -12px #3a0d0e40;animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes pane-in{from{opacity:0;transform:translateX(40px) scale(.98)}}
@@ -36,15 +40,17 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--text);font
 .scene{position:absolute;z-index:-1;inset:0 auto 0 0;width:54.5%}
 .scene canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .6s}
 .scene.ready canvas{opacity:1}
-.scene img{pointer-events:none;position:absolute;left:-4%;width:108%;top:50%;transform:translateY(-46%);transition:opacity .6s}
+.scene img{pointer-events:none;position:absolute;left:28%;width:44%;top:50%;transform:translateY(-50%);transition:opacity .6s}
 .scene.ready img{opacity:0}
 
-.glass{-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border:1px solid #ffffff24;box-shadow:inset 0 1px 0 #ffffff1f,0 18px 40px -18px #000000b3}
-.pitch{background:linear-gradient(135deg,#1a1b20cc,#1a1b2099);border-radius:22px;padding:20px 22px;max-width:430px}
-.muted{color:#a9abb3}
+.glass{-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border:1px solid var(--scene-edge);box-shadow:inset 0 1px 0 #ffffff1f,var(--scene-lift)}
+.pitch{background:var(--scene-glass);border-radius:22px;padding:20px 22px;max-width:430px}
+.muted{color:var(--scene-muted)}
+[data-theme="dark"] .card{--scene-ink:#f4f4f5;--scene-muted:#a9abb3;--scene-glass:linear-gradient(135deg,#1a1b20cc,#1a1b2099);--scene-edge:#ffffff24;--scene-lift:0 18px 40px -18px #000000b3;
+  --scene-bg:radial-gradient(30% 40% at 100% 100%,#ed1c241f,transparent),#000}
 
 /* Left: logo and clock above the scene, the brand line on a glass card. Clicks pass to the scene. */
-.brand{padding:34px 36px 36px;display:flex;flex-direction:column;justify-content:space-between;gap:24px;color:#f4f4f5;pointer-events:none}
+.brand{padding:34px 36px 36px;display:flex;flex-direction:column;justify-content:space-between;gap:24px;color:var(--scene-ink);pointer-events:none}
 .brand-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
 .logo{display:flex;align-items:center;gap:12px}
 .mark{width:46px;height:46px;border-radius:50%;background:#1a1b20 url(/assets/login/reddie-character.webp) no-repeat;background-size:84px auto;background-position:-19px 1px;box-shadow:0 0 0 1px #ffffff1f,0 8px 22px -6px var(--red-glow)}
@@ -58,7 +64,7 @@ body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--text);font
 .pitch small{display:block;font-size:13.5px;margin-top:14px}
 
 /* The hovered or chosen area, below the logo. */
-.label{position:absolute;z-index:1;top:104px;left:36px;max-width:min(320px,46%);padding:10px 14px;border-radius:16px;background:#1a1b20b3;color:#f4f4f5;pointer-events:none}
+.label{position:absolute;z-index:1;top:104px;left:36px;max-width:min(320px,46%);padding:10px 14px;border-radius:16px;background:var(--scene-glass);color:var(--scene-ink);pointer-events:none}
 .label b{display:block;font-size:14px}
 .label span{display:block;font-size:12px;line-height:1.45;margin-top:2px}
 
@@ -150,7 +156,7 @@ h1 i{color:var(--red);font-style:normal}
 <body>
 <div class="card" id="loginCard">
   <canvas class="streaks" id="streaks" aria-hidden="true"></canvas>
-  <div class="scene" id="scene"><img src="/assets/login/agentic-hub.webp" alt=""></div>
+  <div class="scene" id="scene"><img src="/assets/login/agentic/light/hub.webp" alt="" id="sceneFallback"></div>
   <div class="label glass" id="sceneLabel" aria-live="polite"><span class="muted">Arahkan atau klik area untuk melihat yang dikerjakan agent.</span></div>
 
   <section class="brand">
@@ -340,6 +346,8 @@ form.addEventListener('submit', async (e) => {
 // The scene is decoration: if three.js or WebGL is missing, the picture stays as an <img>.
 import { createAgenticScene, startStreaks, AREAS } from '/login-scene.js';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+document.getElementById('sceneFallback').src = `/assets/login/agentic/${theme}/hub.webp`;
 const label = document.getElementById('sceneLabel');
 const hint = label.innerHTML;
 const buttons = AREAS.map((a) => {
@@ -358,9 +366,10 @@ const show = () => {
   label.innerHTML = a ? `<b>${a.name}</b><span class="muted">${a.desc}</span>` : hint;
   buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(AREAS[i].id === selected)));
 };
-startStreaks(document.getElementById('streaks'), () => window.loginBusy, calm);
+startStreaks(document.getElementById('streaks'), () => window.loginBusy, calm, theme === 'dark');
 try {
   const scene = createAgenticScene(document.getElementById('scene'), {
+    theme,
     reducedMotion: calm,
     onSelect: (id) => { selected = id; show(); },
     onHover: (id) => { hovered = id; show(); },

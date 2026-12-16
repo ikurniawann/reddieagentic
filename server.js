@@ -1379,9 +1379,11 @@ function serveV2(res, user, isTrial = false) {
     res.end(html.replace('/*BOOT*/{}', () => boot));
   });
 }
-// The login page and its scene: the picture, the scene module and three.js (MIT, vendored).
+// The login page and its scene: the area pictures per theme, the scene module and three.js (MIT, vendored).
+const LOGIN_AREAS = ['hub', 'data', 'plan', 'auto', 'apps', 'multi', 'approval'];
 const PUBLIC_PATHS = new Set(['/assets/hg-logo.png', '/assets/login/reddie-logotype.webp', '/assets/login/reddie-character.webp',
-  '/assets/login/agentic-hub.webp', '/login-scene.js', '/vendor/three/three.module.min.js']);
+  '/login-scene.js', '/vendor/three/three.module.min.js',
+  ...['light', 'dark'].flatMap((t) => LOGIN_AREAS.map((id) => `/assets/login/agentic/${t}/${id}.webp`))]);
 const HOST_RE = /^[A-Za-z0-9.-]+(:\d{1,5})?$/;
 
 function readBody(req, limit, cb) {
