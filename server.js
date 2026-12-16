@@ -1379,7 +1379,9 @@ function serveV2(res, user, isTrial = false) {
     res.end(html.replace('/*BOOT*/{}', () => boot));
   });
 }
-const PUBLIC_PATHS = new Set(['/assets/hg-logo.png', '/assets/login/reddie-logotype.webp', '/assets/login/reddie-character.webp']);
+// The login page and its scene: the picture, the scene module and three.js (MIT, vendored).
+const PUBLIC_PATHS = new Set(['/assets/hg-logo.png', '/assets/login/reddie-logotype.webp', '/assets/login/reddie-character.webp',
+  '/assets/login/agentic-hub.webp', '/login-scene.js', '/vendor/three/three.module.min.js']);
 const HOST_RE = /^[A-Za-z0-9.-]+(:\d{1,5})?$/;
 
 function readBody(req, limit, cb) {
