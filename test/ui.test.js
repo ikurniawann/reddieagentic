@@ -186,7 +186,8 @@ test('mobile: menu drawer, history panel, list/detail pages, no iOS input zoom',
   }
   assert.match(js, /if \(historyFloats\(\)\) toggleSockets\(false\);/, 'picking a session closes the floating history');
   const login = fs.readFileSync(path.join(__dirname, '..', 'public', 'login.html'), 'utf8');
-  assert.match(login, /\.login-card\{width:calc\(100% - 32px\);/);
+  assert.match(login, /\.card\{position:relative;isolation:isolate;width:min\(1200px,100%\);/);
+  assert.match(login, /@media \(max-width:860px\)\{/, 'the login card stacks the scene over the form on phones');
 });
 
 // EPIC-018: Virtual Office under the agents list.
