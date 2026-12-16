@@ -53,6 +53,7 @@ const { createDelegationSchedules } = require('./lib/delegation-schedules');
 const { createErpSetup } = require('./lib/erp-setup');
 const { createErpProvision } = require('./lib/erp-provision');
 const { createErpSso } = require('./lib/erp-sso');
+const { createFaceGen } = require('./lib/face-gen');
 const { createAgentDelegations } = require('./lib/agent-delegations');
 const { createTelegram } = require('./lib/telegram');
 const { createWhatsAppBot } = require('./lib/whatsapp-bot');
@@ -589,6 +590,9 @@ const erpProvision = createErpProvision({ db, onEvent: auditEvent, url: process.
   initialPassword: process.env.CHAT_ERP_INITIAL_PASSWORD || '' });
 // EPIC-075: the ERP's "Reddie ID" button signs its tenant owner in here.
 const erpSso = createErpSso({ db, secret: process.env.CHAT_ERP_SSO_SECRET || '' });
+// Photo generation: the dusbam face-generate API, reached only from this server.
+const faceGen = createFaceGen({ url: process.env.CHAT_FACEGEN_URL || '', onEvent: auditEvent,
+  timeoutMs: intEnv('CHAT_FACEGEN_TIMEOUT_MS', 180000, 10000, 600000) });
 // EPIC-076: where the console's "ERP" link lands. Same ERP the wizard provisions on,
 // unless CHAT_ERP_URL is an address only this server can reach (a Docker service
 // name): then CHAT_ERP_PUBLIC_URL names the one the browser opens.
@@ -901,6 +905,20 @@ function handleErpSetupApi(req, res, user, urlNoQuery) {
     let body = {};
     try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
     send(() => run(body));
+  });
+}
+
+// Photo generation: GET says whether it is switched on, POST .../generate makes one photo.
+function handleFaceGenApi(req, res, user, urlNoQuery) {
+  if (req.method === 'GET' && urlNoQuery === '/api/face-gen') { req.resume(); return sendJson(res, 200, { available: faceGen.available }); }
+  if (!(req.method === 'POST' && urlNoQuery === '/api/face-gen/generate')) { req.resume(); return sendJson(res, 404, { error: 'not found' }); }
+  if (!/^application\/json\b/.test(req.headers['content-type'] || '')) { req.resume(); return sendJson(res, 415, { error: 'JSON only' }); }
+  readBody(req, 16 * 1024, (raw) => {
+    let body = {};
+    try { body = JSON.parse(raw || '{}') || {}; } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+    faceGen.generate(user, body)
+      .then((out) => sendJson(res, 200, out))
+      .catch((e) => sendJson(res, e.status || 500, { error: e.status ? e.message : 'internal error' }));
   });
 }
 
@@ -1616,6 +1634,8 @@ const server = http.createServer((req, res) => {
   if (urlNoQuery === '/api/notices' || urlNoQuery.startsWith('/api/notices/')) { handleNoticesApi(req, res, user, urlNoQuery); return; }
   if (urlNoQuery === '/api/waiting' || urlNoQuery === '/api/search') { handleWaitingApi(req, res, user, urlNoQuery, reqUrl); return; }
   if (urlNoQuery === '/api/erp-setup' || urlNoQuery.startsWith('/api/erp-setup/')) { handleErpSetupApi(req, res, user, urlNoQuery); return; }
+  // Photo generation through the dusbam face-generate API. Team accounts only.
+  if (urlNoQuery === '/api/face-gen' || urlNoQuery.startsWith('/api/face-gen/')) { handleFaceGenApi(req, res, user, urlNoQuery); return; }
   if (urlNoQuery === '/api/delegation-schedules' || urlNoQuery.startsWith('/api/delegation-schedules/')) { handleDelegationSchedulesApi(req, res, user, urlNoQuery); return; }
   if (urlNoQuery === '/api/agent-delegations' || urlNoQuery.startsWith('/api/agent-delegations/')) { handleDelegationsApi(req, res, user, urlNoQuery); return; }
   if (urlNoQuery === '/api/local' || urlNoQuery.startsWith('/api/local/')) { handleLocalApi(req, res, user, urlNoQuery, reqUrl); return; }
