@@ -118,7 +118,7 @@ test('request log: one line per request, no query string, cookie or body', async
   assert.ok(!out.includes(ILHAM.password), 'passwords are not logged');
 });
 
-test('audit trail: failed, throttled, successful logins, logout and CLI changes', async () => {
+test('audit trail: failed and successful logins, logout and CLI changes', async () => {
   const srv = await startServer([ILHAM, { username: 'irfan', password: 'irfan-password-1' }]);
   const ip = { 'CF-Connecting-IP': '198.51.100.44' };
   await srv.login('ilham', 'wrong-password', ip);
@@ -131,7 +131,8 @@ test('audit trail: failed, throttled, successful logins, logout and CLI changes'
   assert.match(audit, /login_failed\s+ilham\s+198\.51\.100\.44/);
   assert.match(audit, /login_ok\s+ilham\s+198\.51\.100\.44/);
   assert.match(audit, /logout\s+ilham\s+198\.51\.100\.44/);
-  assert.match(audit, /login_throttled\s+irfan\s+198\.51\.100\.45/);
+  assert.strictEqual((audit.match(/login_failed\s+irfan\s+198\.51\.100\.45/g) || []).length, 6, 'every failed login is recorded');
+  assert.ok(!audit.includes('login_throttled'));
   assert.match(audit, /user_disabled\s+irfan\s+cli\s+by \S+/);
   assert.ok(!audit.includes('wrong-password') && !audit.includes('guess-'), 'attempted passwords are never stored');
 });
