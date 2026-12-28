@@ -122,7 +122,8 @@ if (auth.countActiveUsers(db) === 0) {
   else configError(hint);
 }
 // 5 failed logins per 15 minutes, counted per client IP and per username.
-const loginLimiter = auth.createRateLimiter({ max: 5, windowMs: 15 * 60 * 1000 });
+// Login has no attempt limit (owner's decision, 28 Dec 2026): five mistyped
+// passwords locked the whole office IP. Every failed login is still audited.
 setInterval(() => { auth.purgeExpiredSessions(db); audit.purge(db); }, 60 * 60 * 1000).unref();
 
 const MIME = {
@@ -1398,16 +1399,7 @@ function handleLogin(req, res) {
     try { creds = JSON.parse(body) || {}; } catch (e) { /* treated as empty */ }
     // EPIC-034: a trial account logs in with its email.
     const username = trialAccounts.usernameForLogin(String(creds.username || '').trim().toLowerCase().slice(0, 200)).slice(0, 64);
-    const ipKey = 'ip:' + clientIp(req);
-    const userKey = 'user:' + username;
-
     const ip = clientIp(req);
-    const wait = Math.max(loginLimiter.retryAfter(ipKey), loginLimiter.retryAfter(userKey));
-    if (wait) {
-      audit.record(db, { event: 'login_throttled', username, ip });
-      res.setHeader('Retry-After', String(wait));
-      return sendJson(res, 429, { ok: false, error: 'too_many_attempts', retryAfter: wait });
-    }
 
     let user = null;
     try {
@@ -1417,14 +1409,9 @@ function handleLogin(req, res) {
       return sendJson(res, 500, { ok: false });
     }
     if (!user) {
-      loginLimiter.fail(ipKey);
-      loginLimiter.fail(userKey);
       audit.record(db, { event: 'login_failed', username, ip });
       return sendJson(res, 401, { ok: false });
     }
-    // Only the username's counter resets: a valid login must not clear an
-    // IP's record of guessing other accounts.
-    loginLimiter.reset(userKey);
     setSessionCookie(req, res, auth.createSession(db, user.id, req.headers['user-agent']));
     audit.record(db, { event: 'login_ok', username: user.username, ip });
     sendJson(res, 200, { ok: true, user: { username: user.username, displayName: user.displayName } });

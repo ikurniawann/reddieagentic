@@ -7,7 +7,7 @@ const { startServer } = require('./helpers');
 
 const ILHAM = { username: 'ilham', displayName: 'Ilham', password: 'ilham-password-1', role: 'admin' };
 const IRFAN = { username: 'irfan', displayName: 'Irfan', password: 'irfan-password-1' };
-// Only the throttling test logs in as cahyo, so locking him out affects nothing else.
+// Only the repeated-failure test logs in as cahyo.
 const CAHYO = { username: 'cahyo', displayName: 'Cahyo', password: 'cahyo-password-1' };
 
 function cli(dbPath, ...args) {
@@ -58,17 +58,16 @@ test('wrong password is 401 and sets no cookie', async () => {
   assert.strictEqual(r.res.headers.get('set-cookie'), null);
 });
 
-test('6th failed attempt within the window is 429 with Retry-After', async () => {
+test('failed attempts never lock the account or the IP: the right password still works', async () => {
   const ip = { 'CF-Connecting-IP': '198.51.100.7' };
-  for (let i = 1; i <= 5; i++) assert.strictEqual((await srv.login('cahyo', 'bad-guess-' + i, ip)).res.status, 401);
-  const blocked = await srv.login('cahyo', CAHYO.password, ip);
-  assert.strictEqual(blocked.res.status, 429, 'even the right password is refused while blocked');
-  assert.ok(Number(blocked.res.headers.get('retry-after')) > 0);
-  // The username is throttled too, from any IP.
-  const otherIp = await srv.login('cahyo', CAHYO.password, { 'CF-Connecting-IP': '198.51.100.8' });
-  assert.strictEqual(otherIp.res.status, 429);
-  // Other accounts from other IPs are unaffected.
-  assert.strictEqual((await srv.login('irfan', IRFAN.password, { 'CF-Connecting-IP': '198.51.100.9' })).res.status, 200);
+  for (let i = 1; i <= 12; i++) {
+    const r = await srv.login('cahyo', 'bad-guess-' + i, ip);
+    assert.strictEqual(r.res.status, 401, 'a wrong password is refused, attempt ' + i);
+    assert.strictEqual(r.res.headers.get('retry-after'), null);
+  }
+  assert.strictEqual((await srv.login('cahyo', CAHYO.password, ip)).res.status, 200);
+  // Someone else on the same IP is not held back either.
+  assert.strictEqual((await srv.login('irfan', IRFAN.password, ip)).res.status, 200);
 });
 
 test('logout deletes the session: the old cookie gets 401', async () => {

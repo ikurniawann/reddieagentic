@@ -332,10 +332,6 @@ form.addEventListener('submit', async (e) => {
       setTimeout(() => { location.href = '/'; }, 400);
       return;
     }
-    if (res.status === 429) {
-      const wait = Number(res.headers.get('Retry-After')) || 900;
-      return fail('Terlalu banyak percobaan. Coba lagi dalam ' + Math.ceil(wait / 60) + ' menit.');
-    }
     fail('Email/username atau password salah.');
   } catch (err) {
     fail('Tidak bisa terhubung. Periksa koneksi lalu coba lagi.');
